@@ -1,4 +1,4 @@
-import { el, clear, toast } from "../dom.js";
+import { el, clear, searchField, toast } from "../dom.js";
 import { t, locale, sourceLabel } from "../i18n.js";
 import { currentState, loadLog, loadRules, setRule } from "../api.js";
 
@@ -122,8 +122,7 @@ export function renderLog(container) {
   bar.append(chips);
 
   const fields = el("div", { class: "fields" }, [
-    el("input", {
-      type: "search",
+    searchField({
       class: "grow",
       placeholder: t("searchDomains"),
       value: search,

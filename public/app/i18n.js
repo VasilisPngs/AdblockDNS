@@ -98,6 +98,7 @@ const STRINGS = {
   save: ["Save", "Αποθήκευση"],
   saved: ["Saved", "Αποθηκεύτηκε"],
   remove: ["Remove", "Αφαίρεση"],
+  clearSearch: ["Clear search", "Καθαρισμός αναζήτησης"],
   cancel: ["Cancel", "Άκυρο"],
   requestFailed: ["Something went wrong.", "Κάτι πήγε στραβά."],
   invalidResolver: ["Not a DoH URL. It must start with https://", "Δεν είναι DoH URL. Πρέπει να ξεκινά με https://"],

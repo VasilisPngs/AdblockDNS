@@ -23,6 +23,40 @@ function append(node, children) {
   return node;
 }
 
+function svg(tag, props = {}, children = []) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [key, value] of Object.entries(props)) node.setAttribute(key, value);
+  for (const child of [].concat(children)) node.append(child);
+  return node;
+}
+
+export function icon(name) {
+  const paths = { close: "M7 7l10 10M17 7L7 17" };
+  return svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: paths[name] }));
+}
+
+export function searchField(props) {
+  const { class: extra, ...rest } = props;
+  const input = el("input", { type: "search", ...rest });
+  return el("div", { class: extra ? `search-field ${extra}` : "search-field" }, [
+    input,
+    el(
+      "button",
+      {
+        class: "search-clear",
+        type: "button",
+        "aria-label": t("clearSearch"),
+        onclick: () => {
+          input.value = "";
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          input.focus();
+        }
+      },
+      icon("close")
+    )
+  ]);
+}
+
 export function clear(node) {
   while (node.firstChild) node.firstChild.remove();
   return node;
