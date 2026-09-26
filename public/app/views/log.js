@@ -1,5 +1,5 @@
 import { el, clear, searchField, toast } from "../dom.js";
-import { t, locale, sourceLabel } from "../i18n.js";
+import { t, locale, sourceLabel, dayLabel } from "../i18n.js";
 import { currentState, loadLog, loadRules, setRule } from "../api.js";
 
 const FILTERS = [
@@ -47,7 +47,9 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
     );
   }
 
-  const meta = [clock.format(new Date(entry.at)), entry.type, sourceLabel(entry.source)];
+  const day = dayLabel(entry.at);
+  const time = clock.format(new Date(entry.at));
+  const meta = [day ? `${day} ${time}` : time, entry.type, sourceLabel(entry.source)];
   const deviceName = deviceNames.get(entry.token);
   if (deviceName) meta.push(deviceName);
   if (entry.rule && entry.rule !== entry.name) meta.push(entry.rule);
