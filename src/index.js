@@ -90,16 +90,24 @@ function fetchUpstream(key, resolver, message) {
 
 const LOG_MEMORY = 20000;
 const USAGE_FLUSH_MS = 300000;
+const USAGE_QUIET_FLUSH_MS = 60000;
+const USAGE_QUIET_REQUESTS = 300;
 const USAGE_TOP = 10;
 const USAGE_NAMES_MAX = 2000;
 const USAGE_RETENTION_HOURS = 7 * 24;
 
 let usage = new Map();
-let usageFlushedAt = Date.now();
+let usageNames = new Map();
+let usagePending = 0;
+let usageFlushedAt = 0;
+let namesFlushedAt = 0;
 
-function flushUsage(env) {
+function flushUsage(env, withNames) {
   const entries = [...usage.values()];
+  const names = withNames ? [...usageNames.values()] : [];
   usage = new Map();
+  usagePending = 0;
+  if (withNames) usageNames = new Map();
   const statements = [];
   for (const entry of entries) {
     statements.push(
@@ -107,7 +115,9 @@ function flushUsage(env) {
         "INSERT INTO usage (hour, token, requests, waited_upstream, cached, blocked) VALUES (?1, ?2, ?3, ?4, ?5, ?6) ON CONFLICT(hour, token) DO UPDATE SET requests = requests + excluded.requests, waited_upstream = waited_upstream + excluded.waited_upstream, cached = cached + excluded.cached, blocked = blocked + excluded.blocked"
       ).bind(entry.hour, entry.token, entry.requests, entry.waited, entry.cached, entry.blocked)
     );
-    const top = [...entry.names].sort((a, b) => b[1] - a[1]).slice(0, USAGE_TOP);
+  }
+  for (const entry of names) {
+    const top = [...entry.counts].sort((a, b) => b[1] - a[1]).slice(0, USAGE_TOP);
     for (const [key, count] of top) {
       const split = key.indexOf("\n");
       statements.push(
@@ -121,18 +131,31 @@ function flushUsage(env) {
 }
 
 function countUsage(env, ctx, now, hour, token, name, outcome) {
+  usageFlushedAt ||= now;
+  namesFlushedAt ||= now;
   const key = `${hour}|${token}`;
   let entry = usage.get(key);
   if (!entry) {
-    entry = { hour, token, requests: 0, waited: 0, cached: 0, blocked: 0, names: new Map() };
+    entry = { hour, token, requests: 0, waited: 0, cached: 0, blocked: 0 };
     usage.set(key, entry);
   }
   entry.requests += 1;
   entry[outcome] += 1;
-  if (name && (entry.names.has(name) || entry.names.size < USAGE_NAMES_MAX)) entry.names.set(name, (entry.names.get(name) || 0) + 1);
-  if (now - usageFlushedAt >= USAGE_FLUSH_MS) {
+  usagePending += 1;
+  if (name) {
+    let bucket = usageNames.get(key);
+    if (!bucket) {
+      bucket = { hour, token, counts: new Map() };
+      usageNames.set(key, bucket);
+    }
+    if (bucket.counts.has(name) || bucket.counts.size < USAGE_NAMES_MAX) bucket.counts.set(name, (bucket.counts.get(name) || 0) + 1);
+  }
+  const interval = usagePending <= USAGE_QUIET_REQUESTS ? USAGE_QUIET_FLUSH_MS : USAGE_FLUSH_MS;
+  if (now - usageFlushedAt >= interval) {
+    const withNames = now - namesFlushedAt >= USAGE_FLUSH_MS;
     usageFlushedAt = now;
-    ctx.waitUntil(flushUsage(env));
+    if (withNames) namesFlushedAt = now;
+    ctx.waitUntil(flushUsage(env, withNames));
   }
 }
 
@@ -531,8 +554,8 @@ async function handleLog(request, env) {
     binds.push(action);
   }
   if (query) {
-    clauses.push(`name LIKE ?${binds.length + 1}`);
-    binds.push(`%${query}%`);
+    clauses.push(`name LIKE ?${binds.length + 1} ESCAPE '\\'`);
+    binds.push(`%${query.replace(/[\\%_]/g, "\\$&")}%`);
   }
   if (token) {
     clauses.push(`token = ?${binds.length + 1}`);

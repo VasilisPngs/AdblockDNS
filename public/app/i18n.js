@@ -106,10 +106,7 @@ const STRINGS = {
     "That resolver did not answer a test query, so it was not saved.",
     "Ο resolver δεν απάντησε σε δοκιμαστικό ερώτημα, οπότε δεν αποθηκεύτηκε."
   ],
-  justNow: ["just now", "μόλις τώρα"],
-  minutesAgo: ["{count} minutes ago", "πριν από {count} λεπτά"],
-  hoursAgo: ["{count} hours ago", "πριν από {count} ώρες"],
-  daysAgo: ["{count} days ago", "πριν από {count} μέρες"]
+  justNow: ["just now", "μόλις τώρα"]
 };
 
 export const i18nEvents = new EventTarget();
@@ -156,9 +153,23 @@ export function relativeTime(value) {
   if (!value) return t("neverSeen");
   const elapsed = Date.now() - value;
   if (elapsed < 60000) return t("justNow");
-  if (elapsed < 3600000) return t("minutesAgo", { count: Math.round(elapsed / 60000) });
-  if (elapsed < 86400000) return t("hoursAgo", { count: Math.round(elapsed / 3600000) });
-  return t("daysAgo", { count: Math.round(elapsed / 86400000) });
+  const format = new Intl.RelativeTimeFormat(locale(), { numeric: "always" });
+  if (elapsed < 3600000) return format.format(-Math.floor(elapsed / 60000), "minute");
+  if (elapsed < 86400000) return format.format(-Math.floor(elapsed / 3600000), "hour");
+  return format.format(-Math.floor(elapsed / 86400000), "day");
+}
+
+export function dayLabel(value) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const day = new Date(value);
+  day.setHours(0, 0, 0, 0);
+  const offset = Math.round((day - today) / 86400000);
+  if (offset === 0) return "";
+  const label = offset === -1
+    ? new Intl.RelativeTimeFormat(locale(), { numeric: "auto" }).format(-1, "day")
+    : new Intl.DateTimeFormat(locale(), { day: "numeric", month: "short" }).format(value);
+  return label.charAt(0).toLocaleUpperCase(locale()) + label.slice(1);
 }
 
 export function sourceLabel(source) {
