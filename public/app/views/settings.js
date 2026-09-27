@@ -87,7 +87,7 @@ function deviceCard(state) {
     }
   });
   card.append(
-    el("div", { class: "resolver-row" }, [
+    el("div", { class: "input-row" }, [
       input,
       el("button", {
         class: "btn primary",

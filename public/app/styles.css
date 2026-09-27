@@ -936,7 +936,7 @@ textarea {
   min-width: 0;
 }
 
-.resolver-row {
+.input-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
@@ -962,21 +962,21 @@ textarea {
   }
 }
 
-.resolver-row > * {
+.input-row > * {
   flex: 1 0 auto;
 }
 
-.resolver-row input {
+.input-row input {
   flex: 999 1 9rem;
   min-width: 0;
 }
 
 @media (max-width: 38.75rem) {
-  .resolver-row input {
+  .input-row input {
     flex-basis: 100%;
   }
 
-  .resolver-row > :not(input) {
+  .input-row > :not(input) {
     flex: 1 1 0;
     white-space: nowrap;
   }

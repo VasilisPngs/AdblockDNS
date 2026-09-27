@@ -62,8 +62,6 @@ const STRINGS = {
 
   settingsTitle: ["Settings", "Ρυθμίσεις"],
   appearance: ["Appearance", "Εμφάνιση"],
-  resolverTitle: ["Upstream DNS", "Upstream DNS"],
-  resolverPlaceholder: ["https://…/dns-query", "https://…/dns-query"],
   logging: ["Log DNS queries", "Καταγραφή ερωτημάτων DNS"],
   loggingNote: ["Kept for 24 hours, then deleted automatically.", "Κρατιούνται για 24 ώρες και μετά σβήνονται αυτόματα."],
   devicesTitle: ["Devices", "Συσκευές"],
@@ -87,17 +85,11 @@ const STRINGS = {
   themeDark: ["Dark", "Σκούρο"],
   themeBlack: ["Black", "Μαύρο"],
   languageLabel: ["Language", "Γλώσσα"],
-  save: ["Save", "Αποθήκευση"],
   saved: ["Saved", "Αποθηκεύτηκε"],
   remove: ["Remove", "Αφαίρεση"],
   clearSearch: ["Clear search", "Καθαρισμός αναζήτησης"],
   cancel: ["Cancel", "Άκυρο"],
   requestFailed: ["Something went wrong.", "Κάτι πήγε στραβά."],
-  invalidResolver: ["Not a DoH URL. It must start with https://", "Δεν είναι DoH URL. Πρέπει να ξεκινά με https://"],
-  resolverUnreachable: [
-    "That DNS server did not answer a test query, so it was not saved.",
-    "Ο DNS server δεν απάντησε σε δοκιμαστικό ερώτημα, οπότε δεν αποθηκεύτηκε."
-  ],
   justNow: ["just now", "μόλις τώρα"]
 };
 

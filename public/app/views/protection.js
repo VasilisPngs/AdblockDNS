@@ -1,6 +1,6 @@
 import { el, clear, toast } from "../dom.js";
 import { t, relativeTime } from "../i18n.js";
-import { currentState, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
+import { currentState, loadRules, setRule, setSource, removeSource } from "../api.js";
 
 function sourceCard(state) {
   const compiled = new Map((state.list.compiled || []).map((entry) => [entry.url, entry]));
@@ -87,50 +87,12 @@ function sourceCard(state) {
 
   card.append(urlInput);
   card.append(
-    el("div", { class: "resolver-row" }, [
+    el("div", { class: "input-row" }, [
       nameInput,
       el("button", { class: "btn primary", type: "button", text: t("addSource"), onclick: submit })
     ])
   );
   return card;
-}
-
-function resolverCard(settings) {
-  let value = settings.resolver;
-  const input = el("input", {
-    type: "text",
-    inputMode: "url",
-    autocapitalize: "none",
-    autocomplete: "off",
-    spellcheck: "false",
-    placeholder: t("resolverPlaceholder"),
-    value,
-    oninput: (event) => {
-      value = event.target.value;
-    }
-  });
-  const save = async () => {
-    input.blur();
-    try {
-      const saved = await saveSettings({ resolver: value.trim() });
-      value = saved.resolver;
-      input.value = value;
-      toast(t("saved"));
-    } catch (error) {
-      const key = { invalid_resolver: "invalidResolver", resolver_unreachable: "resolverUnreachable" }[error.code];
-      toast(t(key || "requestFailed"));
-    }
-  };
-  input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") save();
-  });
-  return el("div", { class: "card" }, [
-    el("h2", { text: t("resolverTitle") }),
-    el("div", { class: "resolver-row" }, [
-      input,
-      el("button", { class: "btn primary", type: "button", text: t("save"), onclick: save })
-    ])
-  ]);
 }
 
 function ruleCard() {
@@ -211,7 +173,7 @@ function ruleCard() {
 
   card.append(list);
   card.append(
-    el("div", { class: "resolver-row" }, [
+    el("div", { class: "input-row" }, [
       input,
       el("button", { class: "btn", type: "button", text: t("actionAllow"), onclick: () => submit("allow") }),
       el("button", { class: "btn primary", type: "button", text: t("actionBlock"), onclick: () => submit("block") })
@@ -228,5 +190,4 @@ export function renderProtection(container) {
   container.append(el("div", { class: "list-bar" }, [el("h1", { text: t("protectionTitle") })]));
   container.append(sourceCard(state));
   container.append(ruleCard());
-  container.append(resolverCard(state.settings));
 }
