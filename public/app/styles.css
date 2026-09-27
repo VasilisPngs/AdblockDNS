@@ -14,9 +14,7 @@
   --success: #23c56e;
   --warning: #ffb020;
   --danger: #ff5470;
-  --radius-s: 12px;
-  --radius-m: 14px;
-  --radius-l: 30px;
+  --radius: 30px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -193,7 +191,7 @@ svg {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  border-radius: 999px;
+  border-radius: var(--radius);
   min-height: var(--control-s);
   padding: 0 var(--space-3);
   font-size: 13px;
@@ -296,7 +294,7 @@ svg {
   align-items: center;
   gap: 3px;
   padding: 6px 0;
-  border-radius: var(--radius-m);
+  border-radius: var(--radius);
   text-decoration: none;
   color: var(--text);
   font-size: 11px;
@@ -316,7 +314,7 @@ svg {
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-l);
+  border-radius: var(--radius);
   padding: var(--pad);
   display: flex;
   flex-direction: column;
@@ -398,7 +396,7 @@ h2 {
 .btn {
   border: 1px solid var(--border);
   background: var(--surface-2);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius);
   padding: 0 var(--pad);
   font-weight: var(--fw-medium);
   font-size: 14px;
@@ -435,7 +433,7 @@ h2 {
   min-height: var(--control-s);
   padding: 0 var(--space-3);
   font-size: 13px;
-  border-radius: var(--radius-s);
+  border-radius: var(--radius);
 }
 
 .link {
@@ -452,7 +450,7 @@ h2 {
 .chip {
   border: 1px solid var(--border);
   background: var(--surface-2);
-  border-radius: 999px;
+  border-radius: var(--radius);
   min-height: var(--control-s);
   padding: 0 var(--space-3);
   font-size: 13px;
@@ -483,7 +481,7 @@ select {
   min-height: var(--control);
   background-color: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius);
   padding: 10px var(--field-pad);
   outline: none;
   text-overflow: ellipsis;
@@ -583,7 +581,7 @@ input[type="search"]::-webkit-search-decoration {
   padding: var(--space-3) var(--pad);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius);
   text-decoration: none;
   color: inherit;
 }
@@ -593,7 +591,7 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--text);
   padding: 32px var(--pad);
   border: 1px solid var(--border);
-  border-radius: var(--radius-l);
+  border-radius: var(--radius);
   font-size: 13px;
 }
 
@@ -619,7 +617,7 @@ input[type="search"]::-webkit-search-decoration {
   overflow-y: auto;
   background: color-mix(in srgb, var(--surface) 90%, transparent);
   border: 1px solid var(--border);
-  border-radius: var(--radius-l) var(--radius-l) 0 0;
+  border-radius: var(--radius) var(--radius) 0 0;
   padding: var(--space-5) var(--pad) calc(env(safe-area-inset-bottom) + var(--space-5));
   display: flex;
   flex-direction: column;
@@ -654,7 +652,7 @@ input[type="search"]::-webkit-search-decoration {
   background: color-mix(in srgb, var(--surface-3) 78%, transparent);
   backdrop-filter: saturate(180%) blur(18px);
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--radius);
   padding: var(--space-2) var(--pad);
   font-size: 13px;
   box-shadow: var(--shadow);
@@ -817,7 +815,7 @@ select:focus-visible {
   min-height: var(--control);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius);
   padding: var(--space-2) var(--field-pad);
 }
 
@@ -840,7 +838,7 @@ select:focus-visible {
   width: 58px;
   height: 34px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--surface-3);
   cursor: pointer;
   transition: background var(--speed) var(--ease);
@@ -903,7 +901,7 @@ select.chip-select {
   min-height: var(--control);
   margin-block: calc((var(--control-s) - var(--control)) / 2);
   border: calc((var(--control) - var(--control-s)) / 2) solid transparent;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background-clip: padding-box;
   box-shadow: inset 0 0 0 1px var(--border);
   padding: 0 calc(var(--space-3) + 20px) 0 var(--space-3);
@@ -1087,7 +1085,7 @@ select.chip-select.active {
   }
 
   .sheet {
-    border-radius: var(--radius-l);
+    border-radius: var(--radius);
     padding-bottom: var(--space-5);
   }
 }
