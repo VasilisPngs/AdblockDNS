@@ -15,7 +15,7 @@ function deviceCard(state) {
     const masked = `https://${state.host}/dns-query/${"\u2022".repeat(8)}${device.token.slice(-5)}`;
     const address = el("div", {
       class: "tiny",
-      style: "overflow-wrap:anywhere;color:var(--accent-text)",
+      style: "overflow-wrap:anywhere",
       text: masked
     });
     let shown = false;

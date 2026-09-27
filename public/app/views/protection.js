@@ -26,7 +26,6 @@ function sourceCard(state) {
           ]),
           el("div", {
             class: "tiny",
-            style: built ? "" : "color:var(--accent-text)",
             text: built
               ? t("sourceDomains", { count: built.domains.toLocaleString() })
               : t(state.settings.deployHookSet ? "sourceBuilding" : "sourcePending")
