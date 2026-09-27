@@ -65,7 +65,7 @@ globalThis.fetch = async (input, init) => {
   const path = apiPath(input);
   try {
     const response = await nativeFetch(input, init);
-    if (path && !response.ok && response.status !== 401 && response.status !== 403) post("api", `${response.status} ${path}`, "");
+    if (path && !response.ok && response.type !== "opaqueredirect" && response.status !== 401 && response.status !== 403) post("api", `${response.status} ${path}`, "");
     return response;
   } catch (error) {
     if (path) post("network", `${path} unreachable`, error && error.message);
