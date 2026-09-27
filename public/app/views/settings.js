@@ -8,10 +8,7 @@ function field(label, control) {
 }
 
 function deviceCard(state) {
-  const card = el("div", { class: "card" }, [
-    el("h2", { text: t("devicesTitle") }),
-    el("div", { class: "tiny", text: t("devicesNote") })
-  ]);
+  const card = el("div", { class: "card" }, [el("h2", { text: t("devicesTitle") })]);
   const list = el("div", { class: "list" });
   for (const device of state.devices) {
     const url = `https://${state.host}/dns-query/${device.token}`;
