@@ -67,10 +67,6 @@ const STRINGS = {
   logging: ["Log DNS queries", "Καταγραφή ερωτημάτων DNS"],
   loggingNote: ["Kept for 24 hours, then deleted automatically.", "Κρατιούνται για 24 ώρες και μετά σβήνονται αυτόματα."],
   devicesTitle: ["Devices", "Συσκευές"],
-  devicesNote: [
-    "Each device gets its own address, so Activity can tell them apart.",
-    "Κάθε συσκευή παίρνει δική της διεύθυνση, ώστε η Δραστηριότητα να τις ξεχωρίζει."
-  ],
   deviceName: ["Device name", "Όνομα συσκευής"],
   addDevice: ["Add device", "Προσθήκη συσκευής"],
   revealAddress: ["Show", "Εμφάνιση"],
