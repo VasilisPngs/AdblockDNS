@@ -29,7 +29,7 @@ const LOG_LIMIT = 200;
 const LOG_RETENTION_MS = 86400000;
 const DEFAULT_RESOLVER = "https://cloudflare-dns.com/dns-query";
 const HOUR_MS = 3600000;
-const SEEN_INTERVAL_MS = 300000;
+const SEEN_INTERVAL_MS = 60000;
 const PRUNE_LIMIT = 20000;
 const ERROR_RETENTION_MS = 30 * 86400000;
 
@@ -84,25 +84,20 @@ function fetchUpstream(key, resolver, message) {
 }
 
 const LOG_MEMORY = 20000;
-const USAGE_FLUSH_MS = 300000;
-const USAGE_QUIET_FLUSH_MS = 60000;
-const USAGE_QUIET_REQUESTS = 300;
+const USAGE_FLUSH_MS = 60000;
 const USAGE_TOP = 10;
 const USAGE_NAMES_MAX = 2000;
 const USAGE_RETENTION_HOURS = 7 * 24;
 
 let usage = new Map();
 let usageNames = new Map();
-let usagePending = 0;
 let usageFlushedAt = 0;
-let namesFlushedAt = 0;
 
-function flushUsage(env, withNames) {
+function flushUsage(env) {
   const entries = [...usage.values()];
-  const names = withNames ? [...usageNames.values()] : [];
+  const names = [...usageNames.values()];
   usage = new Map();
-  usagePending = 0;
-  if (withNames) usageNames = new Map();
+  usageNames = new Map();
   const statements = [];
   for (const entry of entries) {
     statements.push(
@@ -127,7 +122,6 @@ function flushUsage(env, withNames) {
 
 function countUsage(env, ctx, now, hour, token, name, outcome) {
   usageFlushedAt ||= now;
-  namesFlushedAt ||= now;
   const key = `${hour}|${token}`;
   let entry = usage.get(key);
   if (!entry) {
@@ -136,7 +130,6 @@ function countUsage(env, ctx, now, hour, token, name, outcome) {
   }
   entry.requests += 1;
   entry[outcome] += 1;
-  usagePending += 1;
   if (name) {
     let bucket = usageNames.get(key);
     if (!bucket) {
@@ -145,12 +138,9 @@ function countUsage(env, ctx, now, hour, token, name, outcome) {
     }
     if (bucket.counts.has(name) || bucket.counts.size < USAGE_NAMES_MAX) bucket.counts.set(name, (bucket.counts.get(name) || 0) + 1);
   }
-  const interval = usagePending <= USAGE_QUIET_REQUESTS ? USAGE_QUIET_FLUSH_MS : USAGE_FLUSH_MS;
-  if (now - usageFlushedAt >= interval) {
-    const withNames = now - namesFlushedAt >= USAGE_FLUSH_MS;
+  if (now - usageFlushedAt >= USAGE_FLUSH_MS) {
     usageFlushedAt = now;
-    if (withNames) namesFlushedAt = now;
-    ctx.waitUntil(flushUsage(env, withNames));
+    ctx.waitUntil(flushUsage(env));
   }
 }
 
