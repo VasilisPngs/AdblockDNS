@@ -200,7 +200,13 @@ export function renderLog(container) {
     );
   }
 
-  const title = el("div", { class: "log-title" }, [el("h1", { text: t("logTitle") })]);
+  const filters = el("div", { class: "filter-row" }, [chips]);
+  const edges = () => {
+    chips.classList.toggle("more-start", chips.scrollLeft > 1);
+    chips.classList.toggle("more-end", chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 1);
+  };
+  chips.addEventListener("scroll", edges, { passive: true });
+  new ResizeObserver(edges).observe(chips);
   if (devices.length > 0) {
     const picker = el(
       "select",
@@ -218,7 +224,7 @@ export function renderLog(container) {
         ...devices.map((item) => el("option", { value: item.token, text: item.name, selected: device === item.token }))
       ]
     );
-    title.append(picker);
+    filters.append(picker);
   }
 
   const searchBox = searchField({
@@ -231,8 +237,8 @@ export function renderLog(container) {
     }
   });
 
-  container.append(title);
-  container.append(el("div", { class: "list-bar log-bar" }, [chips, el("div", { class: "card tight" }, [searchBox])]));
+  container.append(el("h1", { text: t("logTitle") }));
+  container.append(el("div", { class: "list-bar log-bar" }, [filters, el("div", { class: "card tight" }, [searchBox])]));
   container.append(listNode);
   live = { node: listNode, paint };
   paint();
