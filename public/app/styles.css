@@ -431,8 +431,12 @@ h2 {
 .link {
   color: var(--accent-text);
   font-weight: var(--fw-medium);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   overflow-wrap: anywhere;
+  transition: text-decoration-color var(--speed) var(--ease);
 }
 
 .btn:disabled,
@@ -1043,6 +1047,10 @@ textarea {
 }
 
 @media (hover: hover) {
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
   .btn:not(.primary):not(:disabled):hover,
   .chip:not([aria-pressed="true"]):hover,
   .pill:hover {
