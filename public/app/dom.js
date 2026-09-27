@@ -1,5 +1,3 @@
-import { t } from "./i18n.js";
-
 export function el(tag, props = {}, children = []) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
@@ -45,7 +43,7 @@ export function searchField(props) {
       {
         class: "search-clear",
         type: "button",
-        "aria-label": t("clearSearch"),
+        "aria-label": "Clear search",
         onclick: () => {
           input.value = "";
           input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -134,11 +132,11 @@ export function confirmSheet(title, message, confirmLabel) {
         el("h2", { text: title }),
         el("p", { class: "muted", text: message }),
         el("div", { class: "row" }, [
-          el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
+          el("button", { class: "btn grow", type: "button", text: "Cancel", onclick: close }),
           el("button", {
             class: "btn danger grow",
             type: "button",
-            text: confirmLabel || t("remove"),
+            text: confirmLabel || "Remove",
             onclick: () => {
               answer = true;
               close();
@@ -167,7 +165,7 @@ export function promptSheet(title, value, confirmLabel) {
           el("h2", { text: title }),
           input,
           el("div", { class: "row" }, [
-            el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
+            el("button", { class: "btn grow", type: "button", text: "Cancel", onclick: close }),
             el("button", { class: "btn primary grow", type: "submit", text: confirmLabel })
           ])
         ]);

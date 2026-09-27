@@ -1,13 +1,14 @@
 import { el, clear, searchField, toast } from "../dom.js";
-import { t, locale, sourceLabel, dayLabel } from "../i18n.js";
+import { LOCALE, dayLabel } from "../format.js";
 import { currentState, loadLog, loadRules, setRule } from "../api.js";
 
 const FILTERS = [
-  ["", "filterAll"],
-  ["block", "filterBlocked"],
-  ["allow", "filterAllowed"]
+  ["", "All"],
+  ["block", "Blocked"],
+  ["allow", "Allowed"]
 ];
-const ACTION_LABELS = ["actionClear", "actionAllow", "actionBlock"];
+const ACTION_LABELS = ["Remove rule", "Allow", "Block"];
+const SOURCES = { list: "Blocked by a blocklist", cname: "Blocked by CNAME", custom: "Blocked by a custom rule", allow: "Allowed by a custom rule", none: "Allowed", cache: "Served from cache", stale: "Served from cache, refreshing", off: "Protection off" };
 const POLL_MIN_MS = 5000;
 const POLL_MAX_MS = 60000;
 
@@ -17,14 +18,14 @@ let device = "";
 let live = null;
 
 function timeFormatter() {
-  return new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  return new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 }
 
 function actionButton(label, extra, onclick) {
   return el(
     "button",
     { class: `btn small log-action${extra}`, type: "button", onclick },
-    ACTION_LABELS.map((key) => el("span", key === label ? { text: t(key) } : { class: "ghost-label", "aria-hidden": "true", text: t(key) }))
+    ACTION_LABELS.map((text) => el("span", text === label ? { text } : { class: "ghost-label", "aria-hidden": "true", text }))
   );
 }
 
@@ -37,24 +38,24 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
   const apply = async (host, action) => {
     try {
       await setRule(host, action);
-      toast(action === "remove" ? t("ruleRemoved") : t("ruleAdded"));
+      toast(action === "remove" ? "Rule removed" : "Rule saved");
       repaint();
     } catch {
-      toast(t("requestFailed"));
+      toast("Something went wrong.");
     }
   };
 
-  if (known) actions.append(actionButton("actionClear", " ghost", () => apply(entry.name, "remove")));
-  else if (entry.action === "block") actions.append(actionButton("actionAllow", "", () => apply(entry.name, "allow")));
-  else actions.append(actionButton("actionBlock", "", () => apply(entry.name, "block")));
+  if (known) actions.append(actionButton("Remove rule", " ghost", () => apply(entry.name, "remove")));
+  else if (entry.action === "block") actions.append(actionButton("Allow", "", () => apply(entry.name, "allow")));
+  else actions.append(actionButton("Block", "", () => apply(entry.name, "block")));
 
   const day = dayLabel(entry.at);
   const time = clock.format(new Date(entry.at));
-  const meta = [day ? `${day} ${time}` : time, entry.type, sourceLabel(entry.source)];
+  const meta = [day ? `${day} ${time}` : time, entry.type, SOURCES[entry.source] || entry.source];
   const deviceName = deviceNames.get(entry.token);
   if (deviceName) meta.push(deviceName);
   if (entry.rule && entry.rule !== entry.name) meta.push(entry.rule);
-  if (known) meta.push(t("ruleState", { action: known === "allow" ? t("actionAllow") : t("actionBlock") }));
+  if (known) meta.push(`Rule: ${known === "allow" ? "Allow" : "Block"}`);
 
   return el("div", { class: classes.join(" ") }, [
     el("div", { class: "log-name", text: entry.name }),
@@ -87,7 +88,7 @@ export function renderLog(container) {
 
   const query = (extra) => ({ action: filter, q: search, token: device, ...extra });
   const rows = (log) => log.map((entry) => rowNode(entry, ruleMap, deviceNames, paint, clock));
-  const emptyText = () => t(filter || search || device ? "noMatches" : currentState().settings.logEnabled ? "noActivity" : "loggingOff");
+  const emptyText = () => (filter || search || device ? "No matching queries." : currentState().settings.logEnabled ? "No queries yet." : "Query logging is off.");
 
   const schedule = () => {
     clearTimeout(timer);
@@ -103,7 +104,7 @@ export function renderLog(container) {
   const paint = async () => {
     const run = ++generation;
     clearTimeout(timer);
-    if (!listNode.firstChild) listNode.append(el("div", { class: "empty", text: t("statusLoading") }));
+    if (!listNode.firstChild) listNode.append(el("div", { class: "empty", text: "Loading" }));
     listNode.setAttribute("aria-busy", "true");
     try {
       const [page, { rules }] = await Promise.all([loadLog(query()), loadRules()]);
@@ -121,7 +122,7 @@ export function renderLog(container) {
       clear(listNode);
       newest = null;
       more = false;
-      listNode.append(el("div", { class: "empty", text: t("requestFailed") }));
+      listNode.append(el("div", { class: "empty", text: "Something went wrong." }));
     }
     listNode.removeAttribute("aria-busy");
     schedule();
@@ -183,13 +184,13 @@ export function renderLog(container) {
   observer.observe(sentinel);
 
   const chips = el("div", { class: "chips" });
-  for (const [value, key] of FILTERS) {
+  for (const [value, label] of FILTERS) {
     chips.append(
       el("button", {
         class: "chip",
         type: "button",
         "aria-pressed": value === filter ? "true" : "false",
-        text: t(key),
+        text: label,
         onclick: () => {
           filter = value;
           for (const node of chips.children) node.setAttribute("aria-pressed", "false");
@@ -212,7 +213,7 @@ export function renderLog(container) {
       "select",
       {
         class: device ? "chip-select active" : "chip-select",
-        "aria-label": t("deviceFilter"),
+        "aria-label": "Device",
         onchange: (event) => {
           device = event.target.value;
           picker.classList.toggle("active", Boolean(device));
@@ -220,7 +221,7 @@ export function renderLog(container) {
         }
       },
       [
-        el("option", { value: "", text: t("allDevices"), selected: device === "" }),
+        el("option", { value: "", text: "All devices", selected: device === "" }),
         ...devices.map((item) => el("option", { value: item.token, text: item.name, selected: device === item.token }))
       ]
     );
@@ -228,7 +229,7 @@ export function renderLog(container) {
   }
 
   const searchBox = searchField({
-    placeholder: t("searchDomains"),
+    placeholder: "Search last 24 hours",
     value: search,
     oninput: (event) => {
       search = event.target.value.trim();
@@ -237,7 +238,7 @@ export function renderLog(container) {
     }
   });
 
-  container.append(el("h1", { text: t("logTitle") }));
+  container.append(el("h1", { text: "Query log" }));
   container.append(el("div", { class: "list-bar log-bar" }, [filters, el("div", { class: "card tight" }, [searchBox])]));
   container.append(listNode);
   live = { node: listNode, paint };

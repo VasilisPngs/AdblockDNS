@@ -1,19 +1,19 @@
 import { el, clear, toast, confirmSheet, guarded } from "../dom.js";
-import { t, relativeTime, locale } from "../i18n.js";
+import { LOCALE, relativeTime } from "../format.js";
 import { currentState, loadRules, setRule, setSource, removeSource } from "../api.js";
 
 function sourceCard(state) {
   const compiled = new Map((state.list.compiled || []).map((entry) => [entry.url, entry]));
   const card = el("div", { class: "card" }, [
     el("div", { class: "row between wrap" }, [
-      el("h2", { text: t("sourcesTitle") }),
-      el("span", { class: "tiny", text: t("listBuilt", { when: relativeTime(Date.parse(state.list.builtAt)) }) })
+      el("h2", { text: "Blocklists" }),
+      el("span", { class: "tiny", text: `Updated ${relativeTime(Date.parse(state.list.builtAt))}` })
     ])
   ]);
 
   const list = el("div", { class: "list" });
   if ((state.list.sources || []).length === 0) {
-    list.append(el("div", { class: "empty", text: t("noSources") }));
+    list.append(el("div", { class: "empty", text: "No blocklist is set, so only your custom rules apply." }));
   }
   for (const source of state.list.sources || []) {
     const built = compiled.get(source.url);
@@ -27,22 +27,22 @@ function sourceCard(state) {
           el("div", {
             class: "tiny",
             text: built
-              ? [t("sourceDomains", { count: built.domains.toLocaleString(locale()) }), built.version && !built.version.includes('"') && t("sourceVersion", { version: built.version })].filter(Boolean).join(" · ")
-              : t(state.settings.deployHookSet ? "sourceBuilding" : "sourcePending")
+              ? [`${built.domains.toLocaleString(LOCALE)} domains`, built.version && !built.version.includes('"') && `version ${built.version}`].filter(Boolean).join(" · ")
+              : state.settings.deployHookSet ? "Updating now" : "Applies on the next update"
           })
         ]),
         el("button", {
           class: "btn small ghost danger",
           type: "button",
-          text: t("remove"),
+          text: "Remove",
           onclick: async () => {
-            const confirmed = await confirmSheet(t("removeSource"), t("removeSourceBody"), t("remove"));
+            const confirmed = await confirmSheet("Remove blocklist", "Its domains stop being blocked after the next update.", "Remove");
             if (!confirmed) return;
             try {
               await removeSource(source.url);
-              toast(t("saved"));
+              toast("Saved");
             } catch {
-              toast(t("requestFailed"));
+              toast("Something went wrong.");
             }
           }
         })
@@ -59,7 +59,7 @@ function sourceCard(state) {
     autocapitalize: "none",
     autocomplete: "off",
     spellcheck: "false",
-    placeholder: t("sourceUrl"),
+    placeholder: "https://… blocklist URL",
     oninput: (event) => {
       url = event.target.value;
     }
@@ -67,7 +67,7 @@ function sourceCard(state) {
   const nameInput = el("input", {
     type: "text",
     autocomplete: "off",
-    placeholder: t("sourceName"),
+    placeholder: "Name (optional)",
     oninput: (event) => {
       name = event.target.value;
     }
@@ -78,23 +78,23 @@ function sourceCard(state) {
     nameInput.blur();
     try {
       await setSource(url.trim(), name.trim());
-      toast(t("saved"));
+      toast("Saved");
     } catch (error) {
-      toast(error.code === "invalid_url" ? t("invalidUrl") : t("requestFailed"));
+      toast(error.code === "invalid_url" ? "That is not an https URL." : "Something went wrong.");
     }
   });
 
   card.append(
     el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
       urlInput,
-      el("div", { class: "input-row" }, [nameInput, el("button", { class: "btn primary", type: "submit", text: t("addSource") })])
+      el("div", { class: "input-row" }, [nameInput, el("button", { class: "btn primary", type: "submit", text: "Add blocklist" })])
     ])
   );
   return card;
 }
 
 function ruleCard() {
-  const card = el("div", { class: "card" }, [el("h2", { text: t("myRules") })]);
+  const card = el("div", { class: "card" }, [el("h2", { text: "Custom rules" })]);
   const list = el("div", { class: "list" });
   let pending = "";
   let generation = 0;
@@ -106,7 +106,7 @@ function ruleCard() {
       if (run !== generation) return;
       clear(list);
       if (rules.length === 0) {
-        list.append(el("div", { class: "empty", text: t("noRules") }));
+        list.append(el("div", { class: "empty", text: "No rules yet." }));
         return;
       }
       for (const rule of rules) {
@@ -114,19 +114,19 @@ function ruleCard() {
           el("div", { class: "list-item" }, [
             el("span", { class: "grow" }, [
               el("div", { class: rule.action === "block" ? "danger-text" : null, text: rule.host }),
-              el("div", { class: "tiny", text: rule.action === "allow" ? t("actionAllow") : t("actionBlock") })
+              el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
             ]),
             el("button", {
               class: "btn small ghost",
               type: "button",
-              text: t("remove"),
+              text: "Remove",
               onclick: async () => {
                 try {
                   await setRule(rule.host, "remove");
-                  toast(t("ruleRemoved"));
+                  toast("Rule removed");
                   paint();
                 } catch {
-                  toast(t("requestFailed"));
+                  toast("Something went wrong.");
                 }
               }
             })
@@ -136,7 +136,7 @@ function ruleCard() {
     } catch {
       if (run !== generation) return;
       clear(list);
-      list.append(el("div", { class: "empty", text: t("requestFailed") }));
+      list.append(el("div", { class: "empty", text: "Something went wrong." }));
     }
   };
 
@@ -147,10 +147,10 @@ function ruleCard() {
       await setRule(host, action);
       pending = "";
       input.value = "";
-      toast(t("ruleAdded"));
+      toast("Rule saved");
       paint();
     } catch (error) {
-      toast(error.code === "invalid_host" ? t("invalidHost") : t("requestFailed"));
+      toast(error.code === "invalid_host" ? "That is not a valid domain." : "Something went wrong.");
     }
   });
 
@@ -160,7 +160,7 @@ function ruleCard() {
     autocapitalize: "none",
     autocomplete: "off",
     spellcheck: "false",
-    placeholder: t("hostPlaceholder"),
+    placeholder: "domain.com",
     oninput: (event) => {
       pending = event.target.value;
     }
@@ -170,8 +170,8 @@ function ruleCard() {
   card.append(
     el("form", { class: "input-row", onsubmit: (event) => { event.preventDefault(); submit("block"); } }, [
       input,
-      el("button", { class: "btn", type: "button", text: t("actionAllow"), onclick: () => submit("allow") }),
-      el("button", { class: "btn primary", type: "submit", text: t("actionBlock") })
+      el("button", { class: "btn", type: "button", text: "Allow", onclick: () => submit("allow") }),
+      el("button", { class: "btn primary", type: "submit", text: "Block" })
     ])
   );
   paint();
@@ -182,7 +182,7 @@ export function renderProtection(container) {
   const state = currentState();
   if (!state) return;
 
-  container.append(el("div", { class: "list-bar" }, [el("h1", { text: t("protectionTitle") })]));
+  container.append(el("div", { class: "list-bar" }, [el("h1", { text: "Protection" })]));
   container.append(sourceCard(state));
   container.append(ruleCard());
 }
