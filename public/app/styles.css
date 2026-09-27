@@ -596,10 +596,6 @@ input[type="search"]::-webkit-search-decoration {
   font-size: 13px;
 }
 
-.card .empty {
-  border-radius: var(--radius-m);
-}
-
 .sheet-backdrop {
   position: fixed;
   inset: 0;
@@ -880,6 +876,10 @@ select:focus-visible {
 
 .log-title h1 {
   min-width: 0;
+}
+
+.log-title:has(.chip-select) h1 {
+  translate: 0 calc((1ex - 1cap) / 2);
 }
 
 select.chip-select {
