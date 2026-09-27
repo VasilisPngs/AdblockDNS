@@ -5,7 +5,7 @@ import { renderLog } from "./log.js";
 
 function paint(label, track, enabled) {
   label.textContent = enabled ? t("protectionOn") : t("protectionOff");
-  track.setAttribute("aria-pressed", enabled ? "true" : "false");
+  track.setAttribute("aria-checked", enabled ? "true" : "false");
 }
 
 export function renderHome(container) {
@@ -18,9 +18,10 @@ export function renderHome(container) {
     {
       class: "switch-track",
       type: "button",
+      role: "switch",
       "aria-label": t("protection"),
       onclick: async () => {
-        const next = track.getAttribute("aria-pressed") !== "true";
+        const next = track.getAttribute("aria-checked") !== "true";
         paint(label, track, next);
         try {
           await saveSettings({ enabled: next });

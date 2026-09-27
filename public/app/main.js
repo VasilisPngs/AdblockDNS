@@ -3,7 +3,7 @@ import { startShell, scrollViewTop } from "./shell.js";
 import { t, applyLanguage, i18nEvents } from "./i18n.js";
 import { applyTheme, themeEvents } from "./theme.js";
 import { currentRoute, startRouter } from "./router.js";
-import { apiEvents, currentStatus, refresh } from "./api.js";
+import { apiEvents, currentState, currentStatus, refresh } from "./api.js";
 import { renderHome, updateHome } from "./views/home.js";
 import { refreshLog } from "./views/log.js";
 import { renderProtection } from "./views/protection.js";
@@ -43,23 +43,35 @@ function signInCard() {
   ]);
 }
 
+function offlineCard() {
+  return el("div", { class: "card" }, [
+    el("h2", { text: t("statusFailed") }),
+    el("div", { class: "tiny", text: t("offlineNote") }),
+    el("button", { class: "btn primary", type: "button", text: t("retry"), onclick: () => refresh().catch(() => {}) })
+  ]);
+}
+
 function render(force = false) {
   if (!force && isEditing()) return;
   const route = currentRoute();
   for (const tab of tabs) {
-    tab.setAttribute("aria-current", tab.dataset.route === route.name ? "page" : "false");
+    tab.setAttribute("aria-current", tab.dataset.route === route ? "page" : "false");
     const label = tab.querySelector("span");
     if (label) label.textContent = t(TAB_LABELS[tab.dataset.route]);
   }
-  if (!force && route.name === "home" && lastRoute === "home" && currentStatus() !== "auth" && updateHome(view)) return;
+  if (!force && route === "home" && lastRoute === "home" && currentStatus() !== "auth" && updateHome(view)) return;
   clear(view);
   if (currentStatus() === "auth") {
     view.append(signInCard());
     return;
   }
-  (VIEWS[route.name] || renderHome)(view, route.params);
-  if (route.name !== lastRoute) {
-    lastRoute = route.name;
+  if (!currentState() && currentStatus() === "failed") {
+    view.append(offlineCard());
+    return;
+  }
+  VIEWS[route](view);
+  if (route !== lastRoute) {
+    lastRoute = route;
     view.classList.remove("enter");
     void view.offsetWidth;
     view.classList.add("enter");
@@ -95,7 +107,7 @@ async function boot() {
   paintPill();
   await refresh().catch(() => {});
   setInterval(() => {
-    if (document.visibilityState === "visible" && currentRoute().name === "home") refresh().catch(() => {});
+    if (document.visibilityState === "visible" && currentRoute() === "home") refresh().catch(() => {});
   }, 60000);
 }
 
