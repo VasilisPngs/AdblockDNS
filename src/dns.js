@@ -210,12 +210,29 @@ export function cnameTargets(message) {
   return targets;
 }
 
-export function setTtl(message, ttl) {
+export function decrementTtl(message, seconds) {
+  if (seconds <= 0) return message;
   walkRecords(
     message,
-    (type, offset, view, length) => {
-      view.setUint32(offset + 4, ttl);
-      if (type === TYPE_SOA && length >= 22) view.setUint32(offset + 6 + length, ttl);
+    (type, offset, view) => {
+      const ttl = view.getUint32(offset + 4);
+      view.setUint32(offset + 4, ttl > seconds ? ttl - seconds : 1);
+    },
+    WITH_AUTHORITY
+  );
+  return message;
+}
+
+export function setTtl(message, ttl) {
+  walkRecords(message, (type, offset, view) => view.setUint32(offset + 4, ttl), WITH_AUTHORITY);
+  return message;
+}
+
+export function boostTtl(message, floor) {
+  walkRecords(
+    message,
+    (type, offset, view) => {
+      if (view.getUint32(offset + 4) < floor) view.setUint32(offset + 4, floor);
     },
     WITH_AUTHORITY
   );
