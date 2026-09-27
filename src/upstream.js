@@ -1,22 +1,11 @@
 import { answersQuery } from "./dns.js";
 
+const RESOLVER = "https://cloudflare-dns.com/dns-query";
 const DOH_TIMEOUT = 2500;
-const label = (text) => [text.length, ...new TextEncoder().encode(text)];
-const PROBE = Uint8Array.from([0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, ...label("example"), ...label("com"), 0, 0, 1, 0, 1]);
 
-export function parseResolver(value) {
-  const trimmed = String(value || "").trim();
-  if (!/^https:\/\//i.test(trimmed)) return null;
+export async function resolve(message) {
   try {
-    return new URL(trimmed).toString();
-  } catch {
-    return null;
-  }
-}
-
-export async function resolve(resolver, message) {
-  try {
-    const response = await fetch(resolver, {
+    const response = await fetch(RESOLVER, {
       method: "POST",
       headers: {
         "content-type": "application/dns-message",
@@ -33,9 +22,4 @@ export async function resolve(resolver, message) {
   } catch (error) {
     return { body: null, failure: String(error && error.message).slice(0, 60) };
   }
-}
-
-export async function probe(resolver) {
-  const { body } = await resolve(resolver, PROBE);
-  return Boolean(body && body[2] & 0x80 && (body[3] & 0x0f) === 0);
 }
