@@ -214,7 +214,7 @@ export function renderLog(container) {
         }
       },
       [
-        el("option", { value: "", text: t("deviceFilter"), selected: device === "" }),
+        el("option", { value: "", text: t("allDevices"), selected: device === "" }),
         ...devices.map((item) => el("option", { value: item.token, text: item.name, selected: device === item.token }))
       ]
     );

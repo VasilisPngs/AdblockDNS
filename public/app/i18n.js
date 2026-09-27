@@ -36,6 +36,7 @@ const STRINGS = {
   filterAllowed: ["Allowed", "Επιτρεπόμενα"],
   searchDomains: ["Search last 24 hours", "Αναζήτηση τελευταίου 24ώρου"],
   deviceFilter: ["Device", "Συσκευή"],
+  allDevices: ["All devices", "Όλες οι συσκευές"],
   actionAllow: ["Allow", "Να επιτρέπεται"],
   actionBlock: ["Block", "Αποκλεισμός"],
   actionClear: ["Remove rule", "Αφαίρεση κανόνα"],
