@@ -127,7 +127,6 @@ function resolverCard(settings) {
   });
   return el("div", { class: "card" }, [
     el("h2", { text: t("resolverTitle") }),
-    el("div", { class: "tiny", text: t("resolverNote") }),
     el("div", { class: "resolver-row" }, [
       input,
       el("button", { class: "btn primary", type: "button", text: t("save"), onclick: save })
