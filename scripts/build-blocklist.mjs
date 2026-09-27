@@ -6,7 +6,7 @@ import { listVersion } from "../src/listmeta.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DOMAIN = /^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)+$/;
-const SIMPLE_MODIFIER = /^(important|all|dnsrewrite=[^,]*)$/;
+const SIMPLE_MODIFIER = /^(important|all)$/;
 const HOSTS_PREFIX = /^(0\.0\.0\.0|127\.0\.0\.1|::1?)\s+/;
 
 function normalize(value) {
