@@ -556,12 +556,20 @@ async function handleLog(request, env) {
     clauses.push(`token = ?${binds.length + 1}`);
     binds.push(token);
   }
+  for (const [param, operator] of [["after", ">"], ["before", "<"]]) {
+    const id = Number(url.searchParams.get(param));
+    if (Number.isSafeInteger(id) && id > 0) {
+      clauses.push(`id ${operator} ?${binds.length + 1}`);
+      binds.push(id);
+    }
+  }
   const rows = await env.DB.prepare(
-    `SELECT at, token, name, type, action, source, rule FROM queries WHERE ${clauses.join(" AND ")} ORDER BY id DESC LIMIT ${LOG_LIMIT}`
+    `SELECT id, at, token, name, type, action, source, rule FROM queries WHERE ${clauses.join(" AND ")} ORDER BY id DESC LIMIT ${LOG_LIMIT}`
   )
     .bind(...binds)
     .all();
-  return json({ log: rows.results || [] });
+  const log = rows.results || [];
+  return json({ log, more: log.length === LOG_LIMIT });
 }
 
 async function handleDevices(request, env) {
@@ -574,6 +582,11 @@ async function handleDevices(request, env) {
   }
   const name = String(payload.name || "").trim();
   if (!name) return json({ error: "invalid_name" }, 400);
+  if (payload.action === "rename") {
+    await env.DB.prepare("UPDATE devices SET name = ?1 WHERE token = ?2").bind(name, String(payload.token || "")).run();
+    invalidate();
+    return json({ ok: true });
+  }
   const token = crypto.randomUUID().replace(/-/g, "");
   await env.DB.prepare("INSERT INTO devices (token, name, created_at) VALUES (?1, ?2, ?3)")
     .bind(token, name, Date.now())

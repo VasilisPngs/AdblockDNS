@@ -1,7 +1,7 @@
-import { el, toast, confirmSheet, guarded } from "../dom.js";
+import { el, icon, toast, confirmSheet, promptSheet, guarded } from "../dom.js";
 import { t, relativeTime, languages, language, setLanguage } from "../i18n.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
-import { currentState, saveSettings, addDevice, removeDevice } from "../api.js";
+import { currentState, saveSettings, addDevice, renameDevice, removeDevice } from "../api.js";
 
 const installsProfiles = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
 
@@ -35,7 +35,24 @@ function deviceCard(state) {
     list.append(
       el("div", { class: "list-item" }, [
         el("span", { class: "grow" }, [
-          el("div", { style: "overflow-wrap:anywhere", text: device.name }),
+          el(
+            "button",
+            {
+              class: "device-name",
+              type: "button",
+              "aria-label": `${t("renameDevice")}: ${device.name}`,
+              onclick: async () => {
+                const name = await promptSheet(t("renameDevice"), device.name, t("save"));
+                if (!name || name === device.name) return;
+                try {
+                  await renameDevice(device.token, name);
+                } catch {
+                  toast(t("requestFailed"));
+                }
+              }
+            },
+            [el("span", { text: device.name }), icon("edit")]
+          ),
           el("div", {
             class: "tiny",
             text: device.last_seen_at ? t("lastSeen", { when: relativeTime(device.last_seen_at) }) : t("neverSeen")
@@ -113,35 +130,33 @@ export function renderSettings(container) {
 
   container.append(el("div", { class: "list-bar" }, [el("h1", { text: t("settingsTitle") })]));
 
-  container.append(
-    el("div", { class: "card" }, [
-      el("h2", { text: t("appearance") }),
-      field(
-        t("theme"),
-        el(
-          "select",
-          { onchange: (event) => setTheme(event.target.value) },
-          themeModes().map((mode) =>
-            el("option", {
-              value: mode,
-              text: t(`theme${mode[0].toUpperCase()}${mode.slice(1)}`),
-              selected: mode === themeMode()
-            })
-          )
-        )
-      ),
-      field(
-        t("languageLabel"),
-        el(
-          "select",
-          { onchange: (event) => setLanguage(event.target.value) },
-          languages().map((code) =>
-            el("option", { value: code, text: code === "el" ? "Ελληνικά" : "English", selected: code === language() })
-          )
+  const appearance = el("div", { class: "card" }, [
+    el("h2", { text: t("appearance") }),
+    field(
+      t("theme"),
+      el(
+        "select",
+        { onchange: (event) => setTheme(event.target.value) },
+        themeModes().map((mode) =>
+          el("option", {
+            value: mode,
+            text: t(`theme${mode[0].toUpperCase()}${mode.slice(1)}`),
+            selected: mode === themeMode()
+          })
         )
       )
-    ])
-  );
+    ),
+    field(
+      t("languageLabel"),
+      el(
+        "select",
+        { onchange: (event) => setLanguage(event.target.value) },
+        languages().map((code) =>
+          el("option", { value: code, text: code === "el" ? "Ελληνικά" : "English", selected: code === language() })
+        )
+      )
+    )
+  ]);
 
   const loggingTrack = el(
     "button",
@@ -164,12 +179,13 @@ export function renderSettings(container) {
     },
     [el("span", { class: "switch-knob" })]
   );
+
+  container.append(deviceCard(state));
   container.append(
     el("div", { class: "card" }, [
       el("div", { class: "switch boxed" }, [el("span", { class: "grow", text: t("logging") }), loggingTrack]),
       el("div", { class: "tiny", text: t("loggingNote") })
     ])
   );
-
-  container.append(deviceCard(state));
+  container.append(appearance);
 }

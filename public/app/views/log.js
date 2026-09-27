@@ -7,6 +7,9 @@ const FILTERS = [
   ["block", "filterBlocked"],
   ["allow", "filterAllowed"]
 ];
+const ACTION_LABELS = ["actionClear", "actionAllow", "actionBlock"];
+const POLL_MIN_MS = 5000;
+const POLL_MAX_MS = 60000;
 
 let filter = "";
 let search = "";
@@ -15,6 +18,14 @@ let live = null;
 
 function timeFormatter() {
   return new Intl.DateTimeFormat(locale(), { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+}
+
+function actionButton(label, extra, onclick) {
+  return el(
+    "button",
+    { class: `btn small log-action${extra}`, type: "button", onclick },
+    ACTION_LABELS.map((key) => el("span", key === label ? { text: t(key) } : { class: "ghost-label", "aria-hidden": "true", text: t(key) }))
+  );
 }
 
 function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
@@ -33,19 +44,9 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
     }
   };
 
-  if (known) {
-    actions.append(
-      el("button", { class: "btn small ghost", type: "button", text: t("actionClear"), onclick: () => apply(entry.name, "remove") })
-    );
-  } else if (entry.action === "block") {
-    actions.append(
-      el("button", { class: "btn small", type: "button", text: t("actionAllow"), onclick: () => apply(entry.name, "allow") })
-    );
-  } else {
-    actions.append(
-      el("button", { class: "btn small", type: "button", text: t("actionBlock"), onclick: () => apply(entry.name, "block") })
-    );
-  }
+  if (known) actions.append(actionButton("actionClear", " ghost", () => apply(entry.name, "remove")));
+  else if (entry.action === "block") actions.append(actionButton("actionAllow", "", () => apply(entry.name, "allow")));
+  else actions.append(actionButton("actionBlock", "", () => apply(entry.name, "block")));
 
   const day = dayLabel(entry.at);
   const time = clock.format(new Date(entry.at));
@@ -69,40 +70,117 @@ export function refreshLog() {
 export function renderLog(container) {
   const state = currentState();
   if (!state) return;
+  const devices = state.devices || [];
+  if (device && !devices.some((item) => item.token === device)) device = "";
   const ruleMap = new Map();
-  const deviceNames = new Map((state.devices || []).map((item) => [item.token, item.name]));
-  const listNode = el("div", { class: "card flush" });
+  const deviceNames = new Map(devices.map((item) => [item.token, item.name]));
+  const listNode = el("div", { class: "card flush log-list" });
+  const sentinel = el("div", { class: "log-sentinel" });
+  const clock = timeFormatter();
   let generation = 0;
   let typing = 0;
+  let timer = 0;
+  let newest = null;
+  let oldest = 0;
+  let more = false;
+  let loadingMore = false;
+
+  const query = (extra) => ({ action: filter, q: search, token: device, ...extra });
+  const rows = (log) => log.map((entry) => rowNode(entry, ruleMap, deviceNames, paint, clock));
+  const emptyText = () => t(filter || search || device ? "noMatches" : currentState().settings.logEnabled ? "noActivity" : "loggingOff");
+
+  const schedule = () => {
+    clearTimeout(timer);
+    if (!listNode.isConnected) {
+      observer.disconnect();
+      return;
+    }
+    if (document.visibilityState !== "visible") return;
+    const age = newest ? Date.now() - newest.at : POLL_MAX_MS;
+    timer = setTimeout(poll, Math.min(POLL_MAX_MS, Math.max(POLL_MIN_MS, age)));
+  };
 
   const paint = async () => {
     const run = ++generation;
+    clearTimeout(timer);
     if (!listNode.firstChild) listNode.append(el("div", { class: "empty", text: t("statusLoading") }));
     listNode.setAttribute("aria-busy", "true");
     try {
-      const [{ log }, { rules }] = await Promise.all([
-        loadLog({ action: filter, q: search, token: device }),
-        loadRules()
-      ]);
+      const [page, { rules }] = await Promise.all([loadLog(query()), loadRules()]);
       if (run !== generation) return;
-      listNode.removeAttribute("aria-busy");
       ruleMap.clear();
       for (const rule of rules) ruleMap.set(rule.host, rule.action);
       clear(listNode);
-      if (log.length === 0) {
-        const text = filter || search || device ? "noMatches" : currentState().settings.logEnabled ? "noActivity" : "loggingOff";
-        listNode.append(el("div", { class: "empty", text: t(text) }));
-        return;
-      }
-      const clock = timeFormatter();
-      for (const entry of log) listNode.append(rowNode(entry, ruleMap, deviceNames, paint, clock));
+      newest = page.log[0] || null;
+      oldest = page.log.length > 0 ? page.log[page.log.length - 1].id : 0;
+      more = page.more;
+      if (page.log.length === 0) listNode.append(el("div", { class: "empty", text: emptyText() }));
+      else listNode.append(...rows(page.log), sentinel);
     } catch {
       if (run !== generation) return;
-      listNode.removeAttribute("aria-busy");
       clear(listNode);
+      newest = null;
+      more = false;
       listNode.append(el("div", { class: "empty", text: t("requestFailed") }));
     }
+    listNode.removeAttribute("aria-busy");
+    schedule();
+    if (more) loadMore();
   };
+
+  const prepend = (log) => {
+    const first = listNode.querySelector(".log-row");
+    const bar = document.querySelector(".list-bar");
+    const edge = bar ? bar.getBoundingClientRect().bottom : 0;
+    const anchor = first.getBoundingClientRect().top < edge ? [...listNode.children].find((node) => node.getBoundingClientRect().bottom > edge) : null;
+    const before = anchor ? anchor.getBoundingClientRect().top : 0;
+    const fresh = rows(log);
+    for (const node of fresh) node.classList.add("fresh");
+    first.before(...fresh);
+    if (anchor) scrollBy(0, anchor.getBoundingClientRect().top - before);
+  };
+
+  const poll = async () => {
+    if (!listNode.isConnected || document.visibilityState !== "visible") return schedule();
+    if (!newest) return paint();
+    const run = generation;
+    try {
+      const page = await loadLog(query({ after: newest.id }));
+      if (run !== generation) return;
+      if (page.more) return paint();
+      if (page.log.length > 0) {
+        prepend(page.log);
+        newest = page.log[0];
+      }
+    } catch {}
+    schedule();
+  };
+
+  const loadMore = async () => {
+    if (!more || loadingMore || !oldest || !listNode.isConnected) return;
+    if (sentinel.getBoundingClientRect().top > innerHeight * 2) return;
+    loadingMore = true;
+    const run = generation;
+    try {
+      const page = await loadLog(query({ before: oldest }));
+      if (run !== generation) return;
+      more = page.more;
+      if (page.log.length > 0) {
+        oldest = page.log[page.log.length - 1].id;
+        sentinel.before(...rows(page.log));
+      }
+    } catch {
+      return;
+    } finally {
+      loadingMore = false;
+    }
+    loadMore();
+  };
+
+  const observer = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) loadMore();
+  }, { rootMargin: "100% 0px" });
+  observer.observe(sentinel);
 
   const chips = el("div", { class: "chips" });
   for (const [value, key] of FILTERS) {
@@ -122,43 +200,39 @@ export function renderLog(container) {
     );
   }
 
-  const bar = el("div", { class: "list-bar" });
-  container.append(bar);
-  bar.append(el("h1", { text: t("logTitle") }));
-  bar.append(chips);
-
-  const fields = el("div", { class: "fields" }, [
-    searchField({
-      class: "grow",
-      placeholder: t("searchDomains"),
-      value: search,
-      oninput: (event) => {
-        search = event.target.value.trim();
-        clearTimeout(typing);
-        typing = setTimeout(paint, 250);
-      }
-    })
-  ]);
-  const controls = el("div", { class: "card tight" }, [fields]);
-  if ((state.devices || []).length > 0) {
-    fields.append(
-      el(
-        "select",
-        {
-          class: "grow",
-          onchange: (event) => {
-            device = event.target.value;
-            paint();
-          }
-        },
-        [
-          el("option", { value: "", text: t("allDevices"), selected: device === "" }),
-          ...state.devices.map((item) => el("option", { value: item.token, text: item.name, selected: device === item.token }))
-        ]
-      )
+  const title = el("div", { class: "log-title" }, [el("h1", { text: t("logTitle") })]);
+  if (devices.length > 0) {
+    const picker = el(
+      "select",
+      {
+        class: device ? "chip-select active" : "chip-select",
+        "aria-label": t("deviceFilter"),
+        onchange: (event) => {
+          device = event.target.value;
+          picker.classList.toggle("active", Boolean(device));
+          paint();
+        }
+      },
+      [
+        el("option", { value: "", text: t("deviceFilter"), selected: device === "" }),
+        ...devices.map((item) => el("option", { value: item.token, text: item.name, selected: device === item.token }))
+      ]
     );
+    title.append(picker);
   }
-  bar.append(controls);
+
+  const searchBox = searchField({
+    placeholder: t("searchDomains"),
+    value: search,
+    oninput: (event) => {
+      search = event.target.value.trim();
+      clearTimeout(typing);
+      typing = setTimeout(paint, 250);
+    }
+  });
+
+  container.append(title);
+  container.append(el("div", { class: "list-bar log-bar" }, [chips, el("div", { class: "card tight" }, [searchBox])]));
   container.append(listNode);
   live = { node: listNode, paint };
   paint();

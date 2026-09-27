@@ -31,7 +31,7 @@ function svg(tag, props = {}, children = []) {
 }
 
 export function icon(name) {
-  const paths = { close: "M7 7l10 10M17 7L7 17" };
+  const paths = { close: "M7 7l10 10M17 7L7 17", edit: "M13.5 6.5l4 4M5 19l1-4.5 9.2-9.2a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L9.5 18z" };
   return svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: paths[name] }));
 }
 
@@ -86,7 +86,7 @@ export function toast(message) {
   }, 2200);
 }
 
-function openSheet(build, onClose) {
+function openSheet(build, onClose, focusAlways = false) {
   const host = document.getElementById("sheet-host");
   const app = document.getElementById("app");
   const opener = document.activeElement;
@@ -122,7 +122,7 @@ function openSheet(build, onClose) {
   host.append(backdrop);
   app.inert = true;
   const focusable = sheet.querySelector("input, select, button");
-  if (focusable && !matchMedia("(pointer: coarse)").matches) focusable.focus();
+  if (focusable && (focusAlways || !matchMedia("(pointer: coarse)").matches)) focusable.focus();
   return close;
 }
 
@@ -151,3 +151,29 @@ export function confirmSheet(title, message, confirmLabel) {
   });
 }
 
+export function promptSheet(title, value, confirmLabel) {
+  return new Promise((resolve) => {
+    let answer = null;
+    openSheet(
+      (close) => {
+        const input = el("input", { type: "text", autocomplete: "off", value, enterKeyHint: "done" });
+        return el("form", {
+          onsubmit: (event) => {
+            event.preventDefault();
+            answer = input.value.trim() || null;
+            close();
+          }
+        }, [
+          el("h2", { text: title }),
+          input,
+          el("div", { class: "row" }, [
+            el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
+            el("button", { class: "btn primary grow", type: "submit", text: confirmLabel })
+          ])
+        ]);
+      },
+      () => resolve(answer),
+      true
+    );
+  });
+}
