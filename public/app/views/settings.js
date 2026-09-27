@@ -1,4 +1,4 @@
-import { el, toast, confirmSheet } from "../dom.js";
+import { el, toast, confirmSheet, guarded } from "../dom.js";
 import { t, relativeTime, languages, language, setLanguage } from "../i18n.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 import { currentState, saveSettings, addDevice, removeDevice } from "../api.js";
@@ -12,6 +12,7 @@ function field(label, control) {
 function deviceCard(state) {
   const card = el("div", { class: "card" }, [el("h2", { text: t("devicesTitle") })]);
   const list = el("div", { class: "list" });
+  if (state.devices.length === 0) list.append(el("div", { class: "empty", text: t("noDevices") }));
   for (const device of state.devices) {
     const url = `https://${state.host}/dns-query/${device.token}`;
     const masked = `https://${state.host}/dns-query/${"\u2022".repeat(8)}${device.token.slice(-5)}`;
@@ -86,24 +87,20 @@ function deviceCard(state) {
       name = event.target.value;
     }
   });
+  const submit = guarded(async () => {
+    if (!name.trim()) return;
+    try {
+      await addDevice(name.trim());
+      name = "";
+      input.value = "";
+    } catch {
+      toast(t("requestFailed"));
+    }
+  });
   card.append(
-    el("div", { class: "input-row" }, [
+    el("form", { class: "input-row", onsubmit: (event) => { event.preventDefault(); submit(); } }, [
       input,
-      el("button", {
-        class: "btn primary",
-        type: "button",
-        text: t("addDevice"),
-        onclick: async () => {
-          if (!name.trim()) return;
-          try {
-            await addDevice(name.trim());
-            name = "";
-            input.value = "";
-          } catch {
-            toast(t("requestFailed"));
-          }
-        }
-      })
+      el("button", { class: "btn primary", type: "submit", text: t("addDevice") })
     ])
   );
   return card;
@@ -151,15 +148,16 @@ export function renderSettings(container) {
     {
       class: "switch-track",
       type: "button",
-      "aria-pressed": settings.logEnabled ? "true" : "false",
+      role: "switch",
+      "aria-checked": settings.logEnabled ? "true" : "false",
       "aria-label": t("logging"),
       onclick: async () => {
-        const next = loggingTrack.getAttribute("aria-pressed") !== "true";
-        loggingTrack.setAttribute("aria-pressed", next ? "true" : "false");
+        const next = loggingTrack.getAttribute("aria-checked") !== "true";
+        loggingTrack.setAttribute("aria-checked", next ? "true" : "false");
         try {
           await saveSettings({ logEnabled: next }, true);
         } catch {
-          loggingTrack.setAttribute("aria-pressed", currentState().settings.logEnabled ? "true" : "false");
+          loggingTrack.setAttribute("aria-checked", currentState().settings.logEnabled ? "true" : "false");
           toast(t("requestFailed"));
         }
       }

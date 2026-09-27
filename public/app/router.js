@@ -1,27 +1,15 @@
-const ROUTES = [
-  { pattern: /^\/$/, name: "home", params: () => ({}) },
-  { pattern: /^\/protection$/, name: "protection", params: () => ({}) },
-  { pattern: /^\/settings$/, name: "settings", params: () => ({}) }
-];
+const ROUTES = { "/": "home", "/protection": "protection", "/settings": "settings" };
 
 let renderer = null;
 
-export function currentRoute() {
-  const path = location.pathname;
-  for (const route of ROUTES) {
-    const match = path.match(route.pattern);
-    if (match) return { name: route.name, params: route.params(match) };
-  }
-  return { name: "home", params: {} };
-}
+export const currentRoute = () => ROUTES[location.pathname] || "home";
 
-export function navigate(path, replace = false) {
+function navigate(path) {
   if (path === location.pathname) {
-    if (renderer) renderer();
+    scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
-  if (replace) history.replaceState({}, "", path);
-  else history.pushState({}, "", path);
+  history.pushState({}, "", path);
   if (renderer) renderer();
 }
 

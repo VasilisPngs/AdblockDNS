@@ -1,5 +1,5 @@
-import { el, clear, toast } from "../dom.js";
-import { t, relativeTime } from "../i18n.js";
+import { el, clear, toast, confirmSheet, guarded } from "../dom.js";
+import { t, relativeTime, locale } from "../i18n.js";
 import { currentState, loadRules, setRule, setSource, removeSource } from "../api.js";
 
 function sourceCard(state) {
@@ -27,7 +27,7 @@ function sourceCard(state) {
           el("div", {
             class: "tiny",
             text: built
-              ? t("sourceDomains", { count: built.domains.toLocaleString() })
+              ? t("sourceDomains", { count: built.domains.toLocaleString(locale()) })
               : t(state.settings.deployHookSet ? "sourceBuilding" : "sourcePending")
           })
         ]),
@@ -36,6 +36,8 @@ function sourceCard(state) {
           type: "button",
           text: t("remove"),
           onclick: async () => {
+            const confirmed = await confirmSheet(t("removeSource"), t("removeSourceBody"), t("remove"));
+            if (!confirmed) return;
             try {
               await removeSource(source.url);
               toast(t("saved"));
@@ -70,7 +72,7 @@ function sourceCard(state) {
       name = event.target.value;
     }
   });
-  const submit = async () => {
+  const submit = guarded(async () => {
     if (!url.trim()) return;
     urlInput.blur();
     nameInput.blur();
@@ -80,16 +82,12 @@ function sourceCard(state) {
     } catch (error) {
       toast(error.code === "invalid_url" ? t("invalidUrl") : t("requestFailed"));
     }
-  };
-  urlInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") submit();
   });
 
-  card.append(urlInput);
   card.append(
-    el("div", { class: "input-row" }, [
-      nameInput,
-      el("button", { class: "btn primary", type: "button", text: t("addSource"), onclick: submit })
+    el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
+      urlInput,
+      el("div", { class: "input-row" }, [nameInput, el("button", { class: "btn primary", type: "submit", text: t("addSource") })])
     ])
   );
   return card;
@@ -115,7 +113,7 @@ function ruleCard() {
         list.append(
           el("div", { class: "list-item" }, [
             el("span", { class: "grow" }, [
-              el("div", { style: rule.action === "block" ? "color:var(--danger)" : "", text: rule.host }),
+              el("div", { class: rule.action === "block" ? "danger-text" : null, text: rule.host }),
               el("div", { class: "tiny", text: rule.action === "allow" ? t("actionAllow") : t("actionBlock") })
             ]),
             el("button", {
@@ -142,7 +140,7 @@ function ruleCard() {
     }
   };
 
-  const submit = async (action) => {
+  const submit = guarded(async (action) => {
     const host = pending.trim().toLowerCase();
     if (!host) return;
     try {
@@ -152,9 +150,9 @@ function ruleCard() {
       toast(t("ruleAdded"));
       paint();
     } catch (error) {
-      toast(error.code === "invalid_host" ? t("hostPlaceholder") : t("requestFailed"));
+      toast(error.code === "invalid_host" ? t("invalidHost") : t("requestFailed"));
     }
-  };
+  });
 
   const input = el("input", {
     type: "text",
@@ -165,18 +163,15 @@ function ruleCard() {
     placeholder: t("hostPlaceholder"),
     oninput: (event) => {
       pending = event.target.value;
-    },
-    onkeydown: (event) => {
-      if (event.key === "Enter") submit("block");
     }
   });
 
   card.append(list);
   card.append(
-    el("div", { class: "input-row" }, [
+    el("form", { class: "input-row", onsubmit: (event) => { event.preventDefault(); submit("block"); } }, [
       input,
       el("button", { class: "btn", type: "button", text: t("actionAllow"), onclick: () => submit("allow") }),
-      el("button", { class: "btn primary", type: "button", text: t("actionBlock"), onclick: () => submit("block") })
+      el("button", { class: "btn primary", type: "submit", text: t("actionBlock") })
     ])
   );
   paint();

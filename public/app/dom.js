@@ -57,6 +57,19 @@ export function searchField(props) {
   ]);
 }
 
+export function guarded(action) {
+  let running = false;
+  return async (...args) => {
+    if (running) return;
+    running = true;
+    try {
+      await action(...args);
+    } finally {
+      running = false;
+    }
+  };
+}
+
 export function clear(node) {
   while (node.firstChild) node.firstChild.remove();
   return node;
@@ -75,7 +88,9 @@ export function toast(message) {
 
 function openSheet(build, onClose) {
   const host = document.getElementById("sheet-host");
-  const sheet = el("div", { class: "sheet" });
+  const app = document.getElementById("app");
+  const opener = document.activeElement;
+  const sheet = el("div", { class: "sheet", role: "dialog", "aria-modal": "true" });
   const backdrop = el("div", { class: "sheet-backdrop" }, sheet);
   let closed = false;
   const close = () => {
@@ -87,6 +102,8 @@ function openSheet(build, onClose) {
     });
     setTimeout(() => backdrop.remove(), 700);
     document.removeEventListener("keydown", onKey);
+    app.inert = false;
+    if (opener && opener.isConnected && !matchMedia("(pointer: coarse)").matches) opener.focus();
     if (onClose) onClose();
   };
   const onKey = (event) => {
@@ -97,8 +114,14 @@ function openSheet(build, onClose) {
   });
   document.addEventListener("keydown", onKey);
   append(sheet, build(close));
+  const title = sheet.querySelector("h2");
+  if (title) {
+    title.id = "sheet-title";
+    sheet.setAttribute("aria-labelledby", title.id);
+  }
   host.append(backdrop);
-  const focusable = sheet.querySelector("input, select, textarea, button");
+  app.inert = true;
+  const focusable = sheet.querySelector("input, select, button");
   if (focusable && !matchMedia("(pointer: coarse)").matches) focusable.focus();
   return close;
 }
@@ -113,7 +136,7 @@ export function confirmSheet(title, message, confirmLabel) {
         el("div", { class: "row" }, [
           el("button", { class: "btn grow", type: "button", text: t("cancel"), onclick: close }),
           el("button", {
-            class: "btn primary grow",
+            class: "btn danger grow",
             type: "button",
             text: confirmLabel || t("remove"),
             onclick: () => {

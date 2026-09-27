@@ -53,7 +53,7 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
   const deviceName = deviceNames.get(entry.token);
   if (deviceName) meta.push(deviceName);
   if (entry.rule && entry.rule !== entry.name) meta.push(entry.rule);
-  if (known) meta.push(known === "allow" ? t("actionAllow") : t("actionBlock"));
+  if (known) meta.push(t("ruleState", { action: known === "allow" ? t("actionAllow") : t("actionBlock") }));
 
   return el("div", { class: classes.join(" ") }, [
     el("div", { class: "log-name", text: entry.name }),
@@ -73,28 +73,32 @@ export function renderLog(container) {
   const deviceNames = new Map((state.devices || []).map((item) => [item.token, item.name]));
   const listNode = el("div", { class: "card flush" });
   let generation = 0;
+  let typing = 0;
 
   const paint = async () => {
     const run = ++generation;
-    clear(listNode);
-    listNode.append(el("div", { class: "empty", text: t("statusLoading") }));
+    if (!listNode.firstChild) listNode.append(el("div", { class: "empty", text: t("statusLoading") }));
+    listNode.setAttribute("aria-busy", "true");
     try {
       const [{ log }, { rules }] = await Promise.all([
         loadLog({ action: filter, q: search, token: device }),
         loadRules()
       ]);
       if (run !== generation) return;
+      listNode.removeAttribute("aria-busy");
       ruleMap.clear();
       for (const rule of rules) ruleMap.set(rule.host, rule.action);
       clear(listNode);
       if (log.length === 0) {
-        listNode.append(el("div", { class: "empty", text: t("noActivity") }));
+        const text = filter || search || device ? "noMatches" : currentState().settings.logEnabled ? "noActivity" : "loggingOff";
+        listNode.append(el("div", { class: "empty", text: t(text) }));
         return;
       }
       const clock = timeFormatter();
       for (const entry of log) listNode.append(rowNode(entry, ruleMap, deviceNames, paint, clock));
     } catch {
       if (run !== generation) return;
+      listNode.removeAttribute("aria-busy");
       clear(listNode);
       listNode.append(el("div", { class: "empty", text: t("requestFailed") }));
     }
@@ -130,8 +134,8 @@ export function renderLog(container) {
       value: search,
       oninput: (event) => {
         search = event.target.value.trim();
-        clearTimeout(controls.dataset.timer);
-        controls.dataset.timer = String(setTimeout(paint, 250));
+        clearTimeout(typing);
+        typing = setTimeout(paint, 250);
       }
     })
   ]);

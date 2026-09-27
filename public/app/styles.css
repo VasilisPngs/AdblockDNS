@@ -112,6 +112,10 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -124,10 +128,13 @@ body {
 
 button,
 input,
-select,
-textarea {
+select {
   font: inherit;
   color: inherit;
+}
+
+form {
+  display: contents;
 }
 
 svg {
@@ -156,7 +163,7 @@ svg {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: calc(env(safe-area-inset-top) + 10px) 16px 10px;
+  padding: calc(env(safe-area-inset-top) + 10px) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left));
   background: color-mix(in srgb, var(--bg) 82%, transparent);
   backdrop-filter: saturate(180%) blur(18px);
   border-bottom: 1px solid var(--border);
@@ -193,7 +200,6 @@ svg {
   align-items: center;
   gap: 7px;
   cursor: pointer;
-  transition: background var(--speed) var(--ease), color var(--speed) var(--ease);
 }
 
 .pill::before {
@@ -226,7 +232,7 @@ svg {
 .view {
   flex: 1;
   width: 100%;
-  padding: var(--topbar) max(16px, calc((100% - var(--column)) / 2)) calc(var(--tabbar) + 28px);
+  padding: var(--topbar) max(16px, env(safe-area-inset-right), calc((100% - var(--column)) / 2)) calc(var(--tabbar) + 28px) max(16px, env(safe-area-inset-left), calc((100% - var(--column)) / 2));
   display: flex;
   flex-direction: column;
   gap: var(--view-gap);
@@ -275,7 +281,7 @@ svg {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 2px;
-  padding: 6px 8px max(env(safe-area-inset-bottom), 6px);
+  padding: 6px max(8px, env(safe-area-inset-right)) max(env(safe-area-inset-bottom), 6px) max(8px, env(safe-area-inset-left));
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: saturate(180%) blur(18px);
   border-top: 1px solid var(--border);
@@ -292,7 +298,6 @@ svg {
   color: var(--text);
   font-size: 11px;
   font-weight: var(--fw-medium);
-  transition: color var(--speed) var(--ease), background var(--speed) var(--ease);
 }
 
 .tab[aria-current="page"] {
@@ -328,6 +333,14 @@ svg {
 .card.flush > .empty {
   border: 0;
   border-radius: 0;
+}
+
+.card.flush > .log-row {
+  transition: opacity var(--speed) var(--ease);
+}
+
+.card.flush[aria-busy="true"] > .log-row {
+  opacity: 0.55;
 }
 
 .row {
@@ -390,11 +403,6 @@ h2 {
   gap: 8px;
   text-decoration: none;
   color: inherit;
-  transition: transform var(--speed) var(--ease), background var(--speed) var(--ease), opacity var(--speed) var(--ease);
-}
-
-.btn:active {
-  transform: scale(0.97);
 }
 
 .btn.primary {
@@ -408,16 +416,13 @@ h2 {
   background: transparent;
 }
 
-.btn.danger {
+.btn.danger,
+.danger-text {
   color: var(--danger);
 }
 
 .btn.accent {
   color: var(--accent-text);
-}
-
-.btn.block {
-  width: 100%;
 }
 
 .btn.small {
@@ -438,15 +443,6 @@ h2 {
   transition: text-decoration-color var(--speed) var(--ease);
 }
 
-.btn:disabled,
-.chip:disabled,
-input:disabled,
-select:disabled,
-textarea:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 .chip {
   border: 1px solid var(--border);
   background: var(--surface-2);
@@ -457,7 +453,6 @@ textarea:disabled {
   font-weight: var(--fw-medium);
   cursor: pointer;
   white-space: nowrap;
-  transition: background var(--speed) var(--ease), color var(--speed) var(--ease), border-color var(--speed) var(--ease);
 }
 
 .chip[aria-pressed="true"] {
@@ -475,12 +470,8 @@ textarea:disabled {
 }
 
 input[type="text"],
-input[type="date"],
-input[type="number"],
 input[type="search"],
-input[type="password"],
-select,
-textarea {
+select {
   width: 100%;
   min-height: var(--control);
   background-color: var(--surface-2);
@@ -498,8 +489,7 @@ textarea {
 }
 
 input:focus,
-select:focus,
-textarea:focus {
+select:focus {
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
   background-color: var(--surface);
 }
@@ -570,11 +560,6 @@ input[type="search"]::-webkit-search-decoration {
   height: 16px;
 }
 
-textarea {
-  resize: vertical;
-  min-height: 72px;
-}
-
 .list {
   display: flex;
   flex-direction: column;
@@ -614,7 +599,6 @@ textarea {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: fade var(--speed) var(--ease);
 }
 
 @keyframes fade {
@@ -682,11 +666,6 @@ textarea {
 
   :root {
     --tabbar: 0px;
-  }
-
-  #app {
-    display: flex;
-    flex-direction: column;
   }
 
   .topbar {
@@ -857,7 +836,7 @@ textarea {
   flex: none;
 }
 
-.switch-track[aria-pressed="true"] {
+.switch-track[aria-checked="true"] {
   background: var(--accent);
 }
 
@@ -873,7 +852,7 @@ textarea {
   transition: transform var(--speed) var(--ease);
 }
 
-.switch-track[aria-pressed="true"] .switch-knob {
+.switch-track[aria-checked="true"] .switch-knob {
   transform: translateX(24px);
 }
 
@@ -945,21 +924,6 @@ textarea {
 
 .list-item > .grow {
   min-width: 12rem;
-}
-
-.list-item > .row {
-  margin-left: auto;
-}
-
-@media (max-width: 38.75rem) {
-  .list-item > .row {
-    flex-basis: 100%;
-    justify-content: space-between;
-  }
-
-  .list-item > .row > .btn.small {
-    padding: 0 var(--space-2);
-  }
 }
 
 .input-row > * {
@@ -1039,10 +1003,6 @@ textarea {
 .card .list-item {
   background: var(--surface-2);
   padding-inline: var(--field-pad);
-}
-
-.view > .tiny {
-  padding-inline: calc(var(--pad) + 1px);
 }
 
 @media (hover: hover) {
