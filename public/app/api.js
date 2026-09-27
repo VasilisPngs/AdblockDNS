@@ -33,7 +33,6 @@ async function call(path, options = {}) {
     const error = new Error(payload.error || `http_${response.status}`);
     error.code = payload.error || `http_${response.status}`;
     error.detail = payload.detail;
-    error.remaining = payload.remaining;
     throw error;
   }
   return payload;
@@ -89,7 +88,6 @@ export async function addDevice(name) {
   await refresh();
   return result.token;
 }
-
 
 export async function removeDevice(token) {
   await call("/api/devices", { method: "POST", body: JSON.stringify({ action: "remove", token }) });
