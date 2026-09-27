@@ -34,7 +34,6 @@ const LOG_RETENTION_MS = 86400000;
 const DEFAULT_RESOLVER = "https://cloudflare-dns.com/dns-query";
 const HOUR_MS = 3600000;
 const SEEN_INTERVAL_MS = 60000;
-const PRUNE_LIMIT = 20000;
 const ERROR_RETENTION_MS = 30 * 86400000;
 
 const ANSWER_CACHE_MAX = 4000;
@@ -449,9 +448,9 @@ async function handleSettings(request, env) {
   const logEnabled = payload.logEnabled === undefined ? current.logEnabled : Boolean(payload.logEnabled);
 
   await env.DB.prepare(
-    "UPDATE settings SET enabled = ?1, resolver = ?2, log_enabled = ?3, updated_at = ?4 WHERE id = 1"
+    "UPDATE settings SET enabled = ?1, resolver = ?2, log_enabled = ?3 WHERE id = 1"
   )
-    .bind(enabled ? 1 : 0, resolver, logEnabled ? 1 : 0, Date.now())
+    .bind(enabled ? 1 : 0, resolver, logEnabled ? 1 : 0)
     .run();
   invalidate();
   return json({ ok: true, settings: (await loadState(env)).settings });
@@ -571,7 +570,7 @@ async function handleLog(request, env) {
     binds.push(token);
   }
   const rows = await env.DB.prepare(
-    `SELECT at, token, name, type, action, source, rule, ms FROM queries WHERE ${clauses.join(" AND ")} ORDER BY id DESC LIMIT ${LOG_LIMIT}`
+    `SELECT at, token, name, type, action, source, rule FROM queries WHERE ${clauses.join(" AND ")} ORDER BY id DESC LIMIT ${LOG_LIMIT}`
   )
     .bind(...binds)
     .all();
@@ -683,9 +682,9 @@ async function handleProfile(env, url) {
 async function runScheduled(env, ctx, now) {
   await refreshList(env, ctx);
   await env.DB.batch([
-    env.DB.prepare(`DELETE FROM queries WHERE id IN (SELECT id FROM queries WHERE at < ?1 ORDER BY id LIMIT ${PRUNE_LIMIT})`).bind(
-      now - LOG_RETENTION_MS
-    ),
+    env.DB.prepare(
+      "DELETE FROM queries WHERE id < COALESCE((SELECT id FROM queries WHERE at >= ?1 ORDER BY id LIMIT 1), (SELECT MAX(id) + 1 FROM queries))"
+    ).bind(now - LOG_RETENTION_MS),
     env.DB.prepare("DELETE FROM errors WHERE at < ?1").bind(now - ERROR_RETENTION_MS),
     env.DB.prepare("DELETE FROM usage WHERE hour < ?1").bind(Math.floor(now / HOUR_MS) - USAGE_RETENTION_HOURS),
     env.DB.prepare("DELETE FROM usage_names WHERE hour < ?1").bind(Math.floor(now / HOUR_MS) - USAGE_RETENTION_HOURS)
@@ -723,7 +722,7 @@ export default {
       if (access === "unavailable") return json({ error: "access_unavailable" }, 503);
       if (access !== "ok") return json({ error: "forbidden" }, 403);
       if (url.pathname === "/profile.mobileconfig") return handleProfile(env, url);
-      if (route.method !== "ANY" && request.method !== route.method && !(route.method === "POST" && request.method === "DELETE")) {
+      if (route.method !== "ANY" && request.method !== route.method) {
         return json({ error: "method_not_allowed" }, 405);
       }
       try {

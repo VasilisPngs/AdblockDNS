@@ -209,7 +209,6 @@ svg {
   animation: pulse 1.1s var(--ease) infinite;
 }
 
-.pill[data-status="offline"]::before,
 .pill[data-status="pending"]::before {
   background: var(--warning);
 }
