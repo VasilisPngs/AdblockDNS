@@ -37,7 +37,6 @@
   --tabbar: 62px;
   --topbar: calc(env(safe-area-inset-top) + 3.5rem);
   --view-gap: 16px;
-  --view-pad-top: 16px;
   --rail: clamp(12rem, 15vw, 20rem);
   --column: clamp(46rem, 44vw, 68rem);
   --font-text: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -246,7 +245,7 @@ svg {
 }
 
 .view > :first-child {
-  margin-top: var(--view-pad-top);
+  margin-top: var(--view-gap);
 }
 
 .list-bar {
@@ -255,10 +254,11 @@ svg {
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--view-gap);
   background: color-mix(in srgb, var(--bg) 78%, transparent);
   backdrop-filter: saturate(180%) blur(18px);
-  padding: var(--view-pad-top) 0 var(--space-3);
+  padding: var(--view-gap) 0;
+  margin-bottom: calc(-1 * var(--view-gap));
 }
 
 .view > .list-bar:first-child {
@@ -376,6 +376,7 @@ h1 {
   font-size: 21px;
   letter-spacing: -0.02em;
   margin: 0;
+  text-box: trim-both cap alphabetic;
 }
 
 h2 {
@@ -709,7 +710,6 @@ input[type="search"]::-webkit-search-decoration {
 
   .view {
     margin: 0;
-    --view-pad-top: 20px;
     padding-block: var(--topbar) 60px;
     padding-inline: max(calc(var(--rail) + 24px), calc((100% - var(--column)) / 2));
   }
@@ -875,7 +875,7 @@ select:focus-visible {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--view-gap) var(--space-3);
 }
 
 .log-title h1 {
@@ -888,6 +888,7 @@ select.chip-select {
   max-width: 50%;
   field-sizing: content;
   min-height: var(--control);
+  margin-block: calc((var(--control-s) - var(--control)) / 2);
   border: calc((var(--control) - var(--control-s)) / 2) solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
@@ -911,7 +912,7 @@ select.chip-select.active {
 }
 
 .list-bar.log-bar {
-  margin-top: calc(-1 * var(--view-pad-top));
+  margin-top: calc(-1 * var(--view-gap));
 }
 
 .card.log-list {
