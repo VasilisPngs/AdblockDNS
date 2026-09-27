@@ -3,6 +3,8 @@ import { t, relativeTime, languages, language, setLanguage } from "../i18n.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 import { currentState, saveSettings, addDevice, removeDevice } from "../api.js";
 
+const installsProfiles = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+
 function field(label, control) {
   return el("label", { class: "field" }, [el("span", { class: "tiny", text: label }), control]);
 }
@@ -54,7 +56,7 @@ function deviceCard(state) {
               }
             }
           }),
-          el("a", { class: "btn small ghost accent", href: `/profile.mobileconfig?token=${device.token}`, text: t("appleProfile") }),
+          installsProfiles && el("a", { class: "btn small ghost accent", href: `/profile.mobileconfig?token=${device.token}`, text: t("appleProfile") }),
           el("button", {
             class: "btn small ghost danger",
             type: "button",
