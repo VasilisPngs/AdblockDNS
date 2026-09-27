@@ -12,6 +12,8 @@ import {
   respond,
   badVersion,
   EXTENDED_BADVERS,
+  boostTtl,
+  decrementTtl,
   setTtl,
   QUERY_TYPES
 } from "./dns.js";
@@ -22,7 +24,8 @@ import meta from "./blocklist-meta.json";
 
 const CACHE_TTL_MS = 15000;
 const D1_RETRY_MS = 5000;
-const DEVICE_TTL = 60;
+const BLOCK_TTL = 60;
+const TTL_FLOOR = 60;
 const TTL_CEILING = 3600;
 const MAX_MESSAGE_BYTES = 4096;
 const LOG_LIMIT = 200;
@@ -35,11 +38,12 @@ const ERROR_RETENTION_MS = 30 * 86400000;
 
 const ANSWER_CACHE_MAX = 4000;
 const STALE_GRACE_MS = 60000;
+const STALE_TTL = 30;
 
 const answers = new Map();
 const inflight = new Map();
 
-const ttlOf = (body) => Math.min(Math.max(minimumTtl(body) || 0, DEVICE_TTL), TTL_CEILING);
+const ttlOf = (body) => Math.min(Math.max(minimumTtl(body) || 0, TTL_FLOOR), TTL_CEILING);
 const rcodeOf = (body) => body[3] & 0x0f;
 const cacheable = (body) => (rcodeOf(body) === 0 || rcodeOf(body) === 3) && extendedRcode(body) === 0;
 
@@ -50,7 +54,7 @@ function cacheKey(question, client) {
 function remember(key, body, ttl) {
   if (answers.size >= ANSWER_CACHE_MAX) answers.delete(answers.keys().next().value);
   answers.delete(key);
-  answers.set(key, { body, expires: Date.now() + ttl * 1000 });
+  answers.set(key, { body, storedAt: Date.now(), expires: Date.now() + ttl * 1000 });
 }
 
 function cloakedBy(body, settings, rules) {
@@ -70,8 +74,9 @@ function adopt(source, message, question) {
   return body;
 }
 
-function replay(entry, message, question) {
-  return setTtl(adopt(entry.body, message, question), DEVICE_TTL);
+function replay(entry, message, question, age) {
+  const body = adopt(entry.body, message, question);
+  return age === null ? setTtl(body, STALE_TTL) : decrementTtl(body, age);
 }
 
 function fetchUpstream(key, resolver, message) {
@@ -288,30 +293,33 @@ async function handleDns(request, env, ctx, url, token) {
   if (client.edns && client.version !== 0) return dnsResponse(respond(badVersion(message, question), client, EXTENDED_BADVERS), 0);
 
   let body;
-  let ttl = DEVICE_TTL;
+  let ttl = BLOCK_TTL;
   let failure = null;
   let extended = 0;
   let options = [];
   let waited = false;
 
   if (verdict.action === "block") {
-    body = blockedResponse(message, question, DEVICE_TTL);
+    body = blockedResponse(message, question, BLOCK_TTL);
   } else {
     const key = cacheKey(question, client);
     const entry = answers.get(key);
     const usable = entry && entry.body.length >= question.end;
 
     const accept = (fresh) => {
-      const answer = withoutOpt(new Uint8Array(fresh));
-      remember(key, answer, ttlOf(answer));
-      return answer;
+      const answer = boostTtl(withoutOpt(new Uint8Array(fresh)), TTL_FLOOR);
+      const life = ttlOf(answer);
+      remember(key, answer, life);
+      return { answer, life };
     };
 
     if (usable && started < entry.expires) {
-      body = replay(entry, message, question);
+      body = replay(entry, message, question, Math.floor((started - entry.storedAt) / 1000));
+      ttl = Math.max(1, Math.ceil((entry.expires - started) / 1000));
       verdict.source = "cache";
     } else if (usable && started < entry.expires + STALE_GRACE_MS) {
-      body = replay(entry, message, question);
+      body = replay(entry, message, question, null);
+      ttl = STALE_TTL;
       verdict.source = "stale";
       ctx.waitUntil(
         fetchUpstream(key, settings.resolver, forward).then((fresh) => {
@@ -334,8 +342,9 @@ async function handleDns(request, env, ctx, url, token) {
         ttl = 0;
         console.error(JSON.stringify({ servfail: { name: question.name, type, failure: `upstream_rcode_${rcodeOf(fresh.body)}`, ms: Date.now() - started } }));
       } else {
-        const answer = accept(fresh.body);
-        body = setTtl(answer.length >= question.end ? adopt(answer, message, question) : new Uint8Array(answer), DEVICE_TTL);
+        const outcome = accept(fresh.body);
+        ttl = outcome.life;
+        body = outcome.answer.length >= question.end ? adopt(outcome.answer, message, question) : outcome.answer;
       }
     }
 
@@ -344,8 +353,8 @@ async function handleDns(request, env, ctx, url, token) {
       verdict.action = "block";
       verdict.rule = cloaked.rule;
       verdict.source = "cname";
-      body = blockedResponse(message, question, DEVICE_TTL);
-      ttl = DEVICE_TTL;
+      body = blockedResponse(message, question, BLOCK_TTL);
+      ttl = BLOCK_TTL;
       extended = 0;
       options = [];
     }
