@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { listVersion } from "../src/listmeta.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const DOMAIN = /^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)+$/;
@@ -109,6 +110,7 @@ async function main() {
     report.push({
       name: source.name || source.url,
       url: source.url,
+      version: listVersion(text.slice(0, 4096), response.headers),
       domains: parsed.block.size,
       exceptions: parsed.allow.size,
       skipped: parsed.skipped
