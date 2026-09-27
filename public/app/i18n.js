@@ -63,10 +63,6 @@ const STRINGS = {
   settingsTitle: ["Settings", "Ρυθμίσεις"],
   appearance: ["Appearance", "Εμφάνιση"],
   resolverTitle: ["Upstream resolver", "Resolver"],
-  resolverNote: [
-    "One encrypted DoH URL. Every query that is not blocked or cached is sent there once, with no second resolver and no retry.",
-    "Ένα κρυπτογραφημένο DoH URL. Κάθε ερώτημα που δεν μπλοκάρεται και δεν είναι στην cache στέλνεται εκεί μία φορά, χωρίς δεύτερο resolver και χωρίς επανάληψη."
-  ],
   resolverPlaceholder: ["https://…/dns-query", "https://…/dns-query"],
   logging: ["Log DNS queries", "Καταγραφή ερωτημάτων DNS"],
   loggingNote: ["Kept for 24 hours, then deleted automatically.", "Κρατιούνται για 24 ώρες και μετά σβήνονται αυτόματα."],
