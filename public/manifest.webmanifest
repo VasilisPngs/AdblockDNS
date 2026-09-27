@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Adblock",
   "short_name": "Adblock",
-  "description": "DNS-level ad and tracker blocking with your own resolver.",
+  "description": "DNS-level ad and tracker blocking with your own upstream DNS.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
