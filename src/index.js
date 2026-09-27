@@ -20,6 +20,7 @@ import {
 import { decide } from "./blocklist.js";
 import { parseResolver, probe, resolve } from "./upstream.js";
 import { checkAccess } from "./access.js";
+import { listVersion } from "./listmeta.js";
 import meta from "./blocklist-meta.json";
 
 const CACHE_TTL_MS = 15000;
@@ -485,18 +486,36 @@ async function handleRules(request, env) {
 const listSources = (env) =>
   env.DB.prepare("SELECT url, name FROM sources ORDER BY created_at, url").all();
 
+async function listHead(url) {
+  const response = await fetch(url, { headers: { range: "bytes=0-4095", "user-agent": "adblock-list-builder" } });
+  if (!response.ok || !response.body) return null;
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  while (text.length < 4096) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    text += decoder.decode(value, { stream: true });
+  }
+  await reader.cancel().catch(() => {});
+  return { text, headers: response.headers };
+}
+
 async function listTitle(url) {
-  try {
-    const response = await fetch(url, { headers: { range: "bytes=0-4095", "user-agent": "adblock-list-builder" } });
-    if (!response.ok || !response.body) return "";
-    const reader = response.body.getReader();
-    const { value } = await reader.read();
-    await reader.cancel().catch(() => {});
-    const match = new TextDecoder().decode(value || new Uint8Array()).match(/^[!#]\s*Title:\s*(.+)$/m);
-    const title = match ? match[1].trim() : "";
-    return title.length > 0 && title.length <= 120 ? title : "";
-  } catch {
-    return "";
+  const head = await listHead(url).catch(() => null);
+  const match = head && head.text.match(/^[!#]\s*Title:\s*(.+)$/m);
+  const title = match ? match[1].trim() : "";
+  return title.length > 0 && title.length <= 120 ? title : "";
+}
+
+async function refreshList(env, ctx) {
+  const built = new Map((meta.sources || []).map((source) => [source.url, source.version]));
+  const stored = ((await listSources(env)).results || []).map((source) => source.url);
+  if (stored.length !== built.size || stored.some((url) => !built.has(url))) return rebuild(env, ctx);
+  for (const url of stored) {
+    const head = await listHead(url).catch(() => null);
+    const version = head && listVersion(head.text, head.headers);
+    if (version && version !== built.get(url)) return rebuild(env, ctx);
   }
 }
 
@@ -662,7 +681,7 @@ async function handleProfile(env, url) {
 }
 
 async function runScheduled(env, ctx, now) {
-  await rebuild(env, ctx);
+  await refreshList(env, ctx);
   await env.DB.batch([
     env.DB.prepare(`DELETE FROM queries WHERE id IN (SELECT id FROM queries WHERE at < ?1 ORDER BY id LIMIT ${PRUNE_LIMIT})`).bind(
       now - LOG_RETENTION_MS
