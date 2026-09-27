@@ -27,7 +27,7 @@ function sourceCard(state) {
           el("div", {
             class: "tiny",
             text: built
-              ? t("sourceDomains", { count: built.domains.toLocaleString(locale()) })
+              ? [t("sourceDomains", { count: built.domains.toLocaleString(locale()) }), built.version && !built.version.includes('"') && t("sourceVersion", { version: built.version })].filter(Boolean).join(" · ")
               : t(state.settings.deployHookSet ? "sourceBuilding" : "sourcePending")
           })
         ]),

@@ -89,6 +89,11 @@ export async function addDevice(name) {
   return result.token;
 }
 
+export async function renameDevice(token, name) {
+  await call("/api/devices", { method: "POST", body: JSON.stringify({ action: "rename", token, name }) });
+  await refresh();
+}
+
 export async function removeDevice(token) {
   await call("/api/devices", { method: "POST", body: JSON.stringify({ action: "remove", token }) });
   await refresh();
