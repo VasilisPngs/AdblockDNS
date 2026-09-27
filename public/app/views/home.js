@@ -1,10 +1,9 @@
 import { el, toast } from "../dom.js";
-import { t } from "../i18n.js";
 import { currentState, saveSettings } from "../api.js";
 import { renderLog } from "./log.js";
 
 function paint(label, track, enabled) {
-  label.textContent = enabled ? t("protectionOn") : t("protectionOff");
+  label.textContent = enabled ? "Protection is enabled" : "Protection is disabled";
   track.setAttribute("aria-checked", enabled ? "true" : "false");
 }
 
@@ -19,7 +18,7 @@ export function renderHome(container) {
       class: "switch-track",
       type: "button",
       role: "switch",
-      "aria-label": t("protection"),
+      "aria-label": "Protection",
       onclick: async () => {
         const next = track.getAttribute("aria-checked") !== "true";
         paint(label, track, next);
@@ -27,7 +26,7 @@ export function renderHome(container) {
           await saveSettings({ enabled: next });
         } catch {
           paint(label, track, currentState().settings.enabled);
-          toast(t("requestFailed"));
+          toast("Something went wrong.");
         }
       }
     },
