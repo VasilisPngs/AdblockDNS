@@ -5,7 +5,7 @@ import { currentState, loadRules, setRule, saveSettings, setSource, removeSource
 function sourceCard(state) {
   const compiled = new Map((state.list.compiled || []).map((entry) => [entry.url, entry]));
   const card = el("div", { class: "card" }, [
-    el("div", { class: "row between" }, [
+    el("div", { class: "row between wrap" }, [
       el("h2", { text: t("sourcesTitle") }),
       el("span", { class: "tiny", text: t("listBuilt", { when: relativeTime(Date.parse(state.list.builtAt)) }) })
     ])

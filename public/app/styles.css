@@ -341,6 +341,15 @@ svg {
   justify-content: space-between;
 }
 
+.row.wrap {
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+}
+
+.row.wrap > h2 {
+  white-space: nowrap;
+}
+
 .grow {
   flex: 1;
   min-width: 0;
