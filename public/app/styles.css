@@ -469,9 +469,10 @@ h2 {
 
 .chips {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-block: calc((var(--control) - var(--control-s)) / 2);
+  margin-block: calc((var(--control-s) - var(--control)) / 2);
   scrollbar-width: none;
 }
 
@@ -866,20 +867,32 @@ select:focus-visible {
   transform: translateX(24px);
 }
 
-.log-title {
+.filter-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--view-gap) var(--space-3);
+  gap: var(--space-2);
 }
 
-.log-title h1 {
+.filter-row > .chips {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
-.log-title:has(.chip-select) h1 {
-  translate: 0 calc((1ex - 1cap) / 2);
+.chips.more-end {
+  mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+}
+
+.chips.more-start {
+  mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+}
+
+.chips.more-start.more-end {
+  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+}
+
+.view > h1 {
+  position: relative;
+  z-index: 11;
 }
 
 select.chip-select {
