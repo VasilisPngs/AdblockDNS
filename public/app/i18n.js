@@ -57,7 +57,7 @@ const STRINGS = {
   sourcesTitle: ["Sources", "Πηγές"],
   sourceDomains: ["{count} domains", "{count} domains"],
   myRules: ["Your rules", "Οι κανόνες σου"],
-  noRules: ["No rules of your own yet.", "Δεν έχεις δικούς σου κανόνες ακόμα."],
+  noRules: ["No rules yet.", "Κανένας κανόνας ακόμα."],
   hostPlaceholder: ["domain.com", "domain.com"],
 
   settingsTitle: ["Settings", "Ρυθμίσεις"],
