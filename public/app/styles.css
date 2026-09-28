@@ -971,6 +971,37 @@ select.chip-select.active {
   margin-top: calc(-1 * var(--view-gap));
 }
 
+@media (min-width: 56.25rem) {
+  .list-bar.log-bar {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .log-bar > .filter-row {
+    display: contents;
+  }
+
+  .log-bar .chip-select {
+    order: 1;
+  }
+
+  .log-bar > .card {
+    flex: none;
+    width: clamp(11rem, 34%, 18rem);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .log-bar .search-field input {
+    min-height: var(--control-s);
+    padding-block: 0;
+    font-size: 13px;
+  }
+}
+
 .card.log-list {
   overflow-anchor: none;
 }
