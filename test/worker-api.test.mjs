@@ -1,0 +1,127 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import worker from "../src/index.js";
+import { TYPE, RESOLVER, TOKEN, query, environment, network, resolver, dnsReply, ask, api } from "./helpers.mjs";
+
+const HOOK = "https://hooks.example/build";
+const env = environment({ DEPLOY_HOOK: HOOK });
+const post = (path, body) => api(worker, env, path, { method: "POST", body });
+const rows = (sql, ...params) => env.DB.sqlite.prepare(sql).all(...params).map((row) => ({ ...row }));
+
+test("reports settings, the compiled list, sources and devices", async () => {
+  const { json } = await api(worker, env, "/api/state");
+  assert.deepEqual(json.settings, { enabled: true, resolver: RESOLVER, logEnabled: true, deployHookSet: true });
+  assert.equal(json.list.builtAt, "2026-01-01T00:00:00.000Z");
+  assert.equal(json.list.compiled[0].domains, 510);
+  assert.deepEqual(json.list.sources.map((source) => source.url), ["https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt"]);
+  assert.deepEqual(json.devices.map((device) => device.token), [TOKEN]);
+  assert.equal(json.host, "localhost");
+});
+
+test("validates and normalizes custom rules", async () => {
+  for (const host of ["", "localhost", "a..test", "-a.test", "a-.test", "*.a.test", "http://a.test", "a.test/x", "a test.test"]) {
+    assert.equal((await post("/api/rules", { host, action: "block" })).json.error, "invalid_host", host);
+  }
+  assert.equal((await post("/api/rules", { host: "a.test", action: "nope" })).json.error, "invalid_action");
+  assert.equal((await api(worker, env, "/api/rules", { method: "POST", body: undefined })).status, 400);
+  assert.equal((await post("/api/rules", { host: " ..Mixed.Case.Test.. ", action: "block" })).status, 200);
+  await post("/api/rules", { host: "mixed.case.test", action: "allow" });
+  assert.deepEqual((await api(worker, env, "/api/rules")).json.rules.map(({ host, action }) => ({ host, action })), [{ host: "mixed.case.test", action: "allow" }]);
+  await post("/api/rules", { host: "mixed.case.test", action: "remove" });
+  assert.deepEqual((await api(worker, env, "/api/rules")).json.rules, []);
+});
+
+test("changes the resolver only to a reachable HTTPS resolver", async () => {
+  const other = "https://dns.example/dns-query";
+  const refusing = "https://refuse.example/dns-query";
+  const zone = resolver({ "www.site.test|1": { answers: [{ type: TYPE.A, data: "192.0.2.90", ttl: 300 }] }, "example.com|1": { answers: [{ type: TYPE.A, data: "192.0.2.1" }] } });
+  const calls = network([
+    [RESOLVER, zone.handle],
+    [other, zone.handle],
+    [refusing, async (request) => dnsReply(new Uint8Array(await request.arrayBuffer()), { rcode: 5 })]
+  ]);
+  for (const resolverUrl of ["http://dns.example/dns-query", "ftp://dns.example", "", "not a url"]) {
+    assert.equal((await post("/api/settings", { resolver: resolverUrl })).json.error, "invalid_resolver", resolverUrl);
+  }
+  assert.equal((await post("/api/settings", { resolver: refusing })).json.error, "resolver_unreachable");
+  assert.equal((await api(worker, env, "/api/state")).json.settings.resolver, RESOLVER);
+  const saved = await post("/api/settings", { resolver: other });
+  assert.equal(saved.json.settings.resolver, other);
+  calls.length = 0;
+  await ask(worker, env, query("www.site.test"));
+  assert.deepEqual(calls.map((call) => call.url), [other]);
+  await post("/api/settings", { resolver: RESOLVER });
+  calls.length = 0;
+  await post("/api/settings", { enabled: true });
+  assert.equal(calls.length, 0);
+});
+
+test("adds, renames and removes devices", async () => {
+  assert.equal((await post("/api/devices", { name: "  " })).json.error, "invalid_name");
+  const { token } = (await post("/api/devices", { name: "Tablet" })).json;
+  await post("/api/devices", { action: "rename", token, name: "Kitchen tablet" });
+  assert.deepEqual(rows("SELECT name FROM devices WHERE token = ?1", token), [{ name: "Kitchen tablet" }]);
+  await post("/api/devices", { action: "remove", token });
+  assert.deepEqual(rows("SELECT name FROM devices WHERE token = ?1", token), []);
+});
+
+test("searches the last day of the log literally, by action, device and page", async () => {
+  const now = Date.now();
+  env.DB.sqlite.exec("DELETE FROM queries");
+  const insert = env.DB.sqlite.prepare("INSERT INTO queries (id, at, token, name, type, action, source, rule, ms) VALUES (?1, ?2, ?3, ?4, 'A', ?5, 'list', NULL, 1)");
+  insert.run(1, now - 2 * 86400000, TOKEN, "old_one.test", "block");
+  insert.run(2, now - 1000, TOKEN, "a_b.test", "block");
+  insert.run(3, now - 900, TOKEN, "axb.test", "allow");
+  insert.run(4, now - 800, "other", "percent%name.test", "allow");
+  for (let id = 10; id < 215; id += 1) insert.run(id, now - 500, TOKEN, `bulk${id}.test`, "allow");
+  const names = async (params) => (await api(worker, env, `/api/log?${params}`)).json.log.map((row) => row.name);
+  assert.deepEqual(await names("q=a_b"), ["a_b.test"]);
+  assert.deepEqual(await names("q=%25"), ["percent%name.test"]);
+  assert.deepEqual(await names("q=old_one"), []);
+  assert.deepEqual(await names("action=block"), ["a_b.test"]);
+  assert.deepEqual(await names("token=other"), ["percent%name.test"]);
+  const first = (await api(worker, env, "/api/log")).json;
+  assert.equal(first.log.length, 200);
+  assert.equal(first.more, true);
+  assert.deepEqual(first.log.slice(0, 2).map((row) => row.id), [214, 213]);
+  const next = (await api(worker, env, `/api/log?before=${first.log.at(-1).id}`)).json;
+  assert.deepEqual(next.log.map((row) => row.id), [14, 13, 12, 11, 10, 4, 3, 2]);
+  assert.equal(next.more, false);
+  assert.deepEqual((await api(worker, env, "/api/log?after=213")).json.log.map((row) => row.id), [214]);
+});
+
+test("adds and removes list sources and asks for a rebuild each time", async () => {
+  const hooks = [];
+  network([
+    [HOOK, (request) => (hooks.push(request.method), new Response("ok"))],
+    ["https://lists.example/named.txt", () => new Response("! Title: Named List\n||a.test^\n")]
+  ]);
+  for (const url of ["http://lists.example/x.txt", "not a url", ""]) assert.equal((await post("/api/sources", { url })).json.error, "invalid_url", url);
+  assert.equal(hooks.length, 0);
+  await post("/api/sources", { url: "https://lists.example/typed.txt", name: "Typed" });
+  await post("/api/sources", { url: "https://lists.example/named.txt" });
+  assert.deepEqual(rows("SELECT url, name FROM sources WHERE url LIKE 'https://lists.example/%' ORDER BY url"), [
+    { url: "https://lists.example/named.txt", name: "Named List" },
+    { url: "https://lists.example/typed.txt", name: "Typed" }
+  ]);
+  await post("/api/sources", { action: "remove", url: "https://lists.example/typed.txt" });
+  await post("/api/sources", { action: "remove", url: "https://lists.example/named.txt" });
+  assert.deepEqual(hooks, ["POST", "POST", "POST", "POST"]);
+  assert.equal(rows("SELECT url FROM sources WHERE url LIKE 'https://lists.example/%'").length, 0);
+});
+
+test("records client errors with a per-minute cap and answers unknown routes and methods", async () => {
+  assert.equal((await post("/api/report", { message: "  " })).status, 200);
+  for (let index = 0; index < 25; index += 1) await post("/api/report", { message: `boom ${index}`, route: "/" });
+  assert.equal(rows("SELECT COUNT(*) AS n FROM errors")[0].n, 19);
+  assert.equal((await api(worker, env, "/api/nothing")).status, 404);
+  assert.equal((await api(worker, env, "/api/settings")).status, 405);
+  assert.equal((await api(worker, env, "/api/state", { method: "POST", body: {} })).status, 405);
+});
+
+test("every route the worker serves runs before the static dashboard", () => {
+  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+  assert.deepEqual([...config.assets.run_worker_first].sort(), ["/api/*", "/dns-query", "/dns-query/*", "/profile.mobileconfig"]);
+  assert.equal(config.assets.directory, "./public");
+});
