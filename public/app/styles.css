@@ -954,6 +954,16 @@ select.chip-select.active {
 
 .list-bar.log-bar {
   margin-top: calc(-1 * var(--view-gap));
+  padding-bottom: 0;
+  margin-bottom: 0;
+}
+
+.bar-stuck .list-bar.log-bar {
+  box-shadow: none;
+}
+
+.log-bar > .card {
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
 }
 
 .card.log-list {
