@@ -986,13 +986,9 @@ select.chip-select.active {
     order: 1;
   }
 
-  .log-bar > .card {
+  .log-bar > .search-field {
     flex: none;
     width: clamp(11rem, 34%, 18rem);
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
   }
 
   .log-bar .search-field input {
