@@ -547,7 +547,7 @@ async function handleSources(request, env, ctx) {
 async function handleLog(request, env) {
   const url = new URL(request.url);
   const action = url.searchParams.get("action");
-  const query = (url.searchParams.get("q") || "").trim().toLowerCase();
+  const query = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 253);
   const token = url.searchParams.get("token");
   const clauses = ["at >= ?1"];
   const binds = [Date.now() - LOG_RETENTION_MS];

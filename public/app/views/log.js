@@ -230,6 +230,7 @@ export function renderLog(container) {
 
   const searchBox = searchField({
     placeholder: "Search last 24 hours",
+    maxLength: 253,
     value: search,
     oninput: (event) => {
       search = event.target.value.trim();
