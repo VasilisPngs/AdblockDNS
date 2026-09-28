@@ -956,14 +956,34 @@ select.chip-select.active {
   margin-top: calc(-1 * var(--view-gap));
   padding-bottom: 0;
   margin-bottom: 0;
+  background: none;
+  backdrop-filter: none;
+}
+
+.list-bar.log-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: calc(100% - var(--control));
+  background: var(--bar-material);
+  backdrop-filter: var(--blur);
+  mask: linear-gradient(#000 calc(100% - var(--view-gap)), #0000);
 }
 
 .bar-stuck .list-bar.log-bar {
   box-shadow: none;
 }
 
-.log-bar > .card {
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
+.log-bar .search-field input {
+  background-color: var(--glass-material);
+  backdrop-filter: var(--blur);
+  border-color: var(--glass-rim);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
+}
+
+.log-bar .search-field input:focus {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 .card.log-list {
