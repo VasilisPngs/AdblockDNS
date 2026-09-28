@@ -18,7 +18,7 @@ import {
   QUERY_TYPES
 } from "./dns.js";
 import { decide } from "./blocklist.js";
-import { resolve } from "./upstream.js";
+import { parseResolver, probe, resolve } from "./upstream.js";
 import { checkAccess } from "./access.js";
 import { listVersion } from "./listmeta.js";
 import meta from "./blocklist-meta.json";
@@ -28,6 +28,7 @@ const D1_RETRY_MS = 5000;
 const BLOCK_TTL = 60;
 const TTL_FLOOR = 60;
 const TTL_CEILING = 3600;
+const DEFAULT_RESOLVER = "https://cloudflare-dns.com/dns-query";
 const MAX_MESSAGE_BYTES = 4096;
 const LOG_LIMIT = 200;
 const LOG_RETENTION_MS = 86400000;
@@ -78,11 +79,12 @@ function replay(entry, message, question, age) {
   return age === null ? setTtl(body, STALE_TTL) : decrementTtl(body, age);
 }
 
-function fetchUpstream(key, message) {
-  const pending = inflight.get(key);
+function fetchUpstream(key, resolver, message) {
+  const flight = `${resolver} ${key}`;
+  const pending = inflight.get(flight);
   if (pending) return pending;
-  const attempt = resolve(message).finally(() => inflight.delete(key));
-  inflight.set(key, attempt);
+  const attempt = resolve(resolver, message).finally(() => inflight.delete(flight));
+  inflight.set(flight, attempt);
   return attempt;
 }
 
@@ -164,6 +166,7 @@ const DEGRADED = {
   at: 0,
   settings: {
     enabled: true,
+    resolver: DEFAULT_RESOLVER,
     logEnabled: false,
     deployHookSet: false
   },
@@ -192,7 +195,7 @@ let generation = 0;
 async function readState(env) {
   const current = generation;
   const [settings, rules, devices] = await Promise.all([
-    env.DB.prepare("SELECT enabled, log_enabled FROM settings WHERE id = 1").first(),
+    env.DB.prepare("SELECT enabled, resolver, log_enabled FROM settings WHERE id = 1").first(),
     env.DB.prepare("SELECT host, action FROM rules").all(),
     env.DB.prepare("SELECT token FROM devices").all()
   ]);
@@ -203,6 +206,7 @@ async function readState(env) {
     at: Date.now(),
     settings: {
       enabled: Boolean(settings?.enabled),
+      resolver: settings?.resolver || DEFAULT_RESOLVER,
       logEnabled: Boolean(settings?.log_enabled),
       deployHookSet: Boolean(env.DEPLOY_HOOK)
     },
@@ -314,12 +318,12 @@ async function handleDns(request, env, ctx, url, token) {
       ttl = STALE_TTL;
       verdict.source = "stale";
       ctx.waitUntil(
-        fetchUpstream(key, forward).then((fresh) => {
+        fetchUpstream(key, settings.resolver, forward).then((fresh) => {
           if (fresh.body && cacheable(fresh.body)) accept(fresh.body);
         })
       );
     } else {
-      const fresh = await fetchUpstream(key, forward);
+      const fresh = await fetchUpstream(key, settings.resolver, forward);
       waited = true;
       failure = fresh.failure;
       if (!fresh.body) {
@@ -434,11 +438,14 @@ async function handleSettings(request, env) {
   const current = (await loadState(env)).settings;
   const enabled = payload.enabled === undefined ? current.enabled : Boolean(payload.enabled);
   const logEnabled = payload.logEnabled === undefined ? current.logEnabled : Boolean(payload.logEnabled);
+  const resolver = payload.resolver === undefined ? current.resolver : parseResolver(payload.resolver);
+  if (!resolver) return json({ error: "invalid_resolver" }, 400);
+  if (resolver !== current.resolver && !(await probe(resolver))) return json({ error: "resolver_unreachable" }, 400);
 
   await env.DB.prepare(
-    "UPDATE settings SET enabled = ?1, log_enabled = ?2 WHERE id = 1"
+    "UPDATE settings SET enabled = ?1, resolver = ?2, log_enabled = ?3 WHERE id = 1"
   )
-    .bind(enabled ? 1 : 0, logEnabled ? 1 : 0)
+    .bind(enabled ? 1 : 0, resolver, logEnabled ? 1 : 0)
     .run();
   invalidate();
   return json({ ok: true, settings: (await loadState(env)).settings });

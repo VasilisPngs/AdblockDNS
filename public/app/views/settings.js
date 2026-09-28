@@ -170,12 +170,12 @@ export function renderSettings(container) {
     [el("span", { class: "switch-knob" })]
   );
 
-  container.append(deviceCard(state));
+  container.append(appearance);
   container.append(
     el("div", { class: "card" }, [
       el("div", { class: "switch boxed" }, [el("span", { class: "grow", text: "Log DNS queries" }), loggingTrack]),
       el("div", { class: "tiny", text: "Kept for 24 hours, then deleted automatically." })
     ])
   );
-  container.append(appearance);
+  container.append(deviceCard(state));
 }
