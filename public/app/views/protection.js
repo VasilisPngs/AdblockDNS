@@ -1,6 +1,6 @@
 import { el, clear, toast, confirmSheet, guarded } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
-import { currentState, loadRules, setRule, setSource, removeSource } from "../api.js";
+import { currentState, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
 
 function sourceCard(state) {
   const compiled = new Map((state.list.compiled || []).map((entry) => [entry.url, entry]));
@@ -91,6 +91,44 @@ function sourceCard(state) {
     ])
   );
   return card;
+}
+
+function resolverCard(settings) {
+  let value = settings.resolver;
+  const input = el("input", {
+    type: "text",
+    inputMode: "url",
+    autocapitalize: "none",
+    autocomplete: "off",
+    spellcheck: "false",
+    placeholder: "https://…/dns-query",
+    value,
+    oninput: (event) => {
+      value = event.target.value;
+    }
+  });
+  const submit = guarded(async () => {
+    input.blur();
+    try {
+      const saved = await saveSettings({ resolver: value.trim() });
+      value = saved.resolver;
+      input.value = value;
+      toast("Saved");
+    } catch (error) {
+      const message = {
+        invalid_resolver: "Not a DoH URL. It must start with https://",
+        resolver_unreachable: "That DNS server did not answer a test query, so it was not saved."
+      }[error.code];
+      toast(message || "Something went wrong.");
+    }
+  });
+  return el("div", { class: "card" }, [
+    el("h2", { text: "Upstream DNS" }),
+    el("form", { class: "input-row", onsubmit: (event) => { event.preventDefault(); submit(); } }, [
+      input,
+      el("button", { class: "btn primary", type: "submit", text: "Save" })
+    ])
+  ]);
 }
 
 function ruleCard() {
@@ -185,4 +223,5 @@ export function renderProtection(container) {
   container.append(el("div", { class: "list-bar" }, [el("h1", { text: "Protection" })]));
   container.append(sourceCard(state));
   container.append(ruleCard());
+  container.append(resolverCard(state.settings));
 }

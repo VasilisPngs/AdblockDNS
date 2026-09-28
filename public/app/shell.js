@@ -32,8 +32,13 @@ function paintBars() {
   const scrolled = scrollY > 0;
   const bar = document.querySelector(".view .list-bar");
   const top = document.querySelector(TOP_SELECTOR);
+  const stuck = Boolean(scrolled && bar && top && bar.getBoundingClientRect().top <= top.getBoundingClientRect().bottom + 0.5);
+  if (stuck) {
+    const height = `${bar.offsetHeight}px`;
+    if (root.style.getPropertyValue("--bar-h") !== height) root.style.setProperty("--bar-h", height);
+  }
   root.classList.toggle("scrolled", scrolled);
-  root.classList.toggle("bar-stuck", Boolean(scrolled && bar && top && bar.getBoundingClientRect().top <= top.getBoundingClientRect().bottom + 0.5));
+  root.classList.toggle("bar-stuck", stuck);
 }
 
 export function watchBars() {
