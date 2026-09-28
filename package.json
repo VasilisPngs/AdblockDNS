@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy": "npm run lists && npx wrangler d1 migrations apply DB --remote && npx wrangler deploy",
-    "lists": "node scripts/build-blocklist.mjs"
+    "deploy": "npm run lists && npm test && npx wrangler d1 migrations apply DB --remote && npx wrangler deploy",
+    "lists": "node scripts/build-blocklist.mjs",
+    "test": "node --disable-warning=ExperimentalWarning --import ./test/setup.mjs --test test/*.test.mjs"
   },
   "devDependencies": {
     "wrangler": "4.142.0"

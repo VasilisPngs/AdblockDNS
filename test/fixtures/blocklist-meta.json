@@ -1,0 +1,10 @@
+{
+  "builtAt": "2026-01-01T00:00:00.000Z",
+  "sources": [
+    {
+      "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt",
+      "version": "v1",
+      "domains": 510
+    }
+  ]
+}
