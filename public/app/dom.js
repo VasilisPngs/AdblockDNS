@@ -29,7 +29,7 @@ function svg(tag, props = {}, children = []) {
 }
 
 export function icon(name) {
-  const paths = { close: "M7 7l10 10M17 7L7 17", edit: "M13.5 6.5l4 4M5 19l1-4.5 9.2-9.2a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L9.5 18z" };
+  const paths = { close: "M7 7l10 10M17 7L7 17", chevron: "M9.5 6l6 6-6 6" };
   return svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: paths[name] }));
 }
 
@@ -84,7 +84,7 @@ export function toast(message) {
   }, 2200);
 }
 
-function openSheet(build, onClose, focusAlways = false) {
+export function openSheet(build, onClose, focusAlways = false) {
   const host = document.getElementById("sheet-host");
   const app = document.getElementById("app");
   const opener = document.activeElement;
@@ -149,12 +149,12 @@ export function confirmSheet(title, message, confirmLabel) {
   });
 }
 
-export function promptSheet(title, value, confirmLabel) {
+export function promptSheet(title, value, confirmLabel, placeholder) {
   return new Promise((resolve) => {
     let answer = null;
     openSheet(
       (close) => {
-        const input = el("input", { type: "text", autocomplete: "off", value, enterKeyHint: "done" });
+        const input = el("input", { type: "text", autocomplete: "off", value, placeholder, enterKeyHint: "done" });
         return el("form", {
           onsubmit: (event) => {
             event.preventDefault();
