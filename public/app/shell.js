@@ -20,7 +20,7 @@ function syncShell() {
   const bar = document.querySelector(TAB_SELECTOR);
   if (!bar) return;
   const bottom = getComputedStyle(bar).getPropertyValue("--bottom-bar").trim() === "1";
-  if (bottom) root.style.setProperty("--tabbar", `${Math.round(bar.getBoundingClientRect().height)}px`);
+  if (bottom) root.style.setProperty("--tabbar", `${Math.round(innerHeight - bar.getBoundingClientRect().top)}px`);
   else root.style.removeProperty("--tabbar");
 }
 
