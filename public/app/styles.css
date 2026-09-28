@@ -15,6 +15,8 @@
   --warning: #ffb020;
   --danger: #ff5470;
   --radius: 30px;
+  --radius-inner: calc(var(--radius) - var(--pad) - 1px);
+  --radius-full: 999px;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
@@ -191,7 +193,7 @@ svg {
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   min-height: var(--control-s);
   padding: 0 var(--space-3);
   font-size: 13px;
@@ -294,7 +296,7 @@ svg {
   align-items: center;
   gap: 3px;
   padding: 6px 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   text-decoration: none;
   color: var(--text);
   font-size: 11px;
@@ -330,6 +332,10 @@ svg {
   padding: 0;
   gap: 0;
   overflow: hidden;
+}
+
+.card .empty {
+  border-radius: var(--radius-inner);
 }
 
 .card.flush > .empty {
@@ -396,7 +402,7 @@ h2 {
 .btn {
   border: 1px solid var(--border);
   background: var(--surface-2);
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   padding: 0 var(--pad);
   font-weight: var(--fw-medium);
   font-size: 14px;
@@ -433,7 +439,7 @@ h2 {
   min-height: var(--control-s);
   padding: 0 var(--space-3);
   font-size: 13px;
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
 }
 
 .link {
@@ -450,7 +456,7 @@ h2 {
 .chip {
   border: 1px solid var(--border);
   background: var(--surface-2);
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   min-height: var(--control-s);
   padding: 0 var(--space-3);
   font-size: 13px;
@@ -481,7 +487,7 @@ select {
   min-height: var(--control);
   background-color: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   padding: 10px var(--field-pad);
   outline: none;
   text-overflow: ellipsis;
@@ -581,7 +587,7 @@ input[type="search"]::-webkit-search-decoration {
   padding: var(--space-3) var(--pad);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-inner);
   text-decoration: none;
   color: inherit;
 }
@@ -652,7 +658,7 @@ input[type="search"]::-webkit-search-decoration {
   background: color-mix(in srgb, var(--surface-3) 78%, transparent);
   backdrop-filter: saturate(180%) blur(18px);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   padding: var(--space-2) var(--pad);
   font-size: 13px;
   box-shadow: var(--shadow);
@@ -815,7 +821,7 @@ select:focus-visible {
   min-height: var(--control);
   background: var(--surface-2);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-inner);
   padding: var(--space-2) var(--field-pad);
 }
 
@@ -838,7 +844,7 @@ select:focus-visible {
   width: 58px;
   height: 34px;
   border: 0;
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   background: var(--surface-3);
   cursor: pointer;
   transition: background var(--speed) var(--ease);
@@ -901,7 +907,7 @@ select.chip-select {
   min-height: var(--control);
   margin-block: calc((var(--control-s) - var(--control)) / 2);
   border: calc((var(--control) - var(--control-s)) / 2) solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-full);
   background-clip: padding-box;
   box-shadow: inset 0 0 0 1px var(--border);
   padding: 0 calc(var(--space-3) + 20px) 0 var(--space-3);
