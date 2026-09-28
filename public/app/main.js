@@ -1,5 +1,5 @@
 import { el, clear } from "./dom.js";
-import { startShell, scrollViewTop } from "./shell.js";
+import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { applyTheme, themeEvents } from "./theme.js";
 import { currentRoute, startRouter } from "./router.js";
 import { apiEvents, currentState, currentStatus, refresh } from "./api.js";
@@ -51,6 +51,7 @@ function offlineCard() {
 
 function render(force = false) {
   if (!force && isEditing()) return;
+  watchBars();
   const route = currentRoute();
   for (const tab of tabs) tab.setAttribute("aria-current", tab.dataset.route === route ? "page" : "false");
   if (!force && route === "home" && lastRoute === "home" && currentStatus() !== "auth" && updateHome(view)) return;

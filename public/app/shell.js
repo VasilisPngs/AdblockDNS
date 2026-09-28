@@ -24,6 +24,22 @@ function syncShell() {
   else root.style.removeProperty("--tabbar");
 }
 
+let barFrame = 0;
+
+function paintBars() {
+  barFrame = 0;
+  const root = document.documentElement;
+  const scrolled = scrollY > 0;
+  const bar = document.querySelector(".view .list-bar");
+  const top = document.querySelector(TOP_SELECTOR);
+  root.classList.toggle("scrolled", scrolled);
+  root.classList.toggle("bar-stuck", Boolean(scrolled && bar && top && bar.getBoundingClientRect().top <= top.getBoundingClientRect().bottom + 0.5));
+}
+
+export function watchBars() {
+  if (!barFrame) barFrame = requestAnimationFrame(paintBars);
+}
+
 export function scrollViewTop() {
   scrollTo({ top: 0, behavior: "instant" });
 }
@@ -39,6 +55,8 @@ export function startShell() {
     if (node) observer.observe(node);
   }
   addEventListener("resize", syncShell);
+  addEventListener("resize", watchBars);
+  addEventListener("scroll", watchBars, { passive: true });
   addEventListener("orientationchange", syncShell);
   addEventListener("pageshow", syncShell);
 }

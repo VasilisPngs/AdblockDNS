@@ -27,7 +27,7 @@ function sourceCard(state) {
           el("div", {
             class: "tiny",
             text: built
-              ? [`${built.domains.toLocaleString(LOCALE)} domains`, built.version && !built.version.includes('"') && `version ${built.version}`].filter(Boolean).join(" · ")
+              ? `${built.domains.toLocaleString(LOCALE)} domains`
               : state.settings.deployHookSet ? "Updating now" : "Applies on the next update"
           })
         ]),
