@@ -1,15 +1,20 @@
 CREATE TABLE settings (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   enabled INTEGER NOT NULL DEFAULT 1,
-  resolvers TEXT NOT NULL DEFAULT '["https://cloudflare-dns.com/dns-query"]',
-  block_mode TEXT NOT NULL DEFAULT 'zero',
   log_enabled INTEGER NOT NULL DEFAULT 1,
-  log_days INTEGER NOT NULL DEFAULT 7,
-  updated_at INTEGER NOT NULL
+  resolver TEXT NOT NULL DEFAULT 'https://cloudflare-dns.com/dns-query'
 );
 
-INSERT INTO settings (id, enabled, resolvers, block_mode, log_enabled, log_days, updated_at)
-VALUES (1, 1, '["https://cloudflare-dns.com/dns-query"]', 'zero', 1, 7, 0);
+INSERT INTO settings (id) VALUES (1);
+
+CREATE TABLE sources (
+  url TEXT PRIMARY KEY,
+  name TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL
+);
+
+INSERT INTO sources (url, name, created_at)
+VALUES ('https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.mini.txt', 'HaGeZi''s Multi PRO mini (best for browser/mobile ad blockers)', 0);
 
 CREATE TABLE rules (
   host TEXT PRIMARY KEY,
@@ -25,7 +30,7 @@ CREATE TABLE devices (
 );
 
 CREATE TABLE queries (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id INTEGER PRIMARY KEY,
   at INTEGER NOT NULL,
   token TEXT,
   name TEXT NOT NULL,
@@ -36,6 +41,14 @@ CREATE TABLE queries (
   ms INTEGER
 );
 
-CREATE INDEX queries_at ON queries (at DESC);
-CREATE INDEX queries_name ON queries (name);
-CREATE INDEX queries_action_at ON queries (action, at DESC);
+CREATE TABLE errors (
+  id INTEGER PRIMARY KEY,
+  at INTEGER NOT NULL,
+  kind TEXT NOT NULL,
+  message TEXT NOT NULL,
+  stack TEXT,
+  route TEXT,
+  agent TEXT
+);
+
+CREATE INDEX errors_at ON errors (at);
