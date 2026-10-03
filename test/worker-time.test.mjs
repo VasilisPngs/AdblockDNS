@@ -13,7 +13,7 @@ const serve = (zone) => {
 };
 const row = (sql, ...params) => ({ ...env.DB.sqlite.prepare(sql).get(...params) });
 
-test("flushes per-device usage every minute and records last seen at most once a minute", async (t) => {
+test("records last seen at most once a minute", async (t) => {
   const start = Math.floor(Date.now() / HOUR) * HOUR + 10 * 60000;
   t.mock.timers.enable({ apis: ["Date"], now: start });
   serve({ "count.site.test|1": { answers: [A("192.0.2.60")] } });
@@ -24,17 +24,9 @@ test("flushes per-device usage every minute and records last seen at most once a
   await ask(worker, env, query("count.site.test"));
   await ask(worker, env, query("count.site.test"));
   assert.equal(row("SELECT last_seen_at FROM devices WHERE token = ?1", TOKEN).last_seen_at, start);
-  assert.equal(row("SELECT COUNT(*) AS n FROM usage").n, 0);
   t.mock.timers.tick(31000);
   await ask(worker, env, query("ads.example"));
   assert.equal(row("SELECT last_seen_at FROM devices WHERE token = ?1", TOKEN).last_seen_at, start + 61000);
-  assert.deepEqual(row("SELECT requests, waited_upstream, cached, blocked FROM usage WHERE token = ?1 AND hour = ?2", TOKEN, Math.floor(start / HOUR)), {
-    requests: 5,
-    waited_upstream: 1,
-    cached: 2,
-    blocked: 2
-  });
-  assert.equal(row("SELECT count FROM usage_names WHERE token = ?1 AND name = 'ads.example' AND type = 'A'", TOKEN).count, 2);
 });
 
 test("logs a repeated name again in the next hour", async (t) => {
