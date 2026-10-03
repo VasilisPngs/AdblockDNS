@@ -4,7 +4,7 @@ import worker from "../src/index.js";
 import { environment, context, network } from "./helpers.mjs";
 
 const HOOK = "https://hooks.example/build";
-const SOURCE = "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt";
+const SOURCE = "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.mini.txt";
 const HOUR = 3600000;
 
 async function run(env, head) {
@@ -12,7 +12,7 @@ async function run(env, head) {
   const heads = [];
   network([
     [HOOK, (request) => (hooks.push(request.method), new Response("ok"))],
-    [/^https:\/\/(adguardteam\.github\.io|lists\.example)\//, (request) => (heads.push(request.headers.get("range")), head())]
+    [/^https:\/\/(cdn\.jsdelivr\.net|lists\.example)\//, (request) => (heads.push(request.headers.get("range")), head())]
   ]);
   const ctx = context();
   const now = Date.now();

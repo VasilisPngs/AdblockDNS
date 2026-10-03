@@ -660,7 +660,7 @@ export default {
 
     const route = API[url.pathname];
     if (route || url.pathname === "/profile.mobileconfig") {
-      const access = await checkAccess(request, url, env, ctx);
+      const access = await checkAccess(request, url, env);
       if (access === "unavailable") return json({ error: "access_unavailable" }, 503);
       if (access !== "ok") return json({ error: "forbidden" }, 403);
       if (url.pathname === "/profile.mobileconfig") return handleProfile(env, url);

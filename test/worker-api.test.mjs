@@ -14,7 +14,7 @@ test("reports settings, the compiled list, sources and devices", async () => {
   assert.deepEqual(json.settings, { enabled: true, resolver: RESOLVER, logEnabled: true, deployHookSet: true });
   assert.equal(json.list.builtAt, "2026-01-01T00:00:00.000Z");
   assert.equal(json.list.compiled[0].domains, 510);
-  assert.deepEqual(json.list.sources.map((source) => source.url), ["https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt"]);
+  assert.deepEqual(json.list.sources.map((source) => source.url), ["https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.mini.txt"]);
   assert.deepEqual(json.devices.map((device) => device.token), [TOKEN]);
   assert.equal(json.host, "localhost");
 });
