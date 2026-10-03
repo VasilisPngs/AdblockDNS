@@ -21,21 +21,16 @@ async function run(env, head) {
   return { hooks, heads, now };
 }
 
-test("prunes the log after a day, errors after 30 days and usage after 7 days", async () => {
+test("prunes the log after a day and errors after 30 days", async () => {
   const env = environment();
   const db = env.DB.sqlite;
   const now = Date.now();
-  const hour = Math.floor(now / HOUR);
   db.prepare("INSERT INTO queries (id, at, token, name, type, action, source) VALUES (1, ?1, 't', 'old.test', 'A', 'allow', 'none'), (2, ?2, 't', 'new.test', 'A', 'allow', 'none')").run(now - 25 * HOUR, now - HOUR);
   db.prepare("INSERT INTO errors (at, kind, message) VALUES (?1, 'x', 'old'), (?2, 'x', 'new')").run(now - 31 * 24 * HOUR, now - 24 * HOUR);
-  db.prepare("INSERT INTO usage (hour, token, requests, waited_upstream, cached, blocked) VALUES (?1, 't', 1, 0, 0, 0), (?2, 't', 1, 0, 0, 0)").run(hour - 8 * 24, hour - 1);
-  db.prepare("INSERT INTO usage_names (hour, token, name, type, count) VALUES (?1, 't', 'a.test', 'A', 1), (?2, 't', 'a.test', 'A', 1)").run(hour - 8 * 24, hour - 1);
   await run(env, () => new Response("! Version: v1\n"));
   const names = (sql) => db.prepare(sql).all().map((row) => Object.values(row)[0]);
   assert.deepEqual(names("SELECT name FROM queries"), ["new.test"]);
   assert.deepEqual(names("SELECT message FROM errors"), ["new"]);
-  assert.deepEqual(names("SELECT hour FROM usage"), [hour - 1]);
-  assert.deepEqual(names("SELECT hour FROM usage_names"), [hour - 1]);
 });
 
 test("asks for a rebuild only when a source publishes a new version", async () => {
