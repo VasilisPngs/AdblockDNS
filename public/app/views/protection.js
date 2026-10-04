@@ -109,7 +109,7 @@ function rulesGroup() {
               el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
             ]),
             el("button", {
-              class: "btn small ghost",
+              class: "btn small ghost danger",
               type: "button",
               text: "Remove",
               onclick: async () => {
