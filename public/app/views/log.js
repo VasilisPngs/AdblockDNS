@@ -1,4 +1,4 @@
-import { el, clear, toast } from "../dom.js";
+import { el, clear, toast, breakable } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
 import { currentState, loadLog, loadRules, setRule } from "../api.js";
 
@@ -58,7 +58,7 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
   if (known) meta.push(`Rule: ${known === "allow" ? "Allow" : "Block"}`);
 
   return el("div", { class: classes.join(" ") }, [
-    el("div", { class: "log-name", text: entry.name }),
+    el("div", { class: "log-name" }, breakable(entry.name)),
     el("div", { class: "log-meta", text: meta.join(" · ") }),
     actions
   ]);

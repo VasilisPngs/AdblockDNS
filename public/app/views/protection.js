@@ -1,4 +1,4 @@
-import { el, clear, toast, openSheet, confirmSheet, guarded } from "../dom.js";
+import { el, clear, toast, openSheet, confirmSheet, guarded, breakable } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
 
@@ -52,7 +52,7 @@ function blocklistsGroup(state) {
         el("span", { class: "grow" }, [
           el("div", { text: source.name || source.url }),
           el("div", { class: "tiny" }, [
-            el("a", { class: "link", href: source.url, target: "_blank", rel: "noopener noreferrer", text: source.url })
+            el("a", { class: "link", href: source.url, target: "_blank", rel: "noopener noreferrer" }, breakable(source.url))
           ]),
           el("div", {
             class: "tiny",
@@ -105,7 +105,7 @@ function rulesGroup() {
         list.append(
           el("div", { class: "list-item" }, [
             el("span", { class: "grow" }, [
-              el("div", { class: rule.action === "block" ? "danger-text" : null, text: rule.host }),
+              el("div", { class: rule.action === "block" ? "danger-text" : null }, breakable(rule.host)),
               el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
             ]),
             el("button", {
