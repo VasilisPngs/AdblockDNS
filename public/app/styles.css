@@ -856,7 +856,6 @@ body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
 
 .btn:active,
 .chip:active,
-select.chip-select:active,
 .pill:active {
   transform: scale(0.96);
 }
@@ -1015,22 +1014,22 @@ select.chip-select {
   max-width: 50%;
   field-sizing: content;
   min-height: var(--control);
-  margin: calc((var(--control-s) - var(--control)) / 2);
+  margin-block: calc((var(--control-s) - var(--control)) / 2);
   border: calc((var(--control) - var(--control-s)) / 2) solid transparent;
   border-radius: var(--radius-full);
   background-clip: padding-box;
   box-shadow: inset 0 0 0 1px var(--border);
-  padding: 0 calc(var(--space-3) + 21px) 0 calc(var(--space-3) + 1px);
-  background-position: right calc(var(--space-2) + 1px) center;
+  padding: 0 calc(var(--space-3) + 20px) 0 var(--space-3);
+  background-position: right var(--space-2) center;
   background-size: 16px 16px;
   font-size: var(--text-subhead);
   font-weight: var(--fw-medium);
-  transition: transform var(--speed-fast) var(--ease), background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+  transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
 }
 
 select.chip-select:focus {
   border-color: transparent;
-  background-color: var(--surface-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
 }
 
 select.chip-select.active {
