@@ -566,7 +566,6 @@ input[type="search"]::-webkit-search-decoration {
 
 .list-item {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -590,10 +589,6 @@ input[type="search"]::-webkit-search-decoration {
   text-align: left;
   cursor: pointer;
   transition: background var(--speed-fast) var(--ease);
-}
-
-.list-link {
-  flex-wrap: nowrap;
 }
 
 .list-link > .icon {
@@ -624,6 +619,8 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 select.row-select {
+  align-self: stretch;
+  margin-block: calc(-1 * var(--space-3));
   width: auto;
   min-height: 0;
   field-sizing: content;
@@ -760,6 +757,7 @@ html.locked {
 }
 
 body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
+  left: 50%;
   top: calc(env(safe-area-inset-top) + var(--space-3));
   bottom: auto;
 }
@@ -799,7 +797,7 @@ body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
     border: 0;
     border-radius: 0;
     box-shadow: none;
-    padding: 16px 0 0 16px;
+    padding: 16px 16px 0;
   }
 
   .tab {
@@ -812,12 +810,14 @@ body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
   }
 
   .view {
+    --gutter: max(24px, calc((100% - var(--rail) - var(--column)) / 2));
     margin: 0;
     padding-block: var(--topbar) 60px;
-    padding-inline: max(calc(var(--rail) + 24px), calc((100% - var(--column)) / 2));
+    padding-inline: calc(var(--rail) + var(--gutter)) var(--gutter);
   }
 
   .toast-host {
+    left: calc(50% + var(--rail) / 2);
     bottom: 24px;
   }
 
@@ -1047,8 +1047,13 @@ select.chip-select.active {
   box-shadow: 0 1px 0 var(--border);
 }
 
+.view > h2 {
+  position: relative;
+  z-index: 11;
+}
+
 .list-bar.log-bar {
-  margin-top: calc(-1 * var(--view-gap));
+  margin-top: calc(var(--space-2) - 2 * var(--view-gap));
 }
 
 @media (min-width: 56.25rem) {
@@ -1103,6 +1108,7 @@ select.chip-select.active {
   font-size: var(--text-body);
   font-weight: var(--fw-medium);
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .log-row.blocked .log-name {
@@ -1155,7 +1161,7 @@ select.chip-select.active {
 }
 
 .list-item > .grow {
-  min-width: 12rem;
+  overflow-wrap: anywhere;
 }
 
 .input-row > * {

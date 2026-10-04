@@ -13,6 +13,10 @@ export function el(tag, props = {}, children = []) {
   return node;
 }
 
+export function breakable(text) {
+  return text.split(/(?<=[./])/).flatMap((part, index) => (index ? [document.createElement("wbr"), part] : [part]));
+}
+
 function append(node, children) {
   for (const child of [].concat(children)) {
     if (child === null || child === undefined || child === false || child === "") continue;
