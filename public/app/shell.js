@@ -25,13 +25,23 @@ function syncShell() {
 }
 
 let viewport = "";
+let resting = null;
+
+function typing() {
+  const node = document.activeElement;
+  if (!node) return false;
+  if (node.tagName === "TEXTAREA") return true;
+  return node.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "file"].includes(node.type);
+}
 
 function syncViewport() {
   const host = document.getElementById("sheet-host");
   if (!host) return;
   const view = visualViewport;
   const cover = Math.max(innerHeight, matchMedia("(pointer: coarse)").matches ? screenHeight() : 0);
-  const lift = Math.max(0, Math.round(cover - view.offsetTop - view.height));
+  const gap = Math.max(0, Math.round(cover - view.offsetTop - view.height));
+  if (resting === null || !typing()) resting = installed() ? gap : 0;
+  const lift = Math.max(0, gap - resting);
   const next = `${cover}|${lift}`;
   if (next === viewport) return;
   viewport = next;
