@@ -926,15 +926,6 @@ select:focus-visible {
   box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
 .switch {
   display: flex;
   align-items: center;
