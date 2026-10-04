@@ -144,7 +144,6 @@ body {
   font-family: var(--font-text);
   font-size: var(--text-body);
   line-height: 1.3;
-  overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -528,45 +527,9 @@ select {
   background-size: 18px 18px;
 }
 
-input[type="search"]::-webkit-search-cancel-button,
 input[type="search"]::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
-}
-
-.search-field {
-  position: relative;
-}
-
-.search-field input {
-  padding-right: calc(var(--field-pad) + 30px);
-}
-
-.search-clear {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  width: 36px;
-  height: 36px;
-  transform: translateY(-50%);
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: opacity var(--speed) var(--ease), background var(--speed) var(--ease);
-}
-
-.search-clear:active {
-  background: var(--surface-3);
-}
-
-.search-field input:placeholder-shown + .search-clear {
-  opacity: 0;
-  pointer-events: none;
 }
 
 .icon {
@@ -578,11 +541,6 @@ input[type="search"]::-webkit-search-decoration {
   stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.search-clear .icon {
-  width: 16px;
-  height: 16px;
 }
 
 .group {
@@ -696,9 +654,15 @@ select.row-select:focus {
 .sheet-backdrop {
   position: fixed;
   inset: 0 0 auto;
+  width: 100%;
   height: var(--sheet-cover, 100%);
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
   padding: 0 var(--space-2) calc(var(--sheet-lift, 0px) + var(--space-2));
-  z-index: 40;
+  color: inherit;
+  overflow: visible;
   background: rgba(4, 6, 10, 0.42);
   backdrop-filter: saturate(140%) blur(14px);
   display: flex;
@@ -711,8 +675,21 @@ select.row-select:focus {
   to { opacity: 1; }
 }
 
+.sheet-backdrop:not([open]) {
+  display: none;
+}
+
+.sheet-backdrop::backdrop {
+  background: none;
+}
+
+.sheet-backdrop:focus {
+  outline: none;
+}
+
 html.locked {
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .sheet {
@@ -750,10 +727,16 @@ html.locked {
 
 .toast-host {
   position: fixed;
+  inset: auto;
   left: 50%;
   transform: translateX(-50%);
   bottom: calc(var(--tabbar) + 20px);
-  z-index: 50;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -771,6 +754,15 @@ html.locked {
   padding: var(--space-2) var(--pad);
   font-size: var(--text-footnote);
   animation: toast-in var(--speed) var(--ease);
+}
+
+.toast-host:not(:popover-open) {
+  display: none;
+}
+
+body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
+  top: calc(env(safe-area-inset-top) + var(--space-3));
+  bottom: auto;
 }
 
 @keyframes toast-in {
@@ -1085,12 +1077,9 @@ select.chip-select.active {
     order: 1;
   }
 
-  .log-bar > .search-field {
+  .log-bar > input[type="search"] {
     flex: none;
     width: clamp(11rem, 34%, 18rem);
-  }
-
-  .log-bar .search-field input {
     min-height: var(--control-s);
     padding-block: 0;
     font-size: var(--text-subhead);
