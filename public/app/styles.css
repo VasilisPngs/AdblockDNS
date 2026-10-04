@@ -785,7 +785,6 @@ body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
 
   .tabbar {
     --bottom-bar: 0;
-    position: fixed;
     top: var(--topbar);
     left: 0;
     bottom: 0;
