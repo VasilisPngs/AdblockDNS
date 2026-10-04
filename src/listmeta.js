@@ -1,3 +1,5 @@
+export const HOST = /^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)+$/;
+
 const VERSION = /^[!#]\s*Version:\s*(.+)$/im;
 const MODIFIED = /^[!#]\s*(?:Last modified|Last updated|Updated):\s*(.+)$/im;
 

@@ -26,7 +26,7 @@ function deviceSheet(device, host) {
       }
     });
     return [
-      el("div", { class: "sheet-head" }, [el("h2", { text: device.name }), el("p", { class: "muted", text: lastQuery(device) })]),
+      el("div", { class: "sheet-head" }, [el("h2", { text: device.name }), el("p", { class: "tiny", text: lastQuery(device) })]),
       el("div", { class: "row" }, [address, reveal]),
       el("div", { class: "sheet-actions" }, [
         el("button", {

@@ -200,7 +200,7 @@ export function confirmSheet(title, message, confirmLabel) {
     openSheet(
       (close) => [
         el("h2", { text: title }),
-        el("p", { class: "muted", text: message }),
+        el("p", { class: "tiny", text: message }),
         el("div", { class: "row" }, [
           el("button", { class: "btn grow", type: "button", text: "Cancel", onclick: close }),
           el("button", {

@@ -1,7 +1,6 @@
 export const LOCALE = "en-GB";
 
 export function relativeTime(value) {
-  if (!value) return "Never used";
   const elapsed = Date.now() - value;
   if (elapsed < 60000) return "just now";
   const format = new Intl.RelativeTimeFormat(LOCALE, { numeric: "always" });

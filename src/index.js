@@ -20,7 +20,7 @@ import {
 import { decide } from "./blocklist.js";
 import { parseResolver, probe, resolve } from "./upstream.js";
 import { checkAccess } from "./access.js";
-import { listVersion } from "./listmeta.js";
+import { HOST, listVersion } from "./listmeta.js";
 import meta from "./blocklist-meta.json";
 
 const CACHE_TTL_MS = 15000;
@@ -184,7 +184,6 @@ function invalidate() {
   generation += 1;
   stateRefresh = null;
   cache = { at: 0, settings: null, rules: null, tokens: null };
-  answers.clear();
 }
 
 async function readMessage(request, url) {
@@ -396,9 +395,7 @@ async function handleRules(request, env) {
   const payload = await request.json().catch(() => null);
   if (!payload) return json({ error: "invalid_json" }, 400);
   const host = String(payload.host || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
-  if (!/^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)+$/.test(host)) {
-    return json({ error: "invalid_host" }, 400);
-  }
+  if (!HOST.test(host)) return json({ error: "invalid_host" }, 400);
   if (payload.action === "remove") {
     await env.DB.prepare("DELETE FROM rules WHERE host = ?1").bind(host).run();
   } else if (payload.action === "allow" || payload.action === "block") {
