@@ -856,6 +856,7 @@ body:has(.sheet-backdrop[open]:not(.closing)) .toast-host {
 
 .btn:active,
 .chip:active,
+select.chip-select:active,
 .pill:active {
   transform: scale(0.96);
 }
@@ -1019,17 +1020,17 @@ select.chip-select {
   border-radius: var(--radius-full);
   background-clip: padding-box;
   box-shadow: inset 0 0 0 1px var(--border);
-  padding: 0 calc(var(--space-3) + 20px) 0 var(--space-3);
-  background-position: right var(--space-2) center;
+  padding: 0 calc(var(--space-3) + 21px) 0 calc(var(--space-3) + 1px);
+  background-position: right calc(var(--space-2) + 1px) center;
   background-size: 16px 16px;
   font-size: var(--text-subhead);
   font-weight: var(--fw-medium);
-  transition: background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+  transition: transform var(--speed-fast) var(--ease), background-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
 }
 
 select.chip-select:focus {
   border-color: transparent;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent);
+  background-color: var(--surface-2);
 }
 
 select.chip-select.active {
