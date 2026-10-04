@@ -239,7 +239,7 @@ export function renderLog(container) {
     }
   });
 
-  container.append(el("h1", { text: "Query log" }));
+  container.append(el("h2", { text: "Query log" }));
   container.append(el("div", { class: "list-bar log-bar" }, [filters, searchBox]));
   container.append(listNode);
   live = { node: listNode, paint };

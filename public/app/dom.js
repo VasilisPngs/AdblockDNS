@@ -33,6 +33,18 @@ export function icon(name) {
   return svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: paths[name] }));
 }
 
+const NATIVE_SWITCH = "switch" in HTMLInputElement.prototype;
+
+export function switchInput(checked, onChange) {
+  return el("input", {
+    type: "checkbox",
+    switch: true,
+    class: NATIVE_SWITCH ? "switch-input native" : "switch-input",
+    checked,
+    onchange: (event) => onChange(event.target.checked)
+  });
+}
+
 export function searchField(props) {
   const { class: extra, ...rest } = props;
   const input = el("input", { type: "search", ...rest });
@@ -84,11 +96,81 @@ export function toast(message) {
   }, 2200);
 }
 
+let lockedAt = null;
+
+function lockPage(app) {
+  if (lockedAt !== null) return;
+  const box = app.getBoundingClientRect();
+  lockedAt = scrollY;
+  document.documentElement.classList.add("locked");
+  Object.assign(app.style, { position: "fixed", top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px` });
+}
+
+function unlockPage(app) {
+  if (lockedAt === null) return;
+  const top = lockedAt;
+  lockedAt = null;
+  for (const property of ["position", "top", "left", "width"]) app.style.removeProperty(property);
+  document.documentElement.classList.remove("locked");
+  scrollTo({ top, behavior: "instant" });
+}
+
+function dragToClose(sheet, backdrop, close) {
+  let drag = null;
+  const settle = () => {
+    for (const node of [sheet, backdrop]) node.style.removeProperty("transition");
+    sheet.style.removeProperty("transform");
+    backdrop.style.removeProperty("opacity");
+  };
+  sheet.addEventListener(
+    "touchstart",
+    (event) => {
+      drag = event.touches.length === 1 && !event.target.closest("textarea") ? { y: event.touches[0].clientY, dy: 0, v: 0, at: event.timeStamp, active: false } : null;
+    },
+    { passive: true }
+  );
+  sheet.addEventListener(
+    "touchmove",
+    (event) => {
+      if (!drag) return;
+      const dy = event.touches[0].clientY - drag.y;
+      if (!drag.active) {
+        if (sheet.scrollTop > 0 || dy < -6) drag = null;
+        if (!drag || dy < 6) return;
+        drag.active = true;
+        for (const node of [sheet, backdrop]) node.style.transition = "none";
+      }
+      event.preventDefault();
+      const next = Math.max(0, dy);
+      drag.v = (next - drag.dy) / Math.max(1, event.timeStamp - drag.at);
+      drag.at = event.timeStamp;
+      drag.dy = next;
+      sheet.style.transform = `translateY(${next}px)`;
+      backdrop.style.opacity = String(1 - Math.min(1, next / sheet.offsetHeight) * 0.6);
+    },
+    { passive: false }
+  );
+  const release = (event) => {
+    const flick = drag && drag.v > 0.5 && event.timeStamp - drag.at < 100;
+    const done = drag && drag.active && (drag.dy > Math.min(sheet.offsetHeight / 2, 200) || flick);
+    const moved = drag && drag.active;
+    drag = null;
+    if (!moved) return;
+    settle();
+    if (done) close();
+  };
+  sheet.addEventListener("touchend", release);
+  sheet.addEventListener("touchcancel", () => {
+    if (drag && drag.active) settle();
+    drag = null;
+  });
+}
+
 export function openSheet(build, onClose, focusAlways = false) {
   const host = document.getElementById("sheet-host");
   const app = document.getElementById("app");
   const opener = document.activeElement;
-  const sheet = el("div", { class: "sheet", role: "dialog", "aria-modal": "true" });
+  const sheet = el("div", { class: "sheet", role: "dialog", "aria-modal": "true" }, el("div", { class: "sheet-grabber", "aria-hidden": "true" }));
   const backdrop = el("div", { class: "sheet-backdrop" }, sheet);
   let closed = false;
   const close = () => {
@@ -100,7 +182,10 @@ export function openSheet(build, onClose, focusAlways = false) {
     });
     setTimeout(() => backdrop.remove(), 700);
     document.removeEventListener("keydown", onKey);
-    app.inert = false;
+    if (!host.querySelector(".sheet-backdrop:not(.closing)")) {
+      app.inert = false;
+      unlockPage(app);
+    }
     if (opener && opener.isConnected && !matchMedia("(pointer: coarse)").matches) opener.focus();
     if (onClose) onClose();
   };
@@ -111,14 +196,16 @@ export function openSheet(build, onClose, focusAlways = false) {
     if (event.target === backdrop) close();
   });
   document.addEventListener("keydown", onKey);
+  dragToClose(sheet, backdrop, close);
   append(sheet, build(close));
   const title = sheet.querySelector("h2");
   if (title) {
-    title.id = "sheet-title";
+    title.id = `sheet-title-${host.children.length}`;
     sheet.setAttribute("aria-labelledby", title.id);
   }
   host.append(backdrop);
   app.inert = true;
+  lockPage(app);
   const focusable = sheet.querySelector("input, select, button");
   if (focusable && (focusAlways || !matchMedia("(pointer: coarse)").matches)) focusable.focus();
   return close;

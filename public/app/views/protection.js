@@ -217,7 +217,7 @@ export function renderProtection(container) {
   const state = currentState();
   if (!state) return;
 
-  container.append(el("div", { class: "list-bar" }, [el("h1", { text: "Protection" })]));
+  container.append(el("h1", { text: "Protection" }));
   container.append(blocklistsGroup(state));
   container.append(rulesGroup());
   container.append(resolverGroup(state.settings));
