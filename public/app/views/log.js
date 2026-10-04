@@ -1,4 +1,4 @@
-import { el, clear, searchField, toast } from "../dom.js";
+import { el, clear, toast } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
 import { currentState, loadLog, loadRules, setRule } from "../api.js";
 
@@ -228,7 +228,8 @@ export function renderLog(container) {
     filters.append(picker);
   }
 
-  const searchBox = searchField({
+  const searchBox = el("input", {
+    type: "search",
     placeholder: "Search last 24 hours",
     maxLength: 253,
     value: search,
