@@ -22,7 +22,6 @@ function addBlocklistSheet() {
       try {
         await setSource(url, nameInput.value.trim());
         close();
-        toast("Saved");
       } catch (error) {
         toast(error.code === "invalid_url" ? "That is not an https URL." : "Something went wrong.");
       }
@@ -70,7 +69,6 @@ function blocklistsGroup(state) {
             if (!confirmed) return;
             try {
               await removeSource(source.url);
-              toast("Saved");
             } catch {
               toast("Something went wrong.");
             }
@@ -115,7 +113,6 @@ function rulesGroup() {
               onclick: async () => {
                 try {
                   await setRule(rule.host, "remove");
-                  toast("Rule removed");
                   paint();
                 } catch {
                   toast("Something went wrong.");
@@ -139,7 +136,6 @@ function rulesGroup() {
       await setRule(host, action);
       pending = "";
       input.value = "";
-      toast("Rule saved");
       paint();
     } catch (error) {
       toast(error.code === "invalid_host" ? "That is not a valid domain." : "Something went wrong.");

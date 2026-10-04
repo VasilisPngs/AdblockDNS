@@ -11,7 +11,7 @@ export function renderHome(container) {
   const state = currentState();
   if (!state) return;
   const { settings } = state;
-  const label = el("span", { class: "switch-label grow" });
+  const label = el("span", { class: "grow" });
   const input = switchInput(settings.enabled, async (next) => {
     paint(label, input, next);
     try {
@@ -29,7 +29,7 @@ export function renderHome(container) {
 
 export function updateHome(container) {
   const state = currentState();
-  const label = container.querySelector(".home-switch .switch-label");
+  const label = container.querySelector(".home-switch .switch > span");
   const input = container.querySelector(".home-switch .switch-input");
   if (!state || !label || !input) return false;
   paint(label, input, state.settings.enabled);

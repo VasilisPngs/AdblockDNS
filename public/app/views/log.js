@@ -38,7 +38,6 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
   const apply = async (host, action) => {
     try {
       await setRule(host, action);
-      toast(action === "remove" ? "Rule removed" : "Rule saved");
       repaint();
     } catch {
       toast("Something went wrong.");

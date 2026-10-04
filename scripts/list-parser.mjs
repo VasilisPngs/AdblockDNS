@@ -1,4 +1,5 @@
-const DOMAIN = /^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?(\.[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?)+$/;
+import { HOST } from "../src/listmeta.js";
+
 const HOSTS_PREFIX = /^(0\.0\.0\.0|127\.0\.0\.1|::1?)\s+/;
 
 export function parseList(text) {
@@ -10,7 +11,7 @@ export function parseList(text) {
     let body = (line.startsWith("||") ? line.slice(2) : line).replace(/\^$/, "");
     if (HOSTS_PREFIX.test(body)) body = body.split(/\s+/)[1] || "";
     const host = body.toLowerCase().replace(/\.$/, "");
-    if (DOMAIN.test(host)) hosts.add(host);
+    if (HOST.test(host)) hosts.add(host);
     else skipped += 1;
   }
   return { hosts, skipped };
