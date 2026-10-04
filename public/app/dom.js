@@ -30,7 +30,7 @@ function svg(tag, props = {}, children = []) {
 
 export function icon(name) {
   const paths = { chevron: "M9.5 6l6 6-6 6" };
-  return svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" }, svg("path", { d: paths[name] }));
+  return svg("svg", { class: "icon", viewBox: "0 0 24 24" }, svg("path", { d: paths[name] }));
 }
 
 const NATIVE_SWITCH = "switch" in HTMLInputElement.prototype;
@@ -153,7 +153,7 @@ function dragToClose(sheet, backdrop, close) {
 export function openSheet(build, onClose, focusAlways = false) {
   const host = document.getElementById("sheet-host");
   const app = document.getElementById("app");
-  const sheet = el("div", { class: "sheet" }, el("div", { class: "sheet-grabber", "aria-hidden": "true" }));
+  const sheet = el("div", { class: "sheet" }, el("div", { class: "sheet-grabber" }));
   const dialog = el("dialog", { class: "sheet-backdrop" }, sheet);
   let closed = false;
   const close = () => {
@@ -182,11 +182,6 @@ export function openSheet(build, onClose, focusAlways = false) {
   });
   dragToClose(sheet, dialog, close);
   append(sheet, build(close));
-  const title = sheet.querySelector("h2");
-  if (title) {
-    title.id = `sheet-title-${host.children.length}`;
-    dialog.setAttribute("aria-labelledby", title.id);
-  }
   const focusable = sheet.querySelector("input, select, textarea, button");
   (focusable && (focusAlways || !matchMedia("(pointer: coarse)").matches) ? focusable : dialog).autofocus = true;
   host.append(dialog);

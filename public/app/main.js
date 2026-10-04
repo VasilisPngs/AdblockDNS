@@ -55,7 +55,7 @@ function render(force = false) {
   if (!force && isEditing()) return;
   watchBars();
   const route = currentRoute();
-  for (const tab of tabs) tab.setAttribute("aria-current", tab.dataset.route === route ? "page" : "false");
+  for (const tab of tabs) tab.classList.toggle("current", tab.dataset.route === route);
   if (!force && route === "home" && lastRoute === "home" && currentStatus() !== "auth" && updateHome(view)) return;
   clear(view);
   if (currentStatus() === "auth") {
