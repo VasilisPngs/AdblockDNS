@@ -688,7 +688,6 @@ select.row-select:focus {
 }
 
 html.locked {
-  overflow: hidden;
   overscroll-behavior: none;
 }
 
