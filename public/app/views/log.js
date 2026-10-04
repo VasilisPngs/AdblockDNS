@@ -7,7 +7,7 @@ const FILTERS = [
   ["block", "Blocked"],
   ["allow", "Allowed"]
 ];
-const ACTION_LABELS = ["Remove rule", "Allow", "Block"];
+const ACTION_LABELS = ["Remove", "Allow", "Block"];
 const SOURCES = { list: "Blocked by a blocklist", cname: "Blocked by CNAME", custom: "Blocked by a custom rule", allow: "Allowed by a custom rule", none: "Allowed", cache: "Served from cache", stale: "Served from cache, refreshing", off: "Protection off" };
 const POLL_MIN_MS = 5000;
 const POLL_MAX_MS = 60000;
@@ -45,7 +45,7 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
     }
   };
 
-  if (known) actions.append(actionButton("Remove rule", " ghost", () => apply(entry.name, "remove")));
+  if (known) actions.append(actionButton("Remove", " ghost danger", () => apply(entry.name, "remove")));
   else if (entry.action === "block") actions.append(actionButton("Allow", "", () => apply(entry.name, "allow")));
   else actions.append(actionButton("Block", "", () => apply(entry.name, "block")));
 
