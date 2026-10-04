@@ -13,8 +13,8 @@ const pill = document.getElementById("state-pill");
 const tabs = [...document.querySelectorAll(".tab")];
 
 const VIEWS = { home: renderHome, protection: renderProtection, settings: renderSettings };
-const PILL_LABELS = { on: "Active", off: "Paused", loading: "Loading", failed: "Offline", auth: "Sign in" };
-const PILL_STATE = { on: "idle", off: "pending", loading: "syncing", failed: "error", auth: "auth" };
+const PILL_LABELS = { off: "Paused", failed: "Offline", auth: "Sign in" };
+const PILL_STATE = { off: "pending", failed: "error", auth: "auth" };
 
 let lastRoute = "";
 
@@ -25,8 +25,10 @@ function isEditing() {
 
 function paintPill() {
   const status = currentStatus();
-  pill.textContent = PILL_LABELS[status] || PILL_LABELS.loading;
-  pill.dataset.status = PILL_STATE[status] || "idle";
+  pill.hidden = !PILL_LABELS[status];
+  if (pill.hidden) return;
+  pill.textContent = PILL_LABELS[status];
+  pill.dataset.status = PILL_STATE[status];
 }
 
 function signIn() {

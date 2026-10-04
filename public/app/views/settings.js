@@ -1,4 +1,4 @@
-import { el, icon, toast, openSheet, confirmSheet, promptSheet, guarded } from "../dom.js";
+import { el, icon, toast, openSheet, confirmSheet, promptSheet, guarded, switchInput } from "../dom.js";
 import { relativeTime } from "../format.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 import { currentState, saveSettings, addDevice, renameDevice, removeDevice } from "../api.js";
@@ -110,7 +110,7 @@ export function renderSettings(container) {
   if (!state) return;
   const { settings } = state;
 
-  container.append(el("div", { class: "list-bar" }, [el("h1", { text: "Settings" })]));
+  container.append(el("h1", { text: "Settings" }));
 
   container.append(
     el("section", { class: "group" }, [
@@ -134,31 +134,18 @@ export function renderSettings(container) {
     ])
   );
 
-  const loggingTrack = el(
-    "button",
-    {
-      class: "switch-track",
-      type: "button",
-      role: "switch",
-      "aria-checked": settings.logEnabled ? "true" : "false",
-      "aria-label": "Log DNS queries",
-      onclick: async () => {
-        const next = loggingTrack.getAttribute("aria-checked") !== "true";
-        loggingTrack.setAttribute("aria-checked", next ? "true" : "false");
-        try {
-          await saveSettings({ logEnabled: next }, true);
-        } catch {
-          loggingTrack.setAttribute("aria-checked", currentState().settings.logEnabled ? "true" : "false");
-          toast("Something went wrong.");
-        }
-      }
-    },
-    [el("span", { class: "switch-knob" })]
-  );
+  const logging = switchInput(settings.logEnabled, async (next) => {
+    try {
+      await saveSettings({ logEnabled: next }, true);
+    } catch {
+      logging.checked = currentState().settings.logEnabled;
+      toast("Something went wrong.");
+    }
+  });
 
   container.append(
     el("section", { class: "group" }, [
-      el("div", { class: "card tight" }, [el("div", { class: "switch" }, [el("span", { class: "grow", text: "Log DNS queries" }), loggingTrack])]),
+      el("div", { class: "card tight" }, [el("label", { class: "switch" }, [el("span", { class: "grow", text: "Log DNS queries" }), logging])]),
       el("p", { class: "tiny group-note", text: "Kept for 24 hours, then deleted automatically." })
     ])
   );
