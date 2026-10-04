@@ -25,7 +25,7 @@ function actionButton(label, extra, onclick) {
   return el(
     "button",
     { class: `btn small log-action${extra}`, type: "button", onclick },
-    ACTION_LABELS.map((text) => el("span", text === label ? { text } : { class: "ghost-label", "aria-hidden": "true", text }))
+    ACTION_LABELS.map((text) => el("span", text === label ? { text } : { class: "ghost-label", text }))
   );
 }
 
@@ -105,7 +105,7 @@ export function renderLog(container) {
     const run = ++generation;
     clearTimeout(timer);
     if (!listNode.firstChild) listNode.append(el("div", { class: "empty", text: "Loading" }));
-    listNode.setAttribute("aria-busy", "true");
+    listNode.classList.add("busy");
     try {
       const [page, { rules }] = await Promise.all([loadLog(query()), loadRules()]);
       if (run !== generation) return;
@@ -124,7 +124,7 @@ export function renderLog(container) {
       more = false;
       listNode.append(el("div", { class: "empty", text: "Something went wrong." }));
     }
-    listNode.removeAttribute("aria-busy");
+    listNode.classList.remove("busy");
     schedule();
     if (more) loadMore();
   };
@@ -187,14 +187,12 @@ export function renderLog(container) {
   for (const [value, label] of FILTERS) {
     chips.append(
       el("button", {
-        class: "chip",
+        class: value === filter ? "chip on" : "chip",
         type: "button",
-        "aria-pressed": value === filter ? "true" : "false",
         text: label,
         onclick: () => {
           filter = value;
-          for (const node of chips.children) node.setAttribute("aria-pressed", "false");
-          chips.children[FILTERS.findIndex((item) => item[0] === value)].setAttribute("aria-pressed", "true");
+          for (const node of chips.children) node.classList.toggle("on", node.textContent === label);
           paint();
         }
       })
@@ -213,7 +211,6 @@ export function renderLog(container) {
       "select",
       {
         class: device ? "chip-select active" : "chip-select",
-        "aria-label": "Device",
         onchange: (event) => {
           device = event.target.value;
           picker.classList.toggle("active", Boolean(device));
