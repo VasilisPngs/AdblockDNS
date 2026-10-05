@@ -407,7 +407,7 @@ h2 {
 }
 
 .btn.primary {
-  background: linear-gradient(140deg, var(--accent), #6a5cff);
+  background: var(--accent);
   border-color: transparent;
   color: #fff;
   box-shadow: 0 10px 26px var(--accent-soft);
