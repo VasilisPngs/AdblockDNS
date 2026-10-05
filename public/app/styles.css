@@ -48,7 +48,6 @@
   --text-body: 1rem;
   --text-subhead: calc(15rem / 17);
   --text-footnote: calc(13rem / 17);
-  --text-caption: calc(12rem / 17);
 }
 
 @media (prefers-color-scheme: light) {
@@ -603,7 +602,7 @@ select.row-select {
   background-color: transparent;
   color: var(--muted);
   padding: 0 calc(var(--space-2) + 20px) 0 var(--space-2);
-  background-position: right 0 center;
+  background-position: right 2px center;
 }
 
 select.row-select:focus {
@@ -884,6 +883,7 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  min-height: calc(var(--row) - 2 * var(--space-3));
   cursor: pointer;
 }
 
@@ -960,6 +960,7 @@ select.chip-select {
   field-sizing: content;
   min-height: var(--control);
   margin-block: calc((var(--control-s) - var(--control)) / 2);
+  margin-inline-end: calc((var(--control-s) - var(--control)) / 2);
   border: calc((var(--control) - var(--control-s)) / 2) solid transparent;
   border-radius: var(--radius-full);
   background-clip: padding-box;
@@ -1029,7 +1030,7 @@ select.chip-select.active {
 .log-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-3);
+  gap: 0 var(--space-3);
   align-items: center;
   padding: var(--space-3) var(--pad);
 }
@@ -1060,7 +1061,7 @@ select.chip-select.active {
 .log-meta {
   grid-column: 1;
   color: var(--text);
-  font-size: var(--text-caption);
+  font-size: var(--text-footnote);
   overflow-wrap: anywhere;
 }
 
@@ -1092,6 +1093,7 @@ select.chip-select.active {
   .log-actions {
     grid-column: 1;
     grid-row: auto;
+    margin-top: var(--space-2);
   }
 }
 
