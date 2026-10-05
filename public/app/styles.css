@@ -1048,8 +1048,6 @@ select.chip-select.active {
 }
 
 .log-name {
-  font-size: var(--text-body);
-  font-weight: var(--fw-medium);
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
