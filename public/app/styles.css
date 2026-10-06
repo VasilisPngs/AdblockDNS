@@ -29,8 +29,7 @@
   --shadow: 0 18px 40px light-dark(rgba(18, 24, 40, 0.12), rgba(0, 0, 0, 0.45));
   --glass-edge: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.18));
   --glass-rim: light-dark(rgba(18, 24, 40, 0.14), rgba(0, 0, 0, 0.55));
-  --tab-lens: light-dark(rgba(255, 255, 255, 0.75), rgba(0, 0, 0, 0.6));
-  --tab-lens-shadow: light-dark(0 1px 3px rgba(18, 24, 40, 0.12), none);
+  --tab-lens: light-dark(rgba(0, 0, 0, 0.075), rgba(0, 0, 0, 0.7));
   --bar-material: color-mix(in srgb, var(--bg) 72%, transparent);
   --glass-material: color-mix(in srgb, var(--surface-2) 62%, transparent);
   --blur: saturate(180%) blur(32px);
@@ -82,8 +81,7 @@
   --shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
   --glass-edge: rgba(255, 255, 255, 0.14);
   --glass-rim: rgba(0, 0, 0, 0.7);
-  --tab-lens: rgba(0, 0, 0, 0.6);
-  --tab-lens-shadow: none;
+  --tab-lens: rgba(0, 0, 0, 0.7);
 }
 
 * {
@@ -337,7 +335,6 @@ svg {
   left: 0;
   border-radius: var(--radius-full);
   background: var(--tab-lens);
-  box-shadow: var(--tab-lens-shadow);
   opacity: 0;
   pointer-events: none;
 }
