@@ -1,6 +1,6 @@
 const STORAGE_KEY = "adblock.theme";
-const MODES = ["system", "light", "dark", "black"];
-const COLORS = { light: "#f4f5f8", dark: "#0b0c0f", black: "#000000" };
+const MODES = ["system", "light", "dark"];
+const COLORS = { light: "#f2f2f7", dark: "#000000" };
 
 export const themeEvents = new EventTarget();
 
