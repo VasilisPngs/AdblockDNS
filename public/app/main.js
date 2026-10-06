@@ -1,5 +1,5 @@
 import { el, clear } from "./dom.js";
-import { startShell, scrollViewTop, watchBars } from "./shell.js";
+import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
 import { applyTheme, themeEvents } from "./theme.js";
 import { currentRoute, startRouter } from "./router.js";
 import { apiEvents, currentState, currentStatus, refresh } from "./api.js";
@@ -56,6 +56,7 @@ function render(force = false) {
   watchBars();
   const route = currentRoute();
   for (const tab of tabs) tab.classList.toggle("current", tab.dataset.route === route);
+  placeLens();
   if (!force && route === "home" && lastRoute === "home" && currentStatus() !== "auth" && updateHome(view)) return;
   clear(view);
   if (currentStatus() === "auth") {
@@ -69,9 +70,6 @@ function render(force = false) {
   VIEWS[route](view);
   if (route !== lastRoute) {
     lastRoute = route;
-    view.classList.remove("enter");
-    void view.offsetWidth;
-    view.classList.add("enter");
     scrollViewTop();
   }
 }
