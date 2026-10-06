@@ -53,7 +53,6 @@ function paintBars() {
     const height = `${bar.offsetHeight}px`;
     if (root.style.getPropertyValue("--bar-h") !== height) root.style.setProperty("--bar-h", height);
   }
-  root.classList.toggle("scrolled", scrolled);
   root.classList.toggle("bar-stuck", stuck);
 }
 
