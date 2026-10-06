@@ -61,3 +61,31 @@ test("serves an expired answer for one more minute while refreshing it in the ba
   assert.equal(expired.dns.answers[0].data, "192.0.2.72");
   assert.equal(handled.length, 3);
 });
+
+test("keeps the upstream TTL, counts it down from cache and refetches after an hour at most", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 3 * HOUR });
+  const handled = serve({
+    "long.site.test|1": { answers: [A("192.0.2.80", 300)] },
+    "day.site.test|1": { answers: [A("192.0.2.81", 86400)] }
+  });
+  const first = await ask(worker, env, query("long.site.test"));
+  assert.equal(first.dns.answers[0].ttl, 300);
+  assert.equal(first.response.headers.get("cache-control"), "max-age=300");
+  t.mock.timers.tick(100000);
+  const later = await ask(worker, env, query("long.site.test"));
+  assert.equal(later.dns.answers[0].ttl, 200);
+  assert.equal(later.response.headers.get("cache-control"), "max-age=200");
+  assert.equal(handled.length, 1);
+  const day = await ask(worker, env, query("day.site.test"));
+  assert.equal(day.dns.answers[0].ttl, 86400);
+  assert.equal(day.response.headers.get("cache-control"), "max-age=3600");
+  t.mock.timers.tick(1800000);
+  const halfway = await ask(worker, env, query("day.site.test"));
+  assert.equal(halfway.dns.answers[0].ttl, 84600);
+  assert.equal(halfway.response.headers.get("cache-control"), "max-age=1800");
+  assert.equal(handled.length, 2);
+  t.mock.timers.tick(1900000);
+  const refetched = await ask(worker, env, query("day.site.test"));
+  assert.equal(refetched.dns.answers[0].ttl, 86400);
+  assert.equal(handled.length, 3);
+});
