@@ -29,6 +29,8 @@
   --shadow: 0 18px 40px light-dark(rgba(18, 24, 40, 0.12), rgba(0, 0, 0, 0.45));
   --glass-edge: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.18));
   --glass-rim: light-dark(rgba(18, 24, 40, 0.14), rgba(0, 0, 0, 0.55));
+  --tab-lens: light-dark(rgba(255, 255, 255, 0.75), rgba(0, 0, 0, 0.6));
+  --tab-lens-shadow: light-dark(0 1px 3px rgba(18, 24, 40, 0.12), none);
   --bar-material: color-mix(in srgb, var(--bg) 72%, transparent);
   --glass-material: color-mix(in srgb, var(--surface-2) 62%, transparent);
   --blur: saturate(180%) blur(32px);
@@ -80,6 +82,8 @@
   --shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
   --glass-edge: rgba(255, 255, 255, 0.14);
   --glass-rim: rgba(0, 0, 0, 0.7);
+  --tab-lens: rgba(0, 0, 0, 0.6);
+  --tab-lens-shadow: none;
 }
 
 * {
@@ -274,15 +278,6 @@ svg {
   margin: 0 calc(-1 * max(var(--pad), env(safe-area-inset-right))) calc(-1 * var(--view-gap)) calc(-1 * max(var(--pad), env(safe-area-inset-left)));
 }
 
-.view.enter {
-  animation: enter var(--speed) var(--ease);
-}
-
-@keyframes enter {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-
 .tabbar {
   --bottom-bar: 1;
   position: fixed;
@@ -302,6 +297,8 @@ svg {
 }
 
 .tab {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -312,12 +309,42 @@ svg {
   color: var(--text);
   font-size: 10px;
   font-weight: var(--fw-medium);
-  transition: opacity var(--speed-fast) var(--ease), background var(--speed) var(--ease), color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
+  transition: opacity var(--speed-fast) var(--ease), background var(--speed) var(--ease), color var(--speed) var(--ease);
 }
 
 .tab.current {
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent-text);
+}
+
+.tab svg .fill {
+  display: none;
+  fill: currentColor;
+  fill-rule: evenodd;
+  stroke: none;
+}
+
+.tab.current svg .fill {
+  display: block;
+}
+
+.tab.current svg .line {
+  display: none;
+}
+
+.tab-lens {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: var(--radius-full);
+  background: var(--tab-lens);
+  box-shadow: var(--tab-lens-shadow);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tabbar.placed .tab-lens {
+  opacity: 1;
+  transition: transform var(--speed-spring) var(--ease-spring);
 }
 
 .tab:active {
@@ -1040,7 +1067,12 @@ select.chip-select.active {
 }
 
 .log-row.fresh {
-  animation: enter var(--speed) var(--ease);
+  animation: row-in var(--speed) var(--ease);
+}
+
+@keyframes row-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 
 .log-sentinel {

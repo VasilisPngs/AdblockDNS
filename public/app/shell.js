@@ -86,3 +86,24 @@ export function startShell() {
   visualViewport.addEventListener("resize", syncViewport);
   visualViewport.addEventListener("scroll", syncViewport);
 }
+
+const tabbar = document.querySelector(TAB_SELECTOR);
+const lens = tabbar && tabbar.querySelector(".tab-lens");
+
+export function placeLens() {
+  if (!lens) return;
+  const tab = tabbar.querySelector(".tab.current");
+  if (!tab) {
+    tabbar.classList.remove("placed");
+    return;
+  }
+  const bar = tabbar.getBoundingClientRect();
+  const rect = tab.getBoundingClientRect();
+  lens.style.width = `${rect.width}px`;
+  lens.style.height = `${rect.height}px`;
+  lens.style.transform = `translate(${rect.left - bar.left - tabbar.clientLeft}px, ${rect.top - bar.top - tabbar.clientTop}px)`;
+  if (!tabbar.classList.contains("placed")) requestAnimationFrame(() => tabbar.classList.add("placed"));
+}
+
+addEventListener("resize", placeLens);
+if (document.fonts) document.fonts.ready.then(placeLens);
