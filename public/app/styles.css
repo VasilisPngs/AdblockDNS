@@ -314,21 +314,6 @@ svg {
   color: var(--accent-text);
 }
 
-.tab svg .fill {
-  display: none;
-  fill: currentColor;
-  fill-rule: evenodd;
-  stroke: none;
-}
-
-.tab.current svg .fill {
-  display: block;
-}
-
-.tab.current svg .line {
-  display: none;
-}
-
 .tab-lens {
   position: absolute;
   top: 0;
@@ -351,11 +336,9 @@ svg {
 .tab svg {
   width: 32px;
   height: auto;
-  stroke-width: 1.7;
-}
-
-.tab svg .line > * {
-  vector-effect: non-scaling-stroke;
+  fill: currentColor;
+  fill-rule: evenodd;
+  stroke: none;
 }
 
 .card {
