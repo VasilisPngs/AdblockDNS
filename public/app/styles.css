@@ -35,8 +35,10 @@
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --speed: 0.24s;
   --speed-fast: 0.13s;
-  --speed-sheet: 0.42s;
-  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --speed-sheet: 0.48s;
+  --ease-sheet: linear(0, 0.05648, 0.1775, 0.3165, 0.4499, 0.5674, 0.6656, 0.745, 0.8077, 0.8562, 0.8933, 0.9213, 0.9423, 0.9579, 0.9694, 0.9778, 0.984, 0.9885, 0.9917, 0.9941, 0.9958, 0.997, 0.9978, 0.9985, 0.9989);
+  --speed-spring: 0.4s;
+  --ease-spring: linear(0, 0.05029, 0.1659, 0.3077, 0.4513, 0.5827, 0.6951, 0.7866, 0.8577, 0.911, 0.9492, 0.9754, 0.9924, 1.003, 1.008, 1.011, 1.011, 1.01, 1.009, 1.007, 1.006, 1.004, 1.003, 1.002, 1.001);
   --tabbar: 62px;
   --topbar: calc(env(safe-area-inset-top) + 3.5rem);
   --view-gap: 16px;
@@ -207,8 +209,8 @@ svg {
   align-items: center;
   gap: 7px;
   cursor: pointer;
-  transition: transform var(--speed) var(--ease), opacity var(--speed) var(--ease), background var(--speed) var(--ease),
-    color var(--speed) var(--ease), display var(--speed) allow-discrete;
+  transition: transform var(--speed-spring) var(--ease-spring), opacity var(--speed) var(--ease), background var(--speed) var(--ease),
+    color var(--speed) var(--ease), display var(--speed-spring) allow-discrete;
 }
 
 .pill::before {
@@ -222,6 +224,7 @@ svg {
   display: none;
   opacity: 0;
   transform: scale(0.9);
+  transition: transform var(--speed-fast) var(--ease), opacity var(--speed-fast) var(--ease), display var(--speed-fast) allow-discrete;
 }
 
 @starting-style {
@@ -758,7 +761,7 @@ html.locked {
   padding: var(--space-2) var(--pad);
   font-size: var(--text-footnote);
   box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
-  animation: toast-in var(--speed) var(--ease);
+  animation: toast-in var(--speed-spring) var(--ease-spring);
 }
 
 .toast.leaving {
