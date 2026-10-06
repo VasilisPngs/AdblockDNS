@@ -13,8 +13,8 @@
   --accent: light-dark(#6a48f0, #7958ff);
   --accent-text: light-dark(#6a48f0, #967dff);
   --accent-soft: light-dark(color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--accent) 18%, transparent));
-  --warning: light-dark(#905d00, #ffb020);
-  --danger: light-dark(#d10022, #ff5470);
+  --warning: light-dark(#ff8d28, #ff9230);
+  --danger: light-dark(#ff383c, #ff4245);
   --radius: 30px;
   --radius-full: 999px;
   --space-1: 4px;
