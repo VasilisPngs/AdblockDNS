@@ -565,6 +565,10 @@ input[type="search"]::-webkit-search-decoration {
   margin: 0;
 }
 
+.settings > h2 {
+  color: var(--muted);
+}
+
 .list {
   display: flex;
   flex-direction: column;
@@ -597,6 +601,15 @@ input[type="search"]::-webkit-search-decoration {
   right: var(--pad);
   height: 1px;
   background: var(--border);
+}
+
+@media (min-resolution: 3dppx) {
+  .list-item + .list-item::before,
+  .list + .list-add::before,
+  .list + .list-foot::before,
+  .log-row + .log-row::before {
+    height: calc(2px / 3);
+  }
 }
 
 .list-link,
