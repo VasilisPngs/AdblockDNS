@@ -129,16 +129,18 @@ svg {
   stroke-linejoin: round;
 }
 
-.status-tint {
+.retint {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 32;
-  height: 1px;
-  background-color: var(--bg);
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   opacity: 0;
   pointer-events: none;
+}
+
+.retint::backdrop {
+  background: transparent;
 }
 
 #app {
