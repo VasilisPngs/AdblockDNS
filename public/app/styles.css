@@ -182,8 +182,8 @@ a:not([target="_blank"]) {
   padding: max(env(safe-area-inset-top), 8px) max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
 }
 
-@media (display-mode: standalone) and (pointer: coarse) {
-  .topbar {
+@media (pointer: coarse) {
+  .installed .topbar {
     padding-top: env(safe-area-inset-top);
   }
 }
@@ -786,8 +786,8 @@ html.locked {
   flex: none;
 }
 
-@media (display-mode: standalone) and (pointer: coarse) {
-  .sheet {
+@media (pointer: coarse) {
+  .installed .sheet {
     --sheet-foot: max(var(--radius), calc(var(--display-radius) - var(--space-2) - var(--sheet-lift, 0px) * 100));
     border-radius: var(--radius) var(--radius) var(--sheet-foot) var(--sheet-foot);
   }

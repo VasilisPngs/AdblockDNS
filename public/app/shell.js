@@ -13,7 +13,9 @@ function screenHeight() {
 
 function syncShell() {
   const root = document.documentElement;
-  if (installed()) root.style.setProperty("--shell-min", `${Math.max(screenHeight(), innerHeight) + 1}px`);
+  const standalone = installed();
+  root.classList.toggle("installed", standalone);
+  if (standalone) root.style.setProperty("--shell-min", `${Math.max(screenHeight(), innerHeight) + 1}px`);
   else root.style.removeProperty("--shell-min");
   const top = document.querySelector(TOP_SELECTOR);
   if (top) root.style.setProperty("--topbar", `${Math.round(top.getBoundingClientRect().height)}px`);
