@@ -44,7 +44,7 @@
   --speed-spring: 0.4s;
   --ease-spring: linear(0, 0.05029, 0.1659, 0.3077, 0.4513, 0.5827, 0.6951, 0.7866, 0.8577, 0.911, 0.9492, 0.9754, 0.9924, 1.003, 1.008, 1.011, 1.011, 1.01, 1.009, 1.007, 1.006, 1.004, 1.003, 1.002, 1.001);
   --tabbar: 62px;
-  --topbar: calc(max(env(safe-area-inset-top), 8px) + 3.25rem);
+  --topbar: calc(max(env(safe-area-inset-top), 8px) + 3.125rem);
   --view-gap: 16px;
   --rail: clamp(12rem, 15vw, 20rem);
   --column: clamp(46rem, 44vw, 68rem);
@@ -145,7 +145,18 @@ svg {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: max(env(safe-area-inset-top), 8px) max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  padding: max(env(safe-area-inset-top), 8px) max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
+}
+
+.status-strip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 32;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
+  view-transition-name: status;
 }
 
 .topbar::before {
@@ -251,9 +262,6 @@ svg {
   display: flex;
   flex-direction: column;
   gap: var(--view-gap);
-  background: var(--bar-material);
-  backdrop-filter: var(--blur);
-  transition: box-shadow var(--speed) var(--ease);
   padding: var(--view-gap) max(var(--pad), env(safe-area-inset-right)) var(--view-gap) max(var(--pad), env(safe-area-inset-left));
   margin: 0 calc(-1 * max(var(--pad), env(safe-area-inset-right))) calc(-1 * var(--view-gap)) calc(-1 * max(var(--pad), env(safe-area-inset-left)));
 }
@@ -985,8 +993,6 @@ select.chip-select.active {
 
 .bar-stuck .list-bar {
   z-index: 31;
-  background: none;
-  backdrop-filter: none;
 }
 
 .view > h2 {
