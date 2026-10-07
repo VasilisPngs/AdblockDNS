@@ -57,10 +57,11 @@ function paintBars() {
     if (root.style.getPropertyValue("--bar-h") !== height) root.style.setProperty("--bar-h", height);
   }
   root.classList.toggle("bar-stuck", stuck);
-  const heading = document.querySelector(".view h1");
-  const title = heading ? heading.textContent : "";
+  const view = document.querySelector(".view");
+  const heading = view.querySelector("h1");
+  const title = heading ? heading.textContent : view.dataset.title || "";
   if (barTitle.textContent !== title) barTitle.textContent = title;
-  root.classList.toggle("titled", Boolean(scrolled && heading && heading.getBoundingClientRect().bottom <= edge));
+  root.classList.toggle("titled", heading ? scrolled && heading.getBoundingClientRect().bottom <= edge : Boolean(title));
 }
 
 export function watchBars() {

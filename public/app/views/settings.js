@@ -67,8 +67,16 @@ export function renderDevice(container, params) {
     }
   });
 
+  container.dataset.title = device.name;
   container.append(
-    el("div", { class: "large-title" }, [el("h1", { text: device.name }), el("div", { class: "tiny", text: lastQuery(device) })]),
+    el("section", { class: "group" }, [
+      el("div", { class: "card flush" }, [
+        el("div", { class: "list-item" }, [
+          el("span", { text: "Last query" }),
+          el("span", { class: "row-value", text: device.last_seen_at ? relativeTime(device.last_seen_at) : "Never" })
+        ])
+      ])
+    ]),
     el("section", { class: "group" }, [
       el("h2", { text: "DNS address" }),
       el("div", { class: "card flush" }, [
