@@ -143,6 +143,23 @@ svg {
   background: transparent;
 }
 
+@media (pointer: coarse) {
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  a:not([target="_blank"]) {
+    -webkit-touch-callout: none;
+  }
+}
+
 #app {
   min-height: var(--shell-min, calc(100% + 1px));
   display: flex;
