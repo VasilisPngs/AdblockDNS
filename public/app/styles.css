@@ -148,15 +148,10 @@ svg {
   padding: max(env(safe-area-inset-top), 8px) max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
 }
 
-.status-strip {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 32;
-  height: env(safe-area-inset-top);
-  background: var(--bg);
-  view-transition-name: status;
+@media (display-mode: standalone) and (pointer: coarse) {
+  .topbar {
+    padding-top: env(safe-area-inset-top);
+  }
 }
 
 .topbar::before {
