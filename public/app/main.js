@@ -58,6 +58,7 @@ function offlineCard() {
 function paint(route) {
   clear(view);
   clear(barLead);
+  delete view.dataset.title;
   if (currentStatus() === "auth") view.append(signInCard());
   else if (!currentState() && currentStatus() === "failed") view.append(offlineCard());
   else VIEWS[route.name](view, route.params);
