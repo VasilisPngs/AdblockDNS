@@ -34,11 +34,13 @@ function syncViewport() {
   const view = visualViewport;
   const cover = Math.max(innerHeight, matchMedia("(pointer: coarse)").matches ? screenHeight() : 0);
   const lift = Math.max(0, Math.round(cover - view.offsetTop - view.height));
-  const next = `${cover}|${lift}`;
+  const keyboard = innerHeight - view.offsetTop - view.height > 1;
+  const next = `${cover}|${lift}|${keyboard}`;
   if (next === viewport) return;
   viewport = next;
   host.style.setProperty("--sheet-cover", `${cover}px`);
   host.style.setProperty("--sheet-lift", `${lift}px`);
+  host.classList.toggle("keyboard", keyboard);
 }
 
 let barFrame = 0;

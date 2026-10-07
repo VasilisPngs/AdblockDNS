@@ -787,9 +787,9 @@ html.locked {
 }
 
 @media (pointer: coarse) {
-  .installed .sheet {
-    --sheet-foot: max(var(--radius), calc(var(--display-radius) - var(--space-2) - var(--sheet-lift, 0px) * 100));
-    border-radius: var(--radius) var(--radius) var(--sheet-foot) var(--sheet-foot);
+  .installed #sheet-host:not(.keyboard) .sheet {
+    border-bottom-left-radius: calc(var(--display-radius) - var(--space-2));
+    border-bottom-right-radius: calc(var(--display-radius) - var(--space-2));
   }
 }
 
