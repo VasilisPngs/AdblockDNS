@@ -20,14 +20,7 @@ export const themeMode = () => current;
 export const themeModes = () => [...MODES];
 const resolvedTheme = () => (current === "system" ? (query.matches ? "light" : "dark") : current);
 
-function retint() {
-  if (!navigator.standalone || document.querySelector("dialog[open]")) return;
-  const probe = document.createElement("dialog");
-  probe.className = "retint";
-  document.body.append(probe);
-  probe.showModal();
-  setTimeout(() => probe.remove(), 60);
-}
+let applied = false;
 
 export function applyTheme() {
   const root = document.documentElement;
@@ -41,7 +34,8 @@ export function applyTheme() {
     document.head.append(meta);
   }
   meta.content = COLORS[resolvedTheme()];
-  retint();
+  if (applied || current !== "system") window.retint();
+  applied = true;
 }
 
 export function setTheme(next) {
