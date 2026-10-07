@@ -13,9 +13,7 @@ function screenHeight() {
 
 function syncShell() {
   const root = document.documentElement;
-  const standalone = installed();
-  root.classList.toggle("installed", standalone);
-  if (standalone) root.style.setProperty("--shell-min", `${Math.max(screenHeight(), innerHeight) + 1}px`);
+  if (installed()) root.style.setProperty("--shell-min", `${Math.max(screenHeight(), innerHeight) + 1}px`);
   else root.style.removeProperty("--shell-min");
   const top = document.querySelector(TOP_SELECTOR);
   if (top) root.style.setProperty("--topbar", `${Math.round(top.getBoundingClientRect().height)}px`);
@@ -34,13 +32,11 @@ function syncViewport() {
   const view = visualViewport;
   const cover = Math.max(innerHeight, matchMedia("(pointer: coarse)").matches ? screenHeight() : 0);
   const lift = Math.max(0, Math.round(cover - view.offsetTop - view.height));
-  const keyboard = innerHeight - view.offsetTop - view.height > 1;
-  const next = `${cover}|${lift}|${keyboard}`;
+  const next = `${cover}|${lift}`;
   if (next === viewport) return;
   viewport = next;
   host.style.setProperty("--sheet-cover", `${cover}px`);
   host.style.setProperty("--sheet-lift", `${lift}px`);
-  host.classList.toggle("keyboard", keyboard);
 }
 
 let barFrame = 0;

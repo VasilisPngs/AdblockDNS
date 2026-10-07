@@ -16,7 +16,6 @@
   --warning: light-dark(#ff8d28, #ff9230);
   --danger: light-dark(#ff383c, #ff4245);
   --radius: 30px;
-  --display-radius: 62px;
   --radius-full: 999px;
   --space-1: 4px;
   --space-2: 8px;
@@ -182,8 +181,8 @@ a:not([target="_blank"]) {
   padding: max(env(safe-area-inset-top), 8px) max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
 }
 
-@media (pointer: coarse) {
-  .installed .topbar {
+@media (display-mode: standalone) and (pointer: coarse) {
+  .topbar {
     padding-top: env(safe-area-inset-top);
   }
 }
@@ -784,13 +783,6 @@ html.locked {
 
 .sheet > * {
   flex: none;
-}
-
-@media (pointer: coarse) {
-  .installed #sheet-host:not(.keyboard) .sheet {
-    border-bottom-left-radius: calc(var(--display-radius) - var(--space-2));
-    border-bottom-right-radius: calc(var(--display-radius) - var(--space-2));
-  }
 }
 
 .sheet > .sheet-grabber {
