@@ -6,17 +6,21 @@ import { apiEvents, currentState, currentStatus, refresh } from "./api.js";
 import { renderHome, updateHome } from "./views/home.js";
 import { refreshLog } from "./views/log.js";
 import { renderProtection } from "./views/protection.js";
-import { renderSettings } from "./views/settings.js";
+import { renderSettings, renderDevice } from "./views/settings.js";
 
 const view = document.getElementById("view");
 const pill = document.getElementById("state-pill");
+const barLead = document.getElementById("bar-lead");
 const tabs = [...document.querySelectorAll(".tab")];
 
-const VIEWS = { home: renderHome, protection: renderProtection, settings: renderSettings };
+const VIEWS = { home: renderHome, protection: renderProtection, settings: renderSettings, device: renderDevice };
+const TAB_FOR_ROUTE = { home: "home", protection: "protection", settings: "settings", device: "settings" };
+const DEPTH = { device: 1 };
 const PILL_LABELS = { off: "Paused", failed: "Offline", auth: "Sign in" };
 const PILL_STATE = { off: "pending", failed: "error", auth: "auth" };
 
-let lastRoute = "";
+const positions = new Map();
+let lastKey = "";
 
 function isEditing() {
   const active = document.activeElement;
@@ -51,26 +55,44 @@ function offlineCard() {
   ]);
 }
 
-function render(force = false) {
-  if (!force && isEditing()) return;
-  watchBars();
-  const route = currentRoute();
-  for (const tab of tabs) tab.classList.toggle("current", tab.dataset.route === route);
-  placeLens();
-  if (!force && route === "home" && lastRoute === "home" && currentStatus() !== "auth" && updateHome(view)) return;
+function paint(route) {
   clear(view);
-  if (currentStatus() === "auth") {
-    view.append(signInCard());
+  clear(barLead);
+  if (currentStatus() === "auth") view.append(signInCard());
+  else if (!currentState() && currentStatus() === "failed") view.append(offlineCard());
+  else VIEWS[route.name](view, route.params);
+}
+
+function render(force = false, popped = false) {
+  if (!force && isEditing()) return;
+  const route = currentRoute();
+  const key = `${route.name}:${route.params.id || ""}`;
+  for (const tab of tabs) tab.classList.toggle("current", tab.dataset.route === TAB_FOR_ROUTE[route.name]);
+  placeLens();
+  if (!force && key === lastKey && route.name === "home" && currentStatus() !== "auth" && updateHome(view)) {
+    watchBars();
     return;
   }
-  if (!currentState() && currentStatus() === "failed") {
-    view.append(offlineCard());
-    return;
-  }
-  VIEWS[route](view);
-  if (route !== lastRoute) {
-    lastRoute = route;
-    scrollViewTop();
+  const changed = key !== lastKey;
+  const from = DEPTH[lastKey.split(":")[0]] || 0;
+  const to = DEPTH[route.name] || 0;
+  const direction = changed && lastKey && from !== to ? (to > from ? "push" : "pop") : null;
+  if (changed) positions.set(lastKey, scrollY);
+  const update = () => {
+    paint(route);
+    if (changed) {
+      lastKey = key;
+      if (popped && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
+      else scrollViewTop();
+    }
+    watchBars();
+  };
+  if (direction && document.startViewTransition && !document.documentElement.dataset.nav) {
+    document.documentElement.dataset.nav = direction;
+    const transition = document.startViewTransition(update);
+    transition.finished.finally(() => delete document.documentElement.dataset.nav);
+  } else {
+    update();
   }
 }
 
@@ -93,11 +115,11 @@ async function boot() {
     render();
   });
   themeEvents.addEventListener("changed", () => render(true));
-  startRouter(() => render());
+  startRouter((popped) => render(true, popped));
   paintPill();
   await refresh().catch(() => {});
   setInterval(() => {
-    if (document.visibilityState === "visible" && currentRoute() === "home") refresh().catch(() => {});
+    if (document.visibilityState === "visible" && currentRoute().name === "home") refresh().catch(() => {});
   }, 60000);
 }
 
