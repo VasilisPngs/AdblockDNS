@@ -17,11 +17,7 @@ export function currentRoute() {
 }
 
 export function navigate(path) {
-  if (path === location.pathname) {
-    scrollTo({ top: 0, behavior: "smooth" });
-    return;
-  }
-  history.pushState({ back: true }, "", path);
+  if (path !== location.pathname) history.pushState({ back: true }, "", path);
   if (renderer) renderer(false);
 }
 
@@ -41,7 +37,8 @@ export function startRouter(fn) {
     const href = link.getAttribute("href");
     if (!href || !href.startsWith("/")) return;
     event.preventDefault();
-    navigate(href);
+    if (href === location.pathname) scrollTo({ top: 0, behavior: "smooth" });
+    else navigate(href);
   });
   renderer(false);
 }
