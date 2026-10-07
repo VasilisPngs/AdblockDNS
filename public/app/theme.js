@@ -26,7 +26,7 @@ function retint() {
   probe.className = "retint";
   document.body.append(probe);
   probe.showModal();
-  setTimeout(() => probe.remove(), 150);
+  setTimeout(() => probe.remove(), 60);
 }
 
 export function applyTheme() {
@@ -41,7 +41,7 @@ export function applyTheme() {
     document.head.append(meta);
   }
   meta.content = COLORS[resolvedTheme()];
-  requestAnimationFrame(() => requestAnimationFrame(retint));
+  retint();
 }
 
 export function setTheme(next) {
