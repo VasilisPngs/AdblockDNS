@@ -69,7 +69,7 @@ export function renderDevice(container, params) {
 
   container.dataset.title = device.name;
   container.append(
-    el("section", { class: "group" }, [
+    el("section", { class: "group settings" }, [
       el("div", { class: "card flush" }, [
         el("div", { class: "list-item" }, [
           el("span", { text: "Last query" }),
@@ -77,7 +77,7 @@ export function renderDevice(container, params) {
         ])
       ])
     ]),
-    el("section", { class: "group" }, [
+    el("section", { class: "group settings" }, [
       el("h2", { text: "DNS address" }),
       el("div", { class: "card flush" }, [
         el("div", { class: "list-item" }, value),
@@ -86,10 +86,10 @@ export function renderDevice(container, params) {
         installsProfiles && el("a", { class: "list-item list-add", href: `/profile.mobileconfig?token=${device.token}`, text: "Install Apple profile" })
       ])
     ]),
-    el("section", { class: "group" }, [
+    el("section", { class: "group settings" }, [
       el("div", { class: "card flush" }, [el("button", { class: "list-item list-add", type: "button", text: "Rename", onclick: rename })])
     ]),
-    el("section", { class: "group" }, [
+    el("section", { class: "group settings" }, [
       el("div", { class: "card flush" }, [el("button", { class: "list-item list-add danger", type: "button", text: "Remove device", onclick: remove })])
     ])
   );
@@ -115,7 +115,7 @@ function devicesGroup(state) {
       toast("Something went wrong.");
     }
   });
-  return el("section", { class: "group" }, [
+  return el("section", { class: "group settings" }, [
     el("h2", { text: "Devices" }),
     el("div", { class: "card flush" }, [list, el("button", { class: "list-add", type: "button", text: "Add device", onclick: add })])
   ]);
@@ -129,7 +129,7 @@ export function renderSettings(container) {
   container.append(el("h1", { text: "Settings" }));
 
   container.append(
-    el("section", { class: "group" }, [
+    el("section", { class: "group settings" }, [
       el("h2", { text: "Appearance" }),
       el("div", { class: "card flush" }, [
         el("label", { class: "list-item" }, [
@@ -160,7 +160,7 @@ export function renderSettings(container) {
   });
 
   container.append(
-    el("section", { class: "group" }, [
+    el("section", { class: "group settings" }, [
       el("div", { class: "card tight" }, [el("label", { class: "switch" }, [el("span", { class: "grow", text: "Log DNS queries" }), logging])]),
       el("p", { class: "tiny group-note", text: "Kept for 24 hours, then deleted automatically." })
     ])
