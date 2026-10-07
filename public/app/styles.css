@@ -5,7 +5,7 @@
   --surface-2: light-dark(#f2f2f7, #2c2c2e);
   --surface-3: light-dark(#d1d1d6, #3a3a3c);
   --fill: light-dark(rgba(118, 118, 128, 0.12), rgba(118, 118, 128, 0.24));
-  --border: light-dark(rgba(60, 60, 67, 0.29), rgba(84, 84, 88, 0.65));
+  --border: light-dark(rgba(60, 60, 67, 0.17), rgba(84, 84, 88, 0.65));
   --text: light-dark(#000000, #ffffff);
   --muted: light-dark(rgba(60, 60, 67, 0.6), rgba(235, 235, 245, 0.6));
   --text-3: light-dark(rgba(60, 60, 67, 0.3), rgba(235, 235, 245, 0.3));
