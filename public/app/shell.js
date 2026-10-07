@@ -40,20 +40,27 @@ function syncViewport() {
 }
 
 let barFrame = 0;
+const barTitle = document.getElementById("bar-title");
 
 function paintBars() {
   barFrame = 0;
   const root = document.documentElement;
   if (root.classList.contains("locked")) return;
-  const scrolled = scrollY > 0;
-  const bar = document.querySelector(".view .list-bar");
   const top = document.querySelector(TOP_SELECTOR);
-  const stuck = Boolean(scrolled && bar && top && bar.getBoundingClientRect().top <= top.getBoundingClientRect().bottom + 0.5);
+  if (!top) return;
+  const scrolled = scrollY > 0;
+  const edge = top.getBoundingClientRect().bottom;
+  const bar = document.querySelector(".view .list-bar");
+  const stuck = Boolean(scrolled && bar && bar.getBoundingClientRect().top <= edge + 0.5);
   if (stuck) {
     const height = `${bar.offsetHeight}px`;
     if (root.style.getPropertyValue("--bar-h") !== height) root.style.setProperty("--bar-h", height);
   }
   root.classList.toggle("bar-stuck", stuck);
+  const heading = document.querySelector(".view h1");
+  const title = heading ? heading.textContent : "";
+  if (barTitle.textContent !== title) barTitle.textContent = title;
+  root.classList.toggle("titled", Boolean(scrolled && heading && heading.getBoundingClientRect().bottom <= edge));
 }
 
 export function watchBars() {
