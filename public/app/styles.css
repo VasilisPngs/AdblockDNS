@@ -154,10 +154,11 @@ svg {
     -webkit-user-select: text;
     user-select: text;
   }
+}
 
-  a:not([target="_blank"]) {
-    -webkit-touch-callout: none;
-  }
+a:not([target="_blank"]) {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
 }
 
 #app {
