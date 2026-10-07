@@ -129,6 +129,18 @@ svg {
   stroke-linejoin: round;
 }
 
+.status-tint {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 32;
+  height: 1px;
+  background-color: var(--bg);
+  opacity: 0;
+  pointer-events: none;
+}
+
 #app {
   min-height: var(--shell-min, calc(100% + 1px));
   display: flex;
