@@ -190,9 +190,40 @@ svg {
   opacity: 1;
 }
 
-.topbar > .bar-actions {
-  grid-column: 3;
-  justify-self: end;
+.bar-lead:empty {
+  display: none;
+}
+
+.bar-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control);
+}
+
+.bar-btn {
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: 1px solid var(--glass-rim);
+  border-radius: var(--radius-full);
+  background: var(--glass-material);
+  backdrop-filter: var(--blur);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+  color: var(--text);
+  cursor: pointer;
+  transition: opacity var(--speed-fast) var(--ease);
+}
+
+.bar-btn .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.bar-btn:active {
+  opacity: 0.55;
 }
 
 .pill {
@@ -424,6 +455,7 @@ h2 {
 }
 
 .btn.danger,
+.list-add.danger,
 .danger-text {
   color: var(--danger);
 }
@@ -574,6 +606,7 @@ input[type="search"]::-webkit-search-decoration {
   background: none;
   font: inherit;
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition: background var(--speed-fast) var(--ease);
 }
@@ -619,13 +652,6 @@ select.row-select {
   color: var(--muted);
   padding: 0 calc(var(--space-2) + 20px) 0 var(--space-2);
   background-position: right 2px center;
-}
-
-
-.sheet-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
 }
 
 .empty {
@@ -1153,4 +1179,63 @@ select.chip-select.active {
   .tab:not(.current):hover {
     background: color-mix(in srgb, var(--surface-2) 60%, transparent);
   }
+}
+
+h1 + .tiny {
+  margin-top: 9px;
+  font-size: var(--text-subhead);
+}
+
+.view > .large-title:first-child {
+  margin-top: calc(var(--view-gap) + 8px);
+}
+
+:root[data-nav] .topbar {
+  view-transition-name: topbar;
+}
+
+:root[data-nav] .tabbar {
+  view-transition-name: tabbar;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.4s;
+  animation-timing-function: var(--ease-sheet);
+  mix-blend-mode: normal;
+}
+
+:root[data-nav="push"]::view-transition-old(root) {
+  animation-name: nav-push-out;
+}
+
+:root[data-nav="push"]::view-transition-new(root) {
+  animation-name: nav-push-in;
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.18);
+}
+
+:root[data-nav="pop"]::view-transition-old(root) {
+  animation-name: nav-pop-out;
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.18);
+  z-index: 1;
+}
+
+:root[data-nav="pop"]::view-transition-new(root) {
+  animation-name: nav-pop-in;
+}
+
+@keyframes nav-push-in {
+  from { transform: translateX(100%); }
+}
+
+@keyframes nav-push-out {
+  to { transform: translateX(-30%); }
+}
+
+@keyframes nav-pop-in {
+  from { transform: translateX(-30%); }
+}
+
+@keyframes nav-pop-out {
+  to { transform: translateX(100%); }
 }
