@@ -41,7 +41,6 @@ const STALE_GRACE_MS = 60000;
 const STALE_TTL = 30;
 
 const answers = new Map();
-const inflight = new Map();
 
 const ttlOf = (body) => Math.min(Math.max(minimumTtl(body) || 0, TTL_FLOOR), TTL_CEILING);
 const rcodeOf = (body) => body[3] & 0x0f;
@@ -77,15 +76,6 @@ function adopt(source, message, question) {
 function replay(entry, message, question, age) {
   const body = adopt(entry.body, message, question);
   return age === null ? setTtl(body, STALE_TTL) : decrementTtl(body, age);
-}
-
-function fetchUpstream(key, resolver, message) {
-  const flight = `${resolver} ${key}`;
-  const pending = inflight.get(flight);
-  if (pending) return pending;
-  const attempt = resolve(resolver, message).finally(() => inflight.delete(flight));
-  inflight.set(flight, attempt);
-  return attempt;
 }
 
 const LOG_MEMORY = 20000;
@@ -129,7 +119,7 @@ const dnsResponse = (body, ttl) =>
     }
   });
 
-let stateRefresh = null;
+let refreshedAt = 0;
 let generation = 0;
 
 async function readState(env) {
@@ -162,27 +152,27 @@ function loadState(env) {
   return readState(env);
 }
 
-async function dnsState(env) {
+function refreshState(env) {
+  return readState(env).catch(() => {
+    d1DownUntil = Date.now() + D1_RETRY_MS;
+    return null;
+  });
+}
+
+async function dnsState(env, ctx) {
   if (Date.now() < d1DownUntil) return cache.settings ? cache : DEGRADED;
   if (cache.settings && Date.now() - cache.at < CACHE_TTL_MS) return cache;
-  if (!stateRefresh) {
-    const refresh = readState(env)
-      .catch(() => {
-        d1DownUntil = Date.now() + D1_RETRY_MS;
-        return null;
-      })
-      .finally(() => {
-        if (stateRefresh === refresh) stateRefresh = null;
-      });
-    stateRefresh = refresh;
+  if (!cache.settings) return (await refreshState(env)) || DEGRADED;
+  if (Date.now() - refreshedAt >= D1_RETRY_MS) {
+    refreshedAt = Date.now();
+    ctx.waitUntil(refreshState(env));
   }
-  if (cache.settings) return cache;
-  return (await stateRefresh) || DEGRADED;
+  return cache;
 }
 
 function invalidate() {
   generation += 1;
-  stateRefresh = null;
+  refreshedAt = 0;
   cache = { at: 0, settings: null, rules: null, tokens: null };
 }
 
@@ -213,7 +203,7 @@ function logQuery(env, entry) {
 
 async function handleDns(request, env, ctx, url, token) {
   const started = Date.now();
-  const { settings, rules, tokens } = await dnsState(env);
+  const { settings, rules, tokens } = await dnsState(env, ctx);
   if (tokens && !tokens.has(token)) return json({ error: "unknown_device" }, 403);
 
   const message = await readMessage(request, url);
@@ -256,12 +246,12 @@ async function handleDns(request, env, ctx, url, token) {
       ttl = STALE_TTL;
       verdict.source = "stale";
       ctx.waitUntil(
-        fetchUpstream(key, settings.resolver, forward).then((fresh) => {
+        resolve(settings.resolver, forward).then((fresh) => {
           if (fresh.body && cacheable(fresh.body)) accept(fresh.body);
         })
       );
     } else {
-      const fresh = await fetchUpstream(key, settings.resolver, forward);
+      const fresh = await resolve(settings.resolver, forward);
       failure = fresh.failure;
       if (!fresh.body) {
         body = servfail(message, question);

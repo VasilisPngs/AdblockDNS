@@ -8,7 +8,6 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]"]);
 
 let cachedKeys = null;
 let cachedAt = 0;
-let inflight = null;
 
 const jsonFromBase64Url = (value) => JSON.parse(new TextDecoder().decode(base64UrlDecode(value)));
 
@@ -36,19 +35,12 @@ async function fetchKeys(team) {
   return keys;
 }
 
-function loadKeys(team, force) {
-  if (!force && cachedKeys && Date.now() - cachedAt < JWKS_TTL_MS) return Promise.resolve(cachedKeys);
-  if (inflight) return inflight;
-  inflight = fetchKeys(team)
-    .then((keys) => {
-      cachedKeys = keys;
-      cachedAt = Date.now();
-      return keys;
-    })
-    .finally(() => {
-      inflight = null;
-    });
-  return inflight;
+async function loadKeys(team, force) {
+  if (!force && cachedKeys && Date.now() - cachedAt < JWKS_TTL_MS) return cachedKeys;
+  const keys = await fetchKeys(team);
+  cachedKeys = keys;
+  cachedAt = Date.now();
+  return keys;
 }
 
 function readCookie(header, name) {

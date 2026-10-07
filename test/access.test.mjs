@@ -112,3 +112,26 @@ test("the profile carries the device's own DNS endpoint and escapes its name", a
   assert.deepEqual(dns.Payload.DNSSettings, { DNSProtocol: "HTTPS", ServerURL: `https://${HOST}/dns-query/${TOKEN}` });
   assert.equal((await api(worker, env, "/profile.mobileconfig?token=ffffffff", { host: HOST, headers })).status, 404);
 });
+
+const never = () => new Promise(() => {});
+
+async function within(promise, ms = 1000) {
+  let timer;
+  try {
+    return await Promise.race([promise, new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("stalled")), ms)))]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+test("a key fetch that stalls in one request does not hold up the next one", async () => {
+  keys.four = await pair();
+  published.add("four");
+  let reached;
+  const stalled = new Promise((resolve) => (reached = resolve));
+  let first = true;
+  network([[CERTS, () => (first ? ((first = false), reached(), never()) : jwks())]]);
+  state(await sign({ kid: "four" }));
+  await stalled;
+  assert.equal((await within(state(await sign({ kid: "four" })))).status, 200);
+});
