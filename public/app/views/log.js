@@ -71,7 +71,7 @@ export function renderLog(container) {
   const state = currentState();
   if (!state) return;
   const devices = state.devices || [];
-  if (device && !devices.some((item) => item.token === device)) device = "";
+  if (device && !devices.some((item) => String(item.created_at) === device)) device = "";
   const ruleMap = new Map();
   const deviceNames = new Map(devices.map((item) => [item.token, item.name]));
   const listNode = el("div", { class: "card flush log-list" });
@@ -85,7 +85,7 @@ export function renderLog(container) {
   let more = false;
   let loadingMore = false;
 
-  const query = (extra) => ({ action: filter, q: search, token: device, ...extra });
+  const query = (extra) => ({ action: filter, q: search, device, ...extra });
   const rows = (log) => log.map((entry) => rowNode(entry, ruleMap, deviceNames, paint, clock));
   const emptyText = () => (filter || search || device ? "No matching queries." : currentState().settings.logEnabled ? "No queries yet." : "Query logging is off.");
 
@@ -218,7 +218,7 @@ export function renderLog(container) {
       },
       [
         el("option", { value: "", text: "All devices", selected: device === "" }),
-        ...devices.map((item) => el("option", { value: item.token, text: item.name, selected: device === item.token }))
+        ...devices.map((item) => el("option", { value: String(item.created_at), text: item.name, selected: device === String(item.created_at) }))
       ]
     );
     filters.append(picker);

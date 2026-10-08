@@ -80,7 +80,6 @@ export function loadRules() {
 
 export async function setRule(host, action) {
   await call("/api/rules", { method: "POST", body: JSON.stringify({ host, action }) });
-  await refresh();
 }
 
 export async function addDevice(name) {

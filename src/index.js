@@ -472,7 +472,7 @@ async function handleLog(request, env) {
   const url = new URL(request.url);
   const action = url.searchParams.get("action");
   const query = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 253);
-  const token = url.searchParams.get("token");
+  const device = url.searchParams.get("device") || "";
   const clauses = ["at >= ?1"];
   const binds = [Date.now() - LOG_RETENTION_MS];
   if (action === "block" || action === "allow") {
@@ -483,9 +483,9 @@ async function handleLog(request, env) {
     clauses.push(`name LIKE ?${binds.length + 1} ESCAPE '\\'`);
     binds.push(`%${query.replace(/[\\%_]/g, "\\$&")}%`);
   }
-  if (token) {
-    clauses.push(`token = ?${binds.length + 1}`);
-    binds.push(token);
+  if (/^\d+$/.test(device)) {
+    clauses.push(`token = (SELECT token FROM devices WHERE created_at = ?${binds.length + 1})`);
+    binds.push(Number(device));
   }
   for (const [param, operator] of [["after", ">"], ["before", "<"]]) {
     const id = Number(url.searchParams.get(param));
@@ -598,10 +598,10 @@ ${declarations.map((declaration) => `        <data>${encode(declaration)}</data>
 }
 
 async function handleProfile(env, url) {
-  const token = url.searchParams.get("token") || "";
-  const device = await env.DB.prepare("SELECT name FROM devices WHERE token = ?1").bind(token).first();
+  const id = url.searchParams.get("device") || "";
+  const device = /^\d+$/.test(id) ? await env.DB.prepare("SELECT token, name FROM devices WHERE created_at = ?1").bind(Number(id)).first() : null;
   if (!device) return json({ error: "unknown_device" }, 404);
-  return new Response(mobileconfig(url.host, token, device.name), {
+  return new Response(mobileconfig(url.host, device.token, device.name), {
     headers: {
       "content-type": "application/x-apple-aspen-config",
       "content-disposition": `attachment; filename="${device.name.replace(/[^\w.-]+/g, "-")}.mobileconfig"`,
