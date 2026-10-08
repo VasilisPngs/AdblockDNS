@@ -80,7 +80,9 @@ test("searches the last day of the log literally, by action, device and page", a
   assert.deepEqual(await names("q=%25"), ["percent%name.test"]);
   assert.deepEqual(await names("q=old_one"), []);
   assert.deepEqual(await names("action=block"), ["a_b.test"]);
-  assert.deepEqual(await names("token=other"), ["percent%name.test"]);
+  env.DB.sqlite.prepare("INSERT OR IGNORE INTO devices (token, name, created_at) VALUES ('other', 'Laptop', 5)").run();
+  assert.deepEqual(await names("device=5"), ["percent%name.test"]);
+  assert.equal((await names("token=other")).length, 200);
   const first = (await api(worker, env, "/api/log")).json;
   assert.equal(first.log.length, 200);
   assert.equal(first.more, true);

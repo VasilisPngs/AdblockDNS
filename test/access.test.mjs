@@ -102,7 +102,7 @@ test("the profile carries the device's own DNS endpoint and escapes its name", a
   setup();
   env.DB.sqlite.prepare("UPDATE devices SET name = ?1 WHERE token = ?2").run("Kid's <iPad> & more", TOKEN);
   const headers = { "cf-access-jwt-assertion": await sign() };
-  const profile = await api(worker, env, `/profile.mobileconfig?token=${TOKEN}`, { host: HOST, headers });
+  const profile = await api(worker, env, "/profile.mobileconfig?device=0", { host: HOST, headers });
   assert.equal(profile.status, 200);
   assert.equal(profile.headers.get("content-type"), "application/x-apple-aspen-config");
   assert.equal(profile.headers.get("content-disposition"), 'attachment; filename="Kid-s-iPad-more.mobileconfig"');
@@ -110,7 +110,8 @@ test("the profile carries the device's own DNS endpoint and escapes its name", a
   const declarations = [...profile.text.matchAll(/<data>([^<]+)<\/data>/g)].map((match) => JSON.parse(Buffer.from(match[1], "base64").toString("utf8")));
   const dns = declarations.find((item) => item.Type === "com.apple.configuration.network.dns-settings");
   assert.deepEqual(dns.Payload.DNSSettings, { DNSProtocol: "HTTPS", ServerURL: `https://${HOST}/dns-query/${TOKEN}` });
-  assert.equal((await api(worker, env, "/profile.mobileconfig?token=ffffffff", { host: HOST, headers })).status, 404);
+  assert.equal((await api(worker, env, "/profile.mobileconfig?device=99", { host: HOST, headers })).status, 404);
+  assert.equal((await api(worker, env, `/profile.mobileconfig?token=${TOKEN}`, { host: HOST, headers })).status, 404);
 });
 
 const never = () => new Promise(() => {});
