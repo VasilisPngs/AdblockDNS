@@ -657,6 +657,7 @@ export default {
       try {
         return await route.handler(request, env, ctx);
       } catch (error) {
+        console.error(JSON.stringify({ api_failed: url.pathname, error: String(error && error.message).slice(0, 200) }));
         return json({ error: "request_failed", detail: String(error && error.message).slice(0, 200) }, 500);
       }
     }
