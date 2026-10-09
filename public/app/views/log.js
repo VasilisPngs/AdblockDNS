@@ -228,7 +228,15 @@ export function renderLog(container) {
     type: "search",
     placeholder: "Search last 24 hours",
     maxLength: 253,
+    enterKeyHint: "search",
+    autocapitalize: "none",
+    autocomplete: "off",
+    spellcheck: false,
+    autocorrect: false,
     value: search,
+    onkeydown: (event) => {
+      if (event.key === "Enter") searchBox.blur();
+    },
     oninput: (event) => {
       search = event.target.value.trim();
       searchRow.classList.toggle("filled", Boolean(event.target.value));
