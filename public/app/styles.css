@@ -1027,8 +1027,12 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-height: calc(var(--row) - 2 * var(--space-3));
+  min-height: var(--row);
   cursor: pointer;
+}
+
+.card.tight:has(> .switch) {
+  padding-block: 0;
 }
 
 .switch-input {
