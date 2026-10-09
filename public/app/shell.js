@@ -40,6 +40,7 @@ function syncViewport() {
 }
 
 let barFrame = 0;
+let hold = null;
 const barTitle = document.getElementById("bar-title");
 
 function paintBars() {
@@ -63,7 +64,8 @@ function paintBars() {
   const fresh = barTitle.textContent !== title;
   if (fresh) barTitle.textContent = title;
   root.classList.toggle("snap-bars", fresh);
-  root.classList.toggle("titled", heading ? scrolled && heading.getBoundingClientRect().bottom <= edge : Boolean(title));
+  if (hold && (fresh || hold.path !== location.pathname || Math.abs(scrollY - hold.top) <= 1)) hold = null;
+  root.classList.toggle("titled", hold ? hold.titled : heading ? scrolled && heading.getBoundingClientRect().bottom <= edge : Boolean(title));
 }
 
 export function watchBars() {
@@ -79,8 +81,15 @@ let dragStart = null;
 let typingTop = null;
 let restoreToken = 0;
 
+function release() {
+  if (!hold) return;
+  hold = null;
+  watchBars();
+}
+
 function trackDrag(event) {
   restoreToken += 1;
+  release();
   const field = document.activeElement;
   const typing = event.touches.length === 1 && field && field.matches(TYPING) && !field.closest("dialog") && event.target !== field;
   dragStart = typing ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
@@ -96,22 +105,27 @@ function dismissOnDrag(event) {
 }
 
 function rememberTop(event) {
-  if (typingTop === null && event.target.matches(TYPING) && !event.target.closest("dialog")) typingTop = { top: scrollY, path: location.pathname };
+  if (typingTop !== null || !event.target.matches(TYPING) || event.target.closest("dialog") || !matchMedia("(pointer: coarse)").matches) return;
+  typingTop = { top: scrollY, path: location.pathname, titled: document.documentElement.classList.contains("titled") };
 }
 
 function restoreTop(event) {
   const next = event.relatedTarget;
   if (typingTop === null || (next instanceof Element && next.matches(TYPING))) return;
-  const { top, path } = typingTop;
+  hold = typingTop;
   typingTop = null;
+  watchBars();
+  const { top, path } = hold;
   const token = ++restoreToken;
-  const settle = () => {
-    if (token !== restoreToken || location.pathname !== path || scrollY <= top + 1) return;
-    restoreToken += 1;
-    scrollTo({ top, behavior: "smooth" });
+  const settle = (last) => {
+    if (token !== restoreToken) return;
+    if (location.pathname === path && scrollY > top + 1) {
+      restoreToken += 1;
+      scrollTo({ top, behavior: "smooth" });
+    } else if (last) release();
   };
-  visualViewport.addEventListener("resize", () => requestAnimationFrame(settle), { once: true });
-  setTimeout(settle, 700);
+  visualViewport.addEventListener("resize", () => requestAnimationFrame(() => settle(false)), { once: true });
+  setTimeout(() => settle(true), 700);
 }
 
 export function startShell() {
