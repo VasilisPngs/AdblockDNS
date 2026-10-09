@@ -225,6 +225,10 @@ a:not([target="_blank"]) {
   opacity: 1;
 }
 
+.snap-bars .bar-title {
+  transition: none;
+}
+
 .bar-lead:empty {
   display: none;
 }
@@ -386,6 +390,14 @@ a:not([target="_blank"]) {
 .tabbar.placed .tab-lens {
   opacity: 1;
   transition: transform var(--speed-spring) var(--ease-spring);
+}
+
+.tabbar.snap .tab-lens {
+  transition: none;
+}
+
+.tabbar.snap .tab {
+  transition-property: opacity;
 }
 
 @media (pointer: coarse) and (width < 56.25rem) {

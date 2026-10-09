@@ -68,14 +68,14 @@ function render(force = false) {
   if (!force && isEditing()) return;
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
+  const { restore, animate } = navigation();
   for (const tab of tabs) tab.classList.toggle("current", tab.getAttribute("href") === route.tab);
-  placeLens();
+  placeLens(animate);
   if (!force && key === lastKey && route.name === "home" && currentStatus() !== "auth" && updateHome(view)) {
     watchBars();
     return;
   }
   const changed = key !== lastKey;
-  const { restore, animate } = navigation();
   const from = DEPTH[lastKey.split(":")[0]] || 0;
   const to = DEPTH[route.name] || 0;
   const direction = animate && changed && route.tab === lastTab && from !== to ? (to > from ? "push" : "pop") : null;
