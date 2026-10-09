@@ -25,6 +25,7 @@ import meta from "./blocklist-meta.json";
 
 const CACHE_TTL_MS = 15000;
 const D1_RETRY_MS = 5000;
+const STATE_SHARE_MS = 500;
 const BLOCK_TTL = 60;
 const TTL_FLOOR = 60;
 const TTL_CEILING = 3600;
@@ -121,8 +122,9 @@ const dnsResponse = (body, ttl) =>
 
 let refreshedAt = 0;
 let generation = 0;
+let loading = null;
 
-async function readState(env) {
+async function fetchState(env) {
   const current = generation;
   const [settings, rules, devices] = await Promise.all([
     env.DB.prepare("SELECT enabled, resolver, log_enabled FROM settings WHERE id = 1").first(),
@@ -147,13 +149,38 @@ async function readState(env) {
   return next;
 }
 
-function loadState(env) {
-  if (cache.settings && Date.now() - cache.at < CACHE_TTL_MS) return Promise.resolve(cache);
-  return readState(env);
+function followState(entry, env, wait) {
+  let timer;
+  const expired = new Promise((resolve, reject) => {
+    timer = setTimeout(reject, wait);
+  });
+  return Promise.race([entry.promise, expired])
+    .finally(() => clearTimeout(timer))
+    .catch(() => fetchState(env));
 }
 
-function refreshState(env) {
-  return readState(env).catch(() => {
+function readState(env, ctx) {
+  const now = Date.now();
+  if (loading && loading.generation === generation && now - loading.at < STATE_SHARE_MS) {
+    return followState(loading, env, loading.at + STATE_SHARE_MS - now);
+  }
+  const entry = { generation, at: now, promise: fetchState(env) };
+  const clear = () => {
+    if (loading === entry) loading = null;
+  };
+  entry.promise.then(clear, clear);
+  ctx.waitUntil(entry.promise.catch(() => {}));
+  loading = entry;
+  return entry.promise;
+}
+
+function loadState(env, ctx) {
+  if (cache.settings && Date.now() - cache.at < CACHE_TTL_MS) return Promise.resolve(cache);
+  return readState(env, ctx);
+}
+
+function refreshState(env, ctx) {
+  return readState(env, ctx).catch(() => {
     d1DownUntil = Date.now() + D1_RETRY_MS;
     return null;
   });
@@ -162,10 +189,10 @@ function refreshState(env) {
 async function dnsState(env, ctx) {
   if (Date.now() < d1DownUntil) return cache.settings ? cache : DEGRADED;
   if (cache.settings && Date.now() - cache.at < CACHE_TTL_MS) return cache;
-  if (!cache.settings) return (await refreshState(env)) || DEGRADED;
+  if (!cache.settings) return (await refreshState(env, ctx)) || DEGRADED;
   if (Date.now() - refreshedAt >= D1_RETRY_MS) {
     refreshedAt = Date.now();
-    ctx.waitUntil(refreshState(env));
+    ctx.waitUntil(refreshState(env, ctx));
   }
   return cache;
 }
@@ -344,8 +371,8 @@ async function handleReport(request, env) {
   return json({ ok: true });
 }
 
-async function handleState(request, env) {
-  const { settings } = await loadState(env);
+async function handleState(request, env, ctx) {
+  const { settings } = await loadState(env, ctx);
   const [devices, sources] = await Promise.all([
     env.DB.prepare("SELECT token, name, created_at, last_seen_at FROM devices ORDER BY created_at").all(),
     listSources(env)
@@ -358,10 +385,10 @@ async function handleState(request, env) {
   });
 }
 
-async function handleSettings(request, env) {
+async function handleSettings(request, env, ctx) {
   const payload = await request.json().catch(() => null);
   if (!payload) return json({ error: "invalid_json" }, 400);
-  const current = (await loadState(env)).settings;
+  const current = (await loadState(env, ctx)).settings;
   const enabled = payload.enabled === undefined ? current.enabled : Boolean(payload.enabled);
   const logEnabled = payload.logEnabled === undefined ? current.logEnabled : Boolean(payload.logEnabled);
   const resolver = payload.resolver === undefined ? current.resolver : parseResolver(payload.resolver);
@@ -374,7 +401,7 @@ async function handleSettings(request, env) {
     .bind(enabled ? 1 : 0, resolver, logEnabled ? 1 : 0)
     .run();
   invalidate();
-  return json({ ok: true, settings: (await loadState(env)).settings });
+  return json({ ok: true, settings: (await loadState(env, ctx)).settings });
 }
 
 async function handleRules(request, env) {
