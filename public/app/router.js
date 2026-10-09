@@ -9,6 +9,8 @@ const entries = [];
 const lastPaths = new Map();
 let index = 0;
 let renderer = null;
+let motion = { restore: false, animate: true };
+let ownBack = false;
 
 export function currentRoute() {
   const path = location.pathname;
@@ -19,11 +21,18 @@ export function currentRoute() {
   return { name: "home", tab: "/", params: {} };
 }
 
+export const navigation = () => motion;
+
 const stateIndex = (state) => (state && Number.isInteger(state.index) ? state.index : 0);
 
 function remember() {
   entries[index] = location.pathname;
   lastPaths.set(currentRoute().tab, location.pathname);
+}
+
+function go(restore, animate = true) {
+  motion = { restore, animate };
+  if (renderer) renderer();
 }
 
 function record(path, push) {
@@ -37,19 +46,22 @@ function record(path, push) {
 
 export function navigate(path) {
   if (path !== location.pathname) record(path, true);
-  if (renderer) renderer(false);
+  go(false);
 }
 
 export function goBack(parent) {
-  if (index > 0 && entries[index - 1] === parent) return history.back();
+  if (index > 0 && entries[index - 1] === parent) {
+    ownBack = true;
+    return history.back();
+  }
   record(parent, false);
-  if (renderer) renderer(true);
+  go(true);
 }
 
 function openTab(root) {
   if (currentRoute().tab !== root) {
     record(lastPaths.get(root) || root, false);
-    renderer(true);
+    go(true);
   } else if (location.pathname !== root) {
     goBack(root);
   } else {
@@ -65,7 +77,9 @@ export function startRouter(fn) {
   addEventListener("popstate", (event) => {
     index = stateIndex(event.state);
     remember();
-    renderer(true);
+    const animate = ownBack;
+    ownBack = false;
+    go(true, animate);
   });
   document.addEventListener("click", (event) => {
     const link = event.target.closest("a[data-link]");
@@ -78,5 +92,5 @@ export function startRouter(fn) {
     else if (href === location.pathname) scrollTo({ top: 0, behavior: "smooth" });
     else navigate(href);
   });
-  renderer(false);
+  go(false);
 }

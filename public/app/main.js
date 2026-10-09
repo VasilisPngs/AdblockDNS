@@ -1,7 +1,7 @@
 import { el, clear } from "./dom.js";
 import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
 import { applyTheme, themeEvents } from "./theme.js";
-import { currentRoute, startRouter } from "./router.js";
+import { currentRoute, navigation, startRouter } from "./router.js";
 import { apiEvents, currentState, currentStatus, refresh } from "./api.js";
 import { renderHome, updateHome } from "./views/home.js";
 import { refreshLog } from "./views/log.js";
@@ -64,7 +64,7 @@ function paint(route) {
   else VIEWS[route.name](view, route.params);
 }
 
-function render(force = false, popped = false) {
+function render(force = false) {
   if (!force && isEditing()) return;
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
@@ -75,16 +75,17 @@ function render(force = false, popped = false) {
     return;
   }
   const changed = key !== lastKey;
+  const { restore, animate } = navigation();
   const from = DEPTH[lastKey.split(":")[0]] || 0;
   const to = DEPTH[route.name] || 0;
-  const direction = changed && route.tab === lastTab && from !== to ? (to > from ? "push" : "pop") : null;
+  const direction = animate && changed && route.tab === lastTab && from !== to ? (to > from ? "push" : "pop") : null;
   if (changed) positions.set(lastKey, scrollY);
   const update = () => {
     paint(route);
     if (changed) {
       lastKey = key;
       lastTab = route.tab;
-      if (popped && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
+      if (restore && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
       else scrollViewTop();
     }
     watchBars();
@@ -117,7 +118,7 @@ async function boot() {
     render();
   });
   themeEvents.addEventListener("changed", () => render(true));
-  startRouter((popped) => render(true, popped));
+  startRouter(() => render(true));
   paintPill();
   await refresh().catch(() => {});
   setInterval(() => {
