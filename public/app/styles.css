@@ -576,6 +576,45 @@ input[type="search"] {
   background-size: 16px 16px;
 }
 
+.search-row {
+  --search-size: var(--control);
+  display: flex;
+  align-items: center;
+}
+
+.search-row > input[type="search"] {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.search-cancel {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: var(--search-size);
+  margin-left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--text);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  cursor: pointer;
+  transition: width var(--speed) var(--ease), margin-left var(--speed) var(--ease), opacity var(--speed) var(--ease), visibility 0s var(--speed);
+}
+
+.search-row:focus-within > .search-cancel,
+.search-row.filled > .search-cancel {
+  width: var(--search-size);
+  margin-left: var(--space-3);
+  opacity: 1;
+  visibility: visible;
+  transition: width var(--speed) var(--ease), margin-left var(--speed) var(--ease), opacity var(--speed) var(--ease);
+}
+
 input[type="search"]::-webkit-search-decoration {
   -webkit-appearance: none;
   appearance: none;
@@ -1091,9 +1130,13 @@ select.chip-select.active {
     order: 1;
   }
 
-  .log-bar > input[type="search"] {
+  .log-bar > .search-row {
+    --search-size: var(--control-s);
     flex: none;
     width: clamp(11rem, 34%, 18rem);
+  }
+
+  .log-bar .search-row > input[type="search"] {
     min-height: var(--control-s);
     padding-block: 0;
     font-size: var(--text-subhead);

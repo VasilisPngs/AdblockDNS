@@ -1,4 +1,4 @@
-import { el, clear, toast, breakable } from "../dom.js";
+import { el, clear, toast, breakable, icon } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
 import { currentState, loadLog, loadRules, setRule } from "../api.js";
 
@@ -231,13 +231,33 @@ export function renderLog(container) {
     value: search,
     oninput: (event) => {
       search = event.target.value.trim();
+      searchRow.classList.toggle("filled", Boolean(event.target.value));
       clearTimeout(typing);
       typing = setTimeout(paint, 250);
     }
   });
+  const cancel = el(
+    "button",
+    {
+      class: "search-cancel",
+      type: "button",
+      onpointerdown: (event) => event.preventDefault(),
+      onclick: () => {
+        searchBox.blur();
+        if (!searchBox.value) return;
+        searchBox.value = "";
+        search = "";
+        searchRow.classList.remove("filled");
+        clearTimeout(typing);
+        paint();
+      }
+    },
+    icon("close")
+  );
+  const searchRow = el("div", { class: search ? "search-row filled" : "search-row" }, [searchBox, cancel]);
 
   container.append(el("h2", { text: "Query log" }));
-  container.append(el("div", { class: "list-bar log-bar" }, [filters, searchBox]));
+  container.append(el("div", { class: "list-bar log-bar" }, [filters, searchRow]));
   container.append(listNode);
   live = { node: listNode, paint };
   paint();
