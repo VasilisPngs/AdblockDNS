@@ -76,10 +76,11 @@ export function scrollViewTop() {
 
 const TYPING = 'input[type="text"], input[type="search"], textarea';
 let dragStart = null;
-let panUndo = 0;
+let typingTop = null;
+let restoreToken = 0;
 
 function trackDrag(event) {
-  panUndo += 1;
+  restoreToken += 1;
   const field = document.activeElement;
   const typing = event.touches.length === 1 && field && field.matches(TYPING) && !field.closest("dialog") && event.target !== field;
   dragStart = typing ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
@@ -94,19 +95,20 @@ function dismissOnDrag(event) {
   dragStart = null;
 }
 
-function undoPan(event) {
-  const field = event.target;
+function rememberTop(event) {
+  if (typingTop === null && event.target.matches(TYPING) && !event.target.closest("dialog")) typingTop = { top: scrollY, path: location.pathname };
+}
+
+function restoreTop(event) {
   const next = event.relatedTarget;
-  if (!field.matches(TYPING) || field.closest("dialog") || (next instanceof Element && next.matches(TYPING))) return;
-  const pan = Math.round(visualViewport.offsetTop);
-  if (pan < 1) return;
-  const startY = scrollY;
-  const path = location.pathname;
-  const token = ++panUndo;
+  if (typingTop === null || (next instanceof Element && next.matches(TYPING))) return;
+  const { top, path } = typingTop;
+  typingTop = null;
+  const token = ++restoreToken;
   const settle = () => {
-    if (token !== panUndo || location.pathname !== path || visualViewport.offsetTop >= 1 || scrollY - startY < pan - 1) return;
-    panUndo += 1;
-    scrollBy({ top: -pan, behavior: "smooth" });
+    if (token !== restoreToken || location.pathname !== path || scrollY <= top + 1) return;
+    restoreToken += 1;
+    scrollTo({ top, behavior: "smooth" });
   };
   visualViewport.addEventListener("resize", () => requestAnimationFrame(settle), { once: true });
   setTimeout(settle, 700);
@@ -134,7 +136,8 @@ export function startShell() {
   syncViewport();
   visualViewport.addEventListener("resize", syncViewport);
   visualViewport.addEventListener("scroll", syncViewport);
-  addEventListener("focusout", undoPan);
+  addEventListener("focusin", rememberTop);
+  addEventListener("focusout", restoreTop);
 }
 
 const tabbar = document.querySelector(TAB_SELECTOR);
