@@ -1,6 +1,6 @@
 import { el, clear, toast, openSheet, confirmSheet, guarded, breakable } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
-import { currentState, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
+import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
 
 function addBlocklistSheet() {
   openSheet((close) => {
@@ -90,39 +90,43 @@ function rulesGroup() {
   let pending = "";
   let generation = 0;
 
+  const show = (rules) => {
+    clear(list);
+    if (rules.length === 0) {
+      list.append(el("div", { class: "empty", text: "No rules yet." }));
+      return;
+    }
+    for (const rule of rules) {
+      list.append(
+        el("div", { class: "list-item" }, [
+          el("span", { class: "grow" }, [
+            el("div", { class: rule.action === "block" ? "danger-text" : null }, breakable(rule.host)),
+            el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
+          ]),
+          el("button", {
+            class: "btn small ghost danger",
+            type: "button",
+            text: "Remove",
+            onclick: async () => {
+              try {
+                await setRule(rule.host, "remove");
+                paint();
+              } catch {
+                toast("Something went wrong.");
+              }
+            }
+          })
+        ])
+      );
+    }
+  };
+
   const paint = async () => {
     const run = ++generation;
     try {
       const { rules } = await loadRules();
       if (run !== generation) return;
-      clear(list);
-      if (rules.length === 0) {
-        list.append(el("div", { class: "empty", text: "No rules yet." }));
-        return;
-      }
-      for (const rule of rules) {
-        list.append(
-          el("div", { class: "list-item" }, [
-            el("span", { class: "grow" }, [
-              el("div", { class: rule.action === "block" ? "danger-text" : null }, breakable(rule.host)),
-              el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
-            ]),
-            el("button", {
-              class: "btn small ghost danger",
-              type: "button",
-              text: "Remove",
-              onclick: async () => {
-                try {
-                  await setRule(rule.host, "remove");
-                  paint();
-                } catch {
-                  toast("Something went wrong.");
-                }
-              }
-            })
-          ])
-        );
-      }
+      show(rules);
     } catch {
       if (run !== generation) return;
       clear(list);
@@ -156,6 +160,7 @@ function rulesGroup() {
     }
   });
 
+  if (cachedRules()) show(cachedRules());
   paint();
   return el("section", { class: "group" }, [
     el("h2", { text: "Custom rules" }),
