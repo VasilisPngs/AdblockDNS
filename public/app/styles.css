@@ -388,6 +388,13 @@ a:not([target="_blank"]) {
   transition: transform var(--speed-spring) var(--ease-spring);
 }
 
+@media (pointer: coarse) and (width < 56.25rem) {
+  body:has(:is(input[type="text"], input[type="search"], textarea):focus) .tabbar {
+    visibility: hidden;
+    transition: visibility 0s var(--speed);
+  }
+}
+
 .tab:active {
   opacity: 0.55;
 }
