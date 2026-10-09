@@ -60,7 +60,9 @@ function paintBars() {
   const view = document.querySelector(".view");
   const heading = view.querySelector("h1");
   const title = heading ? heading.textContent : view.dataset.title || "";
-  if (barTitle.textContent !== title) barTitle.textContent = title;
+  const fresh = barTitle.textContent !== title;
+  if (fresh) barTitle.textContent = title;
+  root.classList.toggle("snap-bars", fresh);
   root.classList.toggle("titled", heading ? scrolled && heading.getBoundingClientRect().bottom <= edge : Boolean(title));
 }
 
@@ -117,8 +119,9 @@ export function startShell() {
 const tabbar = document.querySelector(TAB_SELECTOR);
 const lens = tabbar && tabbar.querySelector(".tab-lens");
 
-export function placeLens() {
+export function placeLens(animate = true) {
   if (!lens) return;
+  tabbar.classList.toggle("snap", !animate);
   const tab = tabbar.querySelector(".tab.current");
   if (!tab) {
     tabbar.classList.remove("placed");
@@ -132,5 +135,5 @@ export function placeLens() {
   if (!tabbar.classList.contains("placed")) requestAnimationFrame(() => tabbar.classList.add("placed"));
 }
 
-addEventListener("resize", placeLens);
-if (document.fonts) document.fonts.ready.then(placeLens);
+addEventListener("resize", () => placeLens());
+if (document.fonts) document.fonts.ready.then(() => placeLens());
