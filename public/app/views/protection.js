@@ -9,7 +9,8 @@ function addBlocklistSheet() {
       inputMode: "url",
       autocapitalize: "none",
       autocomplete: "off",
-      spellcheck: "false",
+      spellcheck: false,
+      autocorrect: false,
       placeholder: "https://… blocklist URL"
     });
     const nameInput = el("input", { type: "text", autocomplete: "off", placeholder: "Name (optional)", enterKeyHint: "done" });
@@ -147,7 +148,8 @@ function rulesGroup() {
     inputMode: "url",
     autocapitalize: "none",
     autocomplete: "off",
-    spellcheck: "false",
+    spellcheck: false,
+    autocorrect: false,
     placeholder: "domain.com",
     oninput: (event) => {
       pending = event.target.value;
@@ -175,7 +177,8 @@ function resolverGroup(settings) {
     inputMode: "url",
     autocapitalize: "none",
     autocomplete: "off",
-    spellcheck: "false",
+    spellcheck: false,
+    autocorrect: false,
     placeholder: "https://…/dns-query",
     enterKeyHint: "done",
     value,

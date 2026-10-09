@@ -72,6 +72,24 @@ export function scrollViewTop() {
   scrollTo({ top: 0, behavior: "instant" });
 }
 
+const TYPING = 'input[type="text"], input[type="search"], textarea';
+let dragStart = null;
+
+function trackDrag(event) {
+  const field = document.activeElement;
+  const typing = event.touches.length === 1 && field && field.matches(TYPING) && !field.closest("dialog") && event.target !== field;
+  dragStart = typing ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+}
+
+function dismissOnDrag(event) {
+  if (!dragStart) return;
+  const dx = Math.abs(event.touches[0].clientX - dragStart.x);
+  const dy = Math.abs(event.touches[0].clientY - dragStart.y);
+  if (Math.max(dx, dy) < 10) return;
+  if (dy > dx) document.activeElement.blur();
+  dragStart = null;
+}
+
 export function startShell() {
   for (const name of ["gesturestart", "gesturechange", "gestureend"]) {
     addEventListener(name, (event) => event.preventDefault(), { passive: false });
@@ -86,6 +104,8 @@ export function startShell() {
   addEventListener("resize", watchBars);
   addEventListener("resize", syncViewport);
   addEventListener("scroll", watchBars, { passive: true });
+  addEventListener("touchstart", trackDrag, { passive: true });
+  addEventListener("touchmove", dismissOnDrag, { passive: true });
   addEventListener("orientationchange", syncShell);
   addEventListener("pageshow", syncShell);
   if (!window.visualViewport) return;

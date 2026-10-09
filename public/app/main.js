@@ -14,13 +14,13 @@ const barLead = document.getElementById("bar-lead");
 const tabs = [...document.querySelectorAll(".tab")];
 
 const VIEWS = { home: renderHome, protection: renderProtection, settings: renderSettings, device: renderDevice };
-const TAB_FOR_ROUTE = { home: "home", protection: "protection", settings: "settings", device: "settings" };
 const DEPTH = { device: 1 };
 const PILL_LABELS = { off: "Paused", failed: "Offline", auth: "Sign in" };
 const PILL_STATE = { off: "pending", failed: "error", auth: "auth" };
 
 const positions = new Map();
 let lastKey = "";
+let lastTab = "";
 
 function isEditing() {
   const active = document.activeElement;
@@ -68,7 +68,7 @@ function render(force = false, popped = false) {
   if (!force && isEditing()) return;
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
-  for (const tab of tabs) tab.classList.toggle("current", tab.dataset.route === TAB_FOR_ROUTE[route.name]);
+  for (const tab of tabs) tab.classList.toggle("current", tab.getAttribute("href") === route.tab);
   placeLens();
   if (!force && key === lastKey && route.name === "home" && currentStatus() !== "auth" && updateHome(view)) {
     watchBars();
@@ -77,12 +77,13 @@ function render(force = false, popped = false) {
   const changed = key !== lastKey;
   const from = DEPTH[lastKey.split(":")[0]] || 0;
   const to = DEPTH[route.name] || 0;
-  const direction = changed && lastKey && from !== to ? (to > from ? "push" : "pop") : null;
+  const direction = changed && route.tab === lastTab && from !== to ? (to > from ? "push" : "pop") : null;
   if (changed) positions.set(lastKey, scrollY);
   const update = () => {
     paint(route);
     if (changed) {
       lastKey = key;
+      lastTab = route.tab;
       if (popped && positions.has(key)) scrollTo({ top: positions.get(key), behavior: "instant" });
       else scrollViewTop();
     }
