@@ -74,11 +74,18 @@ export async function removeSource(url) {
   await refresh();
 }
 
-export function loadRules() {
-  return call("/api/rules");
+let rules = null;
+
+export const cachedRules = () => rules;
+
+export async function loadRules() {
+  const result = await call("/api/rules");
+  rules = result.rules;
+  return result;
 }
 
 export async function setRule(host, action) {
+  rules = null;
   await call("/api/rules", { method: "POST", body: JSON.stringify({ host, action }) });
 }
 

@@ -1,6 +1,6 @@
 import { el, clear, toast, breakable, icon } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
-import { currentState, loadLog, loadRules, setRule } from "../api.js";
+import { currentState, cachedRules, loadLog, loadRules, setRule } from "../api.js";
 
 const FILTERS = [
   ["", "All"],
@@ -16,6 +16,7 @@ let filter = "";
 let search = "";
 let device = "";
 let live = null;
+let memo = null;
 
 function timeFormatter() {
   return new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -84,8 +85,13 @@ export function renderLog(container) {
   let oldest = 0;
   let more = false;
   let loadingMore = false;
+  let shown = [];
 
   const query = (extra) => ({ action: filter, q: search, device, ...extra });
+  const memoKey = () => JSON.stringify([query(), currentState().settings.logEnabled]);
+  const remember = () => {
+    memo = { key: memoKey(), log: shown, more };
+  };
   const rows = (log) => log.map((entry) => rowNode(entry, ruleMap, deviceNames, paint, clock));
   const emptyText = () => (filter || search || device ? "No matching queries." : currentState().settings.logEnabled ? "No queries yet." : "Query logging is off.");
 
@@ -114,6 +120,8 @@ export function renderLog(container) {
       newest = page.log[0] || null;
       oldest = page.log.length > 0 ? page.log[page.log.length - 1].id : 0;
       more = page.more;
+      shown = page.log;
+      remember();
       if (page.log.length === 0) listNode.append(el("div", { class: "empty", text: emptyText() }));
       else listNode.append(...rows(page.log), sentinel);
     } catch {
@@ -151,6 +159,8 @@ export function renderLog(container) {
       if (page.log.length > 0) {
         prepend(page.log);
         newest = page.log[0];
+        shown = page.log.concat(shown);
+        remember();
       }
     } catch {}
     schedule();
@@ -169,12 +179,27 @@ export function renderLog(container) {
         oldest = page.log[page.log.length - 1].id;
         sentinel.before(...rows(page.log));
       }
+      shown = shown.concat(page.log);
+      remember();
     } catch {
       return;
     } finally {
       loadingMore = false;
     }
     loadMore();
+  };
+
+  const restore = () => {
+    const rules = cachedRules();
+    if (!memo || !rules || memo.key !== memoKey()) return paint();
+    for (const rule of rules) ruleMap.set(rule.host, rule.action);
+    shown = memo.log;
+    more = memo.more;
+    newest = shown[0] || null;
+    oldest = shown.length > 0 ? shown[shown.length - 1].id : 0;
+    if (shown.length === 0) listNode.append(el("div", { class: "empty", text: emptyText() }));
+    else listNode.append(...rows(shown), sentinel);
+    poll();
   };
 
   const observer = new IntersectionObserver((entries) => {
@@ -268,5 +293,5 @@ export function renderLog(container) {
   container.append(el("div", { class: "list-bar log-bar" }, [filters, searchRow]));
   container.append(listNode);
   live = { node: listNode, paint };
-  paint();
+  restore();
 }
