@@ -76,8 +76,10 @@ export function scrollViewTop() {
 
 const TYPING = 'input[type="text"], input[type="search"], textarea';
 let dragStart = null;
+let panUndo = 0;
 
 function trackDrag(event) {
+  panUndo += 1;
   const field = document.activeElement;
   const typing = event.touches.length === 1 && field && field.matches(TYPING) && !field.closest("dialog") && event.target !== field;
   dragStart = typing ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
@@ -90,6 +92,24 @@ function dismissOnDrag(event) {
   if (Math.max(dx, dy) < 10) return;
   if (dy > dx) document.activeElement.blur();
   dragStart = null;
+}
+
+function undoPan(event) {
+  const field = event.target;
+  const next = event.relatedTarget;
+  if (!field.matches(TYPING) || field.closest("dialog") || (next instanceof Element && next.matches(TYPING))) return;
+  const pan = Math.round(visualViewport.offsetTop);
+  if (pan < 1) return;
+  const startY = scrollY;
+  const path = location.pathname;
+  const token = ++panUndo;
+  const settle = () => {
+    if (token !== panUndo || location.pathname !== path || visualViewport.offsetTop >= 1 || scrollY - startY < pan - 1) return;
+    panUndo += 1;
+    scrollBy({ top: -pan, behavior: "smooth" });
+  };
+  visualViewport.addEventListener("resize", () => requestAnimationFrame(settle), { once: true });
+  setTimeout(settle, 700);
 }
 
 export function startShell() {
@@ -114,6 +134,7 @@ export function startShell() {
   syncViewport();
   visualViewport.addEventListener("resize", syncViewport);
   visualViewport.addEventListener("scroll", syncViewport);
+  addEventListener("focusout", undoPan);
 }
 
 const tabbar = document.querySelector(TAB_SELECTOR);
