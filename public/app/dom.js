@@ -33,7 +33,7 @@ function svg(tag, props = {}, children = []) {
 }
 
 export function icon(name) {
-  const paths = { chevron: "M9.5 6l6 6-6 6", back: "M14.5 6l-6 6 6 6" };
+  const paths = { chevron: "M9.5 6l6 6-6 6", back: "M14.5 6l-6 6 6 6", close: "M6.5 6.5l11 11M17.5 6.5l-11 11" };
   return svg("svg", { class: "icon", viewBox: "0 0 24 24" }, svg("path", { d: paths[name] }));
 }
 
