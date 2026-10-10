@@ -110,12 +110,11 @@ function unlockPage(app) {
   scrollTo({ top, behavior: "instant" });
 }
 
-function dragToClose(sheet, backdrop, close) {
+function dragToClose(sheet, close) {
   let drag = null;
   const settle = () => {
-    for (const node of [sheet, backdrop]) node.style.removeProperty("transition");
+    sheet.style.removeProperty("transition");
     sheet.style.removeProperty("transform");
-    backdrop.style.removeProperty("opacity");
   };
   sheet.addEventListener(
     "touchstart",
@@ -133,7 +132,7 @@ function dragToClose(sheet, backdrop, close) {
         if (sheet.scrollTop > 0 || dy < -6) drag = null;
         if (!drag || dy < 6) return;
         drag.active = true;
-        for (const node of [sheet, backdrop]) node.style.transition = "none";
+        sheet.style.transition = "none";
       }
       event.preventDefault();
       const next = Math.max(0, dy);
@@ -141,7 +140,6 @@ function dragToClose(sheet, backdrop, close) {
       drag.at = event.timeStamp;
       drag.dy = next;
       sheet.style.transform = `translateY(${next}px)`;
-      backdrop.style.opacity = String(1 - Math.min(1, next / sheet.offsetHeight) * 0.6);
     },
     { passive: false }
   );
@@ -191,7 +189,7 @@ export function openSheet(build, onClose, focusAlways = false) {
   dialog.addEventListener("click", (event) => {
     if (event.target === dialog) close();
   });
-  dragToClose(sheet, dialog, close);
+  dragToClose(sheet, close);
   append(sheet, build(close));
   const field = sheet.querySelector("input, select, textarea");
   host.append(dialog);
