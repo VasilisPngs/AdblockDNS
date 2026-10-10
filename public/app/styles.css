@@ -628,12 +628,9 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .group-note {
+  margin: 0;
   padding-inline: var(--pad);
   line-height: calc(18 / 13);
-}
-
-.group-note {
-  margin: 0;
 }
 
 .list {
@@ -865,13 +862,12 @@ html.locked {
   overscroll-behavior: contain;
   background: var(--glass-material);
   backdrop-filter: var(--blur);
-  border: 0.5px solid var(--glass-rim);
   border-radius: 38px;
   padding: var(--space-5) var(--pad);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow-float);
+  box-shadow: 0 0 0 0.5px var(--glass-rim), inset 0 1px 0 var(--glass-edge), var(--shadow-float);
   animation: slide-up var(--speed-sheet) var(--ease-sheet);
   transition: transform var(--speed-sheet) var(--ease-sheet);
 }
