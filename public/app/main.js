@@ -9,14 +9,11 @@ import { renderProtection } from "./views/protection.js";
 import { renderSettings, renderDevice } from "./views/settings.js";
 
 const view = document.getElementById("view");
-const pill = document.getElementById("state-pill");
 const barLead = document.getElementById("bar-lead");
 const tabs = [...document.querySelectorAll(".tab")];
 
 const VIEWS = { home: renderHome, protection: renderProtection, settings: renderSettings, device: renderDevice };
 const DEPTH = { device: 1 };
-const PILL_LABELS = { off: "Paused", failed: "Offline", auth: "Sign in" };
-const PILL_STATE = { off: "pending", failed: "error", auth: "auth" };
 
 const positions = new Map();
 let lastKey = "";
@@ -25,14 +22,6 @@ let lastTab = "";
 function isEditing() {
   const active = document.activeElement;
   return Boolean(active) && view.contains(active) && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
-}
-
-function paintPill() {
-  const status = currentStatus();
-  pill.hidden = !PILL_LABELS[status];
-  if (pill.hidden) return;
-  pill.textContent = PILL_LABELS[status];
-  pill.dataset.status = PILL_STATE[status];
 }
 
 function signIn() {
@@ -100,11 +89,6 @@ function render(force = false) {
   }
 }
 
-pill.addEventListener("click", () => {
-  if (currentStatus() === "auth") signIn();
-  else refresh().then(refreshLog).catch(() => {});
-});
-
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refresh().then(refreshLog).catch(() => {});
 });
@@ -114,13 +98,9 @@ async function boot() {
   if (new URL(location.href).searchParams.has("signin")) history.replaceState({}, "", location.pathname);
   applyTheme();
   apiEvents.addEventListener("changed", () => render());
-  apiEvents.addEventListener("status", () => {
-    paintPill();
-    render();
-  });
+  apiEvents.addEventListener("status", () => render());
   themeEvents.addEventListener("changed", () => render(true));
   startRouter(() => render(true));
-  paintPill();
   await refresh().catch(() => {});
   setInterval(() => {
     if (document.visibilityState === "visible" && currentRoute().name === "home") refresh().catch(() => {});
