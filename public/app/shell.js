@@ -37,6 +37,7 @@ function syncViewport() {
   viewport = next;
   host.style.setProperty("--sheet-cover", `${cover}px`);
   host.style.setProperty("--sheet-lift", `${lift}px`);
+  host.classList.toggle("lifted", lift > 0);
 }
 
 let barFrame = 0;
