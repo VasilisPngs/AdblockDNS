@@ -703,7 +703,7 @@ input[type="search"]::-webkit-search-decoration {
   position: absolute;
   top: 0;
   left: var(--pad);
-  right: 0;
+  right: var(--pad);
   height: 1px;
   background: var(--border);
 }
