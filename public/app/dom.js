@@ -165,7 +165,7 @@ export function openSheet(build, onClose, focusAlways = false) {
   const host = document.getElementById("sheet-host");
   const app = document.getElementById("app");
   const sheet = el("div", { class: "sheet" }, el("div", { class: "sheet-grabber" }));
-  const dialog = el("dialog", { class: "sheet-backdrop" }, sheet);
+  const dialog = el("dialog", { class: "sheet-backdrop", tabIndex: -1 }, sheet);
   let closed = false;
   const close = () => {
     if (closed) return;
@@ -193,11 +193,11 @@ export function openSheet(build, onClose, focusAlways = false) {
   });
   dragToClose(sheet, dialog, close);
   append(sheet, build(close));
-  const focusable = sheet.querySelector("input, select, textarea, button");
-  (focusable && (focusAlways || !matchMedia("(pointer: coarse)").matches) ? focusable : dialog).autofocus = true;
+  const field = sheet.querySelector("input, select, textarea");
   host.append(dialog);
   lockPage(app);
   dialog.showModal();
+  (field && (focusAlways || !matchMedia("(pointer: coarse)").matches) ? field : dialog).focus();
   return close;
 }
 
@@ -213,7 +213,7 @@ const rootLength = (name) => parseFloat(getComputedStyle(document.documentElemen
 export function popMenu(anchor, sections, { title, message, onClose } = {}) {
   const host = document.getElementById("sheet-host");
   const box = anchor.getBoundingClientRect();
-  const dialog = el("dialog", { class: "menu-backdrop" });
+  const dialog = el("dialog", { class: "menu-backdrop", tabIndex: -1 });
   let closed = false;
   const close = (after) => {
     if (closed) return;
@@ -252,9 +252,9 @@ export function popMenu(anchor, sections, { title, message, onClose } = {}) {
   dialog.addEventListener("pointerdown", (event) => {
     if (event.target === dialog) close();
   });
-  dialog.autofocus = true;
   host.append(dialog);
   dialog.showModal();
+  dialog.focus();
   const below = innerHeight - rootLength("--tabbar") - 16 - box.bottom;
   const above = box.top - rootLength("--topbar") - 16;
   if (menu.offsetHeight > below && above > below) {

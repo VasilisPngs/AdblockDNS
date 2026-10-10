@@ -812,7 +812,8 @@ select.row-select {
   background: none;
 }
 
-.sheet-backdrop:focus {
+.sheet-backdrop:focus,
+.menu-backdrop:focus {
   outline: none;
 }
 
