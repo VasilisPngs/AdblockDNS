@@ -48,8 +48,10 @@ function blocklistsGroup(state) {
     const removal = async () => {
       try {
         await removeSource(source.url);
+        return true;
       } catch {
         toast("Something went wrong.");
+        return false;
       }
     };
     list.append(
@@ -100,8 +102,10 @@ function rulesGroup() {
         try {
           await setRule(rule.host, "remove");
           paint();
+          return true;
         } catch {
           toast("Something went wrong.");
+          return false;
         }
       };
       list.append(
