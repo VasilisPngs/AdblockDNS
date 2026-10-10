@@ -1241,6 +1241,12 @@ input.switch-input:focus-visible {
   mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
 }
 
+@media (pointer: fine) {
+  .chips {
+    flex-wrap: wrap;
+  }
+}
+
 select.chip-select {
   flex: none;
   width: auto;

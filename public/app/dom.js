@@ -284,14 +284,21 @@ export function promptSheet(title, value, placeholder) {
     let answer = null;
     openSheet(
       (close) => {
+        const done = checkButton();
         const input = el("input", { type: "text", autocomplete: "off", value, placeholder, enterKeyHint: "done" });
+        const check = () => {
+          done.disabled = !input.value.trim();
+        };
+        input.addEventListener("input", check);
+        check();
         return el("form", {
           onsubmit: (event) => {
             event.preventDefault();
-            answer = input.value.trim() || null;
+            if (done.disabled) return;
+            answer = input.value.trim();
             close();
           }
-        }, [sheetBar(title, close, checkButton()), input]);
+        }, [sheetBar(title, close, done), input]);
       },
       () => resolve(answer),
       true
