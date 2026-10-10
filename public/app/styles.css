@@ -784,24 +784,16 @@ select.row-select {
   padding: 0 var(--space-2) calc(var(--sheet-lift, 0px) + var(--space-2));
   color: inherit;
   overflow: visible;
-  background: rgba(4, 6, 10, 0.42);
-  backdrop-filter: saturate(140%) blur(14px);
+  background: transparent;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  animation: fade var(--speed-sheet) var(--ease-sheet);
-  transition: opacity var(--speed-sheet) var(--ease-sheet);
 }
 
 @media (min-width: 37.5rem) {
   .sheet-backdrop {
     padding: 0 16px calc(var(--sheet-lift, 0px) + 24px);
   }
-}
-
-@keyframes fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
 }
 
 .sheet-backdrop:not([open]) {
@@ -818,7 +810,6 @@ select.row-select {
 }
 
 .sheet-backdrop.closing {
-  opacity: 0;
   pointer-events: none;
 }
 
@@ -837,13 +828,14 @@ html.locked {
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--glass-material);
+  backdrop-filter: var(--blur);
   border: 1px solid var(--glass-rim);
   border-radius: var(--radius);
   padding: var(--space-5) var(--pad);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  box-shadow: inset 0 1px 0 var(--glass-edge);
+  box-shadow: inset 0 1px 0 var(--glass-edge), var(--shadow);
   animation: slide-up var(--speed-sheet) var(--ease-sheet);
   transition: transform var(--speed-sheet) var(--ease-sheet);
 }
