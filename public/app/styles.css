@@ -703,7 +703,7 @@ input[type="search"]::-webkit-search-decoration {
   position: absolute;
   top: 0;
   left: var(--pad);
-  right: var(--pad);
+  right: 0;
   height: 1px;
   background: var(--border);
 }
@@ -773,10 +773,66 @@ select.row-select {
 }
 
 .empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
   text-align: center;
   color: var(--text);
   padding: 32px var(--pad);
   font-size: var(--text-footnote);
+}
+
+.empty .icon {
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--space-2);
+  stroke-width: 1.5;
+  color: var(--muted);
+}
+
+.empty strong {
+  font-size: var(--text-body);
+  font-weight: var(--fw-semibold);
+}
+
+.empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-subhead);
+}
+
+.empty .btn {
+  margin-top: var(--space-3);
+}
+
+.spinner {
+  display: grid;
+  place-items: center;
+  padding: 32px var(--pad);
+  color: var(--muted);
+  animation: spinner-in var(--speed) var(--ease) 0.4s both;
+}
+
+.view > .spinner {
+  min-height: 60dvh;
+}
+
+.spinner svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  animation: spin 1s steps(8) infinite;
+}
+
+@keyframes spinner-in {
+  from { opacity: 0; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 
 .sheet-backdrop {

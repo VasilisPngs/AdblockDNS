@@ -39,9 +39,23 @@ export function icon(name) {
     back: "M14.5 6l-6 6 6 6",
     close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
     check: "M5 12.5l4.5 4.5L19 7.5",
-    trash: "M4.5 6.5h15M9.5 6.5v-2c0-.6.4-1 1-1h3c.6 0 1 .4 1 1v2M6.5 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.2c.8 0 1.4-.6 1.5-1.4l.9-12.6M10 10.5v6M14 10.5v6"
+    trash: "M4.5 6.5h15M9.5 6.5v-2c0-.6.4-1 1-1h3c.6 0 1 .4 1 1v2M6.5 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.2c.8 0 1.4-.6 1.5-1.4l.9-12.6M10 10.5v6M14 10.5v6",
+    list: "M9.5 6.5h10M9.5 12h10M9.5 17.5h10M4.75 5.25a1.25 1.25 0 1 1 0 2.5a1.25 1.25 0 1 1 0-2.5ZM4.75 10.75a1.25 1.25 0 1 1 0 2.5a1.25 1.25 0 1 1 0-2.5ZM4.75 16.25a1.25 1.25 0 1 1 0 2.5a1.25 1.25 0 1 1 0-2.5Z",
+    clock: "M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17ZM12 7.5V12l3 2.5",
+    search: "M10.5 4a6.5 6.5 0 1 1 0 13a6.5 6.5 0 1 1 0-13ZM15.5 15.5L20 20",
+    pause: "M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17ZM10 9v6M14 9v6",
+    device: "M8.5 2.75h7a2 2 0 0 1 2 2v14.5a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2V4.75a2 2 0 0 1 2-2ZM10.75 18.25h2.5",
+    shield: "M12 3.25l7 2.75v5.6c0 4.35-2.95 7.95-7 9.15c-4.05-1.2-7-4.8-7-9.15V6Z"
   };
   return svg("svg", { class: "icon", viewBox: "0 0 24 24" }, svg("path", { d: paths[name] }));
+}
+
+export function spinner() {
+  return el("div", { class: "spinner" }, svg("svg", { viewBox: "0 0 24 24" }, Array.from({ length: 8 }, (_, index) => svg("path", { d: "M12 3v4.5", transform: `rotate(${index * 45} 12 12)`, opacity: (index + 1) / 8 }))));
+}
+
+export function emptyState(symbol, title, message, action) {
+  return el("div", { class: "empty" }, [icon(symbol), el("strong", { text: title }), el("p", { text: message }), action]);
 }
 
 const NATIVE_SWITCH = "switch" in HTMLInputElement.prototype;

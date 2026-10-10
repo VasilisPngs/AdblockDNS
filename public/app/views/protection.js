@@ -1,4 +1,4 @@
-import { el, clear, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable } from "../dom.js";
+import { el, clear, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable, spinner, emptyState } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
 
@@ -40,7 +40,7 @@ function blocklistsGroup(state) {
   const compiled = new Map((state.list.compiled || []).map((entry) => [entry.url, entry]));
   const list = el("div", { class: "list" });
   if ((state.list.sources || []).length === 0) {
-    list.append(el("div", { class: "empty", text: "No blocklist is set, so only your custom rules apply." }));
+    list.append(emptyState("shield", "No blocklists", "Only your custom rules apply."));
   }
   for (const source of state.list.sources || []) {
     const built = compiled.get(source.url);
@@ -90,7 +90,7 @@ function rulesGroup() {
   const show = (rules) => {
     clear(list);
     if (rules.length === 0) {
-      list.append(el("div", { class: "empty", text: "No rules yet." }));
+      list.append(emptyState("list", "No rules yet", "Block or allow a domain below."));
       return;
     }
     for (const rule of rules) {
@@ -158,6 +158,7 @@ function rulesGroup() {
   });
 
   if (cachedRules()) show(cachedRules());
+  else list.append(spinner());
   paint();
   return el("section", { class: "group" }, [
     el("h2", { text: "Custom rules" }),

@@ -1,4 +1,4 @@
-import { el, icon, toast, confirmAction, promptSheet, guarded, switchInput, breakable } from "../dom.js";
+import { el, icon, toast, confirmAction, promptSheet, guarded, switchInput, breakable, emptyState } from "../dom.js";
 import { navigate, goBack } from "../router.js";
 import { relativeTime } from "../format.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
@@ -97,7 +97,7 @@ export function renderDevice(container, params) {
 
 function devicesGroup(state) {
   const list = el("div", { class: "list" });
-  if (state.devices.length === 0) list.append(el("div", { class: "empty", text: "No devices yet. Each device gets its own DNS address." }));
+  if (state.devices.length === 0) list.append(emptyState("device", "No devices yet", "Each device gets its own DNS address."));
   for (const device of state.devices) {
     list.append(
       el("button", { class: "list-item list-link", type: "button", onclick: () => navigate(`/settings/devices/${device.created_at}`) }, [

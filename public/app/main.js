@@ -1,4 +1,4 @@
-import { el, clear } from "./dom.js";
+import { el, clear, spinner } from "./dom.js";
 import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
 import { applyTheme, themeEvents } from "./theme.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
@@ -61,6 +61,7 @@ function paint(route) {
   delete view.dataset.title;
   if (currentStatus() === "auth") view.append(signInCard());
   else if (!currentState() && currentStatus() === "failed") view.append(offlineCard());
+  else if (!currentState()) view.append(spinner());
   else VIEWS[route.name](view, route.params);
 }
 
