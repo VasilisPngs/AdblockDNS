@@ -590,13 +590,15 @@ input[type="search"] {
   transition: width var(--speed) var(--ease), margin-left var(--speed) var(--ease), opacity var(--speed) var(--ease), visibility 0s var(--speed);
 }
 
-.search-row:focus-within > .search-cancel,
-.search-row.filled > .search-cancel {
-  width: var(--search-size);
-  margin-left: var(--space-3);
-  opacity: 1;
-  visibility: visible;
-  transition: width var(--speed) var(--ease), margin-left var(--speed) var(--ease), opacity var(--speed) var(--ease);
+@media (pointer: coarse) {
+  .search-row:focus-within > .search-cancel,
+  .search-row.filled > .search-cancel {
+    width: var(--search-size);
+    margin-left: var(--space-3);
+    opacity: 1;
+    visibility: visible;
+    transition: width var(--speed) var(--ease), margin-left var(--speed) var(--ease), opacity var(--speed) var(--ease);
+  }
 }
 
 input[type="search"]::-webkit-search-decoration {
