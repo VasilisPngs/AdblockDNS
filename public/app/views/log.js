@@ -294,7 +294,7 @@ export function renderLog(container) {
   );
   const searchRow = el("div", { class: search ? "search-row filled" : "search-row" }, [searchBox, cancel]);
 
-  container.append(el("h2", { text: "Query log" }));
+  container.append(el("h2", { class: "prominent", text: "Query log" }));
   container.append(el("div", { class: "list-bar log-bar" }, [filters, searchRow]));
   container.append(listNode);
   live = { node: listNode, paint };
