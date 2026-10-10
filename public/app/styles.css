@@ -629,6 +629,12 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--muted);
 }
 
+.view > h2.prominent {
+  font-size: calc(20rem / 17);
+  line-height: 1.25;
+  color: var(--text);
+}
+
 .group-note {
   margin: 0;
   padding-inline: var(--pad);
