@@ -1,4 +1,4 @@
-import { el, clear, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable, spinner, emptyState } from "../dom.js";
+import { el, clear, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable, spinner, emptyState, swipeAction } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
 
@@ -44,8 +44,16 @@ function blocklistsGroup(state) {
   }
   for (const source of state.list.sources || []) {
     const built = compiled.get(source.url);
+    const confirmRemoval = (anchor) => confirmAction(anchor, "Remove blocklist", "Its domains stop being blocked after the next update.", "Remove");
+    const removal = async () => {
+      try {
+        await removeSource(source.url);
+      } catch {
+        toast("Something went wrong.");
+      }
+    };
     list.append(
-      el("div", { class: "list-item" }, [
+      swipeAction(el("div", { class: "list-item" }, [
         el("span", { class: "grow" }, [
           el("div", { text: source.name || source.url }),
           el("div", { class: "tiny" }, [
@@ -59,20 +67,14 @@ function blocklistsGroup(state) {
           })
         ]),
         el("button", {
-          class: "btn small ghost danger",
+          class: "btn small ghost danger fine-only",
           type: "button",
           text: "Remove",
           onclick: async (event) => {
-            const confirmed = await confirmAction(event.currentTarget, "Remove blocklist", "Its domains stop being blocked after the next update.", "Remove");
-            if (!confirmed) return;
-            try {
-              await removeSource(source.url);
-            } catch {
-              toast("Something went wrong.");
-            }
+            if (await confirmRemoval(event.currentTarget)) removal();
           }
         })
-      ])
+      ]), "Remove", removal, confirmRemoval)
     );
   }
   return el("section", { class: "group" }, [
@@ -94,26 +96,22 @@ function rulesGroup() {
       return;
     }
     for (const rule of rules) {
+      const removal = async () => {
+        try {
+          await setRule(rule.host, "remove");
+          paint();
+        } catch {
+          toast("Something went wrong.");
+        }
+      };
       list.append(
-        el("div", { class: "list-item" }, [
+        swipeAction(el("div", { class: "list-item" }, [
           el("span", { class: "grow" }, [
             el("div", { class: rule.action === "block" ? "danger-text" : null }, breakable(rule.host)),
             el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
           ]),
-          el("button", {
-            class: "btn small ghost danger",
-            type: "button",
-            text: "Remove",
-            onclick: async () => {
-              try {
-                await setRule(rule.host, "remove");
-                paint();
-              } catch {
-                toast("Something went wrong.");
-              }
-            }
-          })
-        ])
+          el("button", { class: "btn small ghost danger fine-only", type: "button", text: "Remove", onclick: removal })
+        ]), "Remove", removal)
       );
     }
   };

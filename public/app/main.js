@@ -21,6 +21,7 @@ let lastTab = "";
 
 function isEditing() {
   const active = document.activeElement;
+  if (view.querySelector(".swiping")) return true;
   return Boolean(active) && view.contains(active) && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
 }
 
