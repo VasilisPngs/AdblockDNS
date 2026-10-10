@@ -2,7 +2,7 @@ import { registerHooks } from "node:module";
 import { readFileSync } from "node:fs";
 
 const fixtures = new URL("./fixtures/", import.meta.url);
-const BUILT = new Set(["./blocklist.txt", "./blocklist-meta.json"]);
+const BUILT = new Set(["./blocklist.txt", "./blocklist-meta.json", "./state-snapshot.json"]);
 
 registerHooks({
   resolve(specifier, context, next) {

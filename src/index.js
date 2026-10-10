@@ -22,6 +22,7 @@ import { parseResolver, probe, resolve } from "./upstream.js";
 import { checkAccess } from "./access.js";
 import { HOST, listVersion } from "./listmeta.js";
 import meta from "./blocklist-meta.json";
+import snapshot from "./state-snapshot.json";
 
 const CACHE_TTL_MS = 15000;
 const D1_RETRY_MS = 5000;
@@ -38,8 +39,9 @@ const SEEN_INTERVAL_MS = 60000;
 const ERROR_RETENTION_MS = 30 * 86400000;
 
 const ANSWER_CACHE_MAX = 4000;
-const STALE_GRACE_MS = 60000;
+const STALE_GRACE_MS = 6 * 3600000;
 const STALE_TTL = 30;
+const REFRESH_GAP_MS = 5000;
 
 const answers = new Map();
 
@@ -93,16 +95,16 @@ function firstThisHour(key, hour) {
 let cache = { at: 0, settings: null, rules: null, tokens: null };
 let d1DownUntil = 0;
 
-const DEGRADED = {
+const SNAPSHOT = {
   at: 0,
   settings: {
-    enabled: true,
-    resolver: DEFAULT_RESOLVER,
+    enabled: snapshot.enabled,
+    resolver: snapshot.resolver || DEFAULT_RESOLVER,
     logEnabled: false,
     deployHookSet: false
   },
-  rules: { allow: new Set(), block: new Set() },
-  tokens: null
+  rules: { allow: new Set(snapshot.allow), block: new Set(snapshot.block) },
+  tokens: new Set(snapshot.tokens)
 };
 
 const json = (body, status = 200) =>
@@ -123,6 +125,7 @@ const dnsResponse = (body, ttl) =>
 let refreshedAt = 0;
 let generation = 0;
 let loading = null;
+let snapshotUsable = true;
 
 async function fetchState(env) {
   const current = generation;
@@ -146,6 +149,7 @@ async function fetchState(env) {
     tokens: new Set((devices.results || []).map((row) => row.token))
   };
   if (current === generation) cache = next;
+  snapshotUsable = false;
   return next;
 }
 
@@ -186,10 +190,14 @@ function refreshState(env, ctx) {
   });
 }
 
-async function dnsState(env, ctx) {
-  if (Date.now() < d1DownUntil) return cache.settings ? cache : DEGRADED;
+async function dnsState(env, ctx, token) {
+  if (Date.now() < d1DownUntil) return cache.settings ? cache : SNAPSHOT;
   if (cache.settings && Date.now() - cache.at < CACHE_TTL_MS) return cache;
-  if (!cache.settings) return (await refreshState(env, ctx)) || DEGRADED;
+  if (!cache.settings) {
+    if (!snapshotUsable || !SNAPSHOT.tokens.has(token)) return (await refreshState(env, ctx)) || SNAPSHOT;
+    ctx.waitUntil(refreshState(env, ctx));
+    return SNAPSHOT;
+  }
   if (Date.now() - refreshedAt >= D1_RETRY_MS) {
     refreshedAt = Date.now();
     ctx.waitUntil(refreshState(env, ctx));
@@ -198,6 +206,7 @@ async function dnsState(env, ctx) {
 }
 
 function invalidate() {
+  snapshotUsable = false;
   generation += 1;
   refreshedAt = 0;
   cache = { at: 0, settings: null, rules: null, tokens: null };
@@ -230,8 +239,8 @@ function logQuery(env, entry) {
 
 async function handleDns(request, env, ctx, url, token) {
   const started = Date.now();
-  const { settings, rules, tokens } = await dnsState(env, ctx);
-  if (tokens && !tokens.has(token)) return json({ error: "unknown_device" }, 403);
+  const { settings, rules, tokens } = await dnsState(env, ctx, token);
+  if (!tokens.has(token)) return json({ error: "unknown_device" }, 403);
 
   const message = await readMessage(request, url);
   if (!message) return json({ error: "bad_request" }, 400);
@@ -272,11 +281,14 @@ async function handleDns(request, env, ctx, url, token) {
       body = replay(entry, message, question, null);
       ttl = STALE_TTL;
       verdict.source = "stale";
-      ctx.waitUntil(
-        resolve(settings.resolver, forward).then((fresh) => {
-          if (fresh.body && cacheable(fresh.body)) accept(fresh.body);
-        })
-      );
+      if (started - (entry.refreshedAt || 0) >= REFRESH_GAP_MS) {
+        entry.refreshedAt = started;
+        ctx.waitUntil(
+          resolve(settings.resolver, forward).then((fresh) => {
+            if (fresh.body && cacheable(fresh.body)) accept(fresh.body);
+          })
+        );
+      }
     } else {
       const fresh = await resolve(settings.resolver, forward);
       failure = fresh.failure;

@@ -5,13 +5,15 @@ import { TYPE, RESOLVER, TOKEN, query, environment, brokenDatabase, network, res
 
 const A = (data) => ({ type: TYPE.A, data, ttl: 300 });
 
-test("keeps blocking the list and resolving through Cloudflare when D1 is down from the start", async () => {
+test("serves the devices and rules of the build snapshot when D1 is down from the start", async () => {
   const env = environment({ DB: brokenDatabase() });
   const upstream = resolver({ "www.site.test|1": { answers: [A("192.0.2.80")] } });
   const calls = network([[RESOLVER, upstream.handle]]);
-  assert.equal((await ask(worker, env, query("tracker.test"), { token: "abcdef12" })).dns.answers[0].data, "0.0.0.0");
-  assert.equal((await ask(worker, env, query("www.site.test"), { token: "abcdef12" })).dns.answers[0].data, "192.0.2.80");
+  assert.equal((await ask(worker, env, query("tracker.test"))).dns.answers[0].data, "0.0.0.0");
+  assert.equal((await ask(worker, env, query("snapshot.site.test"))).dns.answers[0].data, "0.0.0.0");
+  assert.equal((await ask(worker, env, query("www.site.test"))).dns.answers[0].data, "192.0.2.80");
   assert.equal(calls[0].url, RESOLVER);
+  assert.equal((await ask(worker, env, query("www.site.test"), { token: "abcdef12" })).response.status, 403);
 });
 
 test("keeps the last known rules and devices when D1 fails later", async (t) => {
