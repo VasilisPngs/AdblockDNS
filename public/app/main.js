@@ -18,6 +18,8 @@ const DEPTH = { device: 1 };
 const positions = new Map();
 let lastKey = "";
 let lastTab = "";
+let deferredRender = false;
+let pressing = false;
 
 function isEditing() {
   const active = document.activeElement;
@@ -56,7 +58,11 @@ function paint(route) {
 }
 
 function render(force = false) {
-  if (!force && isEditing()) return;
+  if (!force && isEditing()) {
+    deferredRender = true;
+    return;
+  }
+  deferredRender = false;
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
   const { restore, animate } = navigation();
@@ -89,6 +95,25 @@ function render(force = false) {
     update();
   }
 }
+
+function renderDeferred() {
+  setTimeout(() => {
+    if (deferredRender && !pressing && !isEditing()) render();
+  }, 0);
+}
+
+function release() {
+  setTimeout(() => {
+    pressing = false;
+    renderDeferred();
+  }, 0);
+}
+
+document.addEventListener("pointerdown", () => (pressing = true), true);
+document.addEventListener("pointerup", release, true);
+document.addEventListener("pointercancel", release, true);
+view.addEventListener("focusout", renderDeferred);
+view.addEventListener("swipeend", renderDeferred);
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refresh().then(refreshLog).catch(() => {});

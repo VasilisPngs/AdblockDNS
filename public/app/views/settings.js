@@ -48,7 +48,7 @@ export function renderDevice(container, params) {
     }
   });
   const rename = guarded(async () => {
-    const name = await promptSheet("Rename device", device.name);
+    const name = await promptSheet("Rename device", device.name, { required: true });
     if (!name || name === device.name) return;
     try {
       await renameDevice(device.token, name);
@@ -107,7 +107,7 @@ function devicesGroup(state) {
     );
   }
   const add = guarded(async () => {
-    const name = await promptSheet("Add device", "", "Device name");
+    const name = await promptSheet("Add device", "", { placeholder: "Device name", required: true });
     if (!name) return;
     try {
       await addDevice(name);

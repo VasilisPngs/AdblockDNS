@@ -400,28 +400,30 @@ export function sheetBar(title, close, done) {
 
 export const checkButton = (props) => el("button", { class: "bar-btn primary", type: "submit", ...props }, icon("check"));
 
-export function promptSheet(title, value, placeholder) {
+export function promptSheet(title, value, options = {}) {
   return new Promise((resolve) => {
     let answer = null;
     openSheet(
       (close) => {
         const done = checkButton();
-        const input = el("input", { type: "text", autocomplete: "off", value, placeholder, enterKeyHint: "done" });
+        const field = options.multiline
+          ? el("textarea", { value: value || "", placeholder: options.placeholder })
+          : el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: options.placeholder, enterKeyHint: "done" });
         const initial = (value || "").trim();
         const check = () => {
-          const next = input.value.trim();
-          done.disabled = !next || next === initial;
+          const next = field.value.trim();
+          done.disabled = next === initial || (options.required && !next);
         };
-        input.addEventListener("input", check);
+        field.addEventListener("input", check);
         check();
         return el("form", {
           onsubmit: (event) => {
             event.preventDefault();
             if (done.disabled) return;
-            answer = input.value.trim();
+            answer = field.value.trim();
             close();
           }
-        }, [sheetBar(title, close, done), input]);
+        }, [sheetBar(title, close, done), field]);
       },
       () => resolve(answer),
       true
