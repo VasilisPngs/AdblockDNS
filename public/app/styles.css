@@ -272,6 +272,13 @@ a:not([target="_blank"]) {
   color: #ffffff;
 }
 
+.bar-btn.primary:disabled {
+  background: var(--fill);
+  color: var(--text-3);
+  opacity: 1;
+  cursor: default;
+}
+
 .pill {
   background: var(--fill);
   color: var(--text);

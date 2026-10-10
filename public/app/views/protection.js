@@ -4,6 +4,7 @@ import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource,
 
 function addBlocklistSheet() {
   openSheet((close) => {
+    const add = checkButton({ disabled: true });
     const urlInput = el("input", {
       type: "text",
       inputMode: "url",
@@ -11,15 +12,15 @@ function addBlocklistSheet() {
       autocomplete: "off",
       spellcheck: false,
       autocorrect: false,
-      placeholder: "https://… blocklist URL"
+      placeholder: "https://… blocklist URL",
+      oninput: (event) => {
+        add.disabled = !event.target.value.trim();
+      }
     });
     const nameInput = el("input", { type: "text", autocomplete: "off", placeholder: "Name (optional)", enterKeyHint: "done" });
     const submit = guarded(async () => {
       const url = urlInput.value.trim();
-      if (!url) {
-        urlInput.focus();
-        return;
-      }
+      if (!url) return;
       try {
         await setSource(url, nameInput.value.trim());
         close();
@@ -28,7 +29,7 @@ function addBlocklistSheet() {
       }
     });
     return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
-      sheetBar("Add blocklist", close, checkButton()),
+      sheetBar("Add blocklist", close, add),
       urlInput,
       nameInput
     ]);
