@@ -1,4 +1,4 @@
-import { el, clear, toast, breakable, icon } from "../dom.js";
+import { el, clear, toast, breakable, icon, spinner, emptyState } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
 import { currentState, cachedRules, loadLog, loadRules, setRule } from "../api.js";
 
@@ -93,7 +93,12 @@ export function renderLog(container) {
     memo = { key: memoKey(), log: shown, more };
   };
   const rows = (log) => log.map((entry) => rowNode(entry, ruleMap, deviceNames, paint, clock));
-  const emptyText = () => (filter || search || device ? "No matching queries." : currentState().settings.logEnabled ? "No queries yet." : "Query logging is off.");
+  const emptyNode = () =>
+    filter || search || device
+      ? emptyState("search", "No results", "Try another filter or search.")
+      : currentState().settings.logEnabled
+        ? emptyState("clock", "No queries yet", "Queries from your devices appear here.")
+        : emptyState("pause", "Query logging is off", "Turn it on in Settings.");
 
   const schedule = () => {
     clearTimeout(timer);
@@ -109,7 +114,7 @@ export function renderLog(container) {
   const paint = async () => {
     const run = ++generation;
     clearTimeout(timer);
-    if (!listNode.firstChild) listNode.append(el("div", { class: "empty", text: "Loading" }));
+    if (!listNode.firstChild) listNode.append(spinner());
     listNode.classList.add("busy");
     try {
       const [page, { rules }] = await Promise.all([loadLog(query()), loadRules()]);
@@ -122,7 +127,7 @@ export function renderLog(container) {
       more = page.more;
       shown = page.log;
       remember();
-      if (page.log.length === 0) listNode.append(el("div", { class: "empty", text: emptyText() }));
+      if (page.log.length === 0) listNode.append(emptyNode());
       else listNode.append(...rows(page.log), sentinel);
     } catch {
       if (run !== generation) return;
@@ -197,7 +202,7 @@ export function renderLog(container) {
     more = memo.more;
     newest = shown[0] || null;
     oldest = shown.length > 0 ? shown[shown.length - 1].id : 0;
-    if (shown.length === 0) listNode.append(el("div", { class: "empty", text: emptyText() }));
+    if (shown.length === 0) listNode.append(emptyNode());
     else listNode.append(...rows(shown), sentinel);
     poll();
   };
