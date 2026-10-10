@@ -195,8 +195,9 @@ async function dnsState(env, ctx, token) {
   if (cache.settings && Date.now() - cache.at < CACHE_TTL_MS) return cache;
   if (!cache.settings) {
     if (!snapshotUsable || !SNAPSHOT.tokens.has(token)) return (await refreshState(env, ctx)) || SNAPSHOT;
-    ctx.waitUntil(refreshState(env, ctx));
-    return SNAPSHOT;
+    const pending = refreshState(env, ctx);
+    ctx.waitUntil(pending);
+    return { ...SNAPSHOT, pending };
   }
   if (Date.now() - refreshedAt >= D1_RETRY_MS) {
     refreshedAt = Date.now();
@@ -239,7 +240,7 @@ function logQuery(env, entry) {
 
 async function handleDns(request, env, ctx, url, token) {
   const started = Date.now();
-  const { settings, rules, tokens } = await dnsState(env, ctx, token);
+  const { settings, rules, tokens, pending } = await dnsState(env, ctx, token);
   if (!tokens.has(token)) return json({ error: "unknown_device" }, 403);
 
   const message = await readMessage(request, url);
@@ -325,19 +326,14 @@ async function handleDns(request, env, ctx, url, token) {
   const action = verdict.action;
   const hour = Math.floor(started / HOUR_MS);
 
-  if (settings.logEnabled && !failure && firstThisHour(`${token}|${question.name}|${type}|${action}`, hour)) {
-    ctx.waitUntil(
-      logQuery(env, {
-        at: started,
-        token,
-        name: question.name,
-        type,
-        action,
-        source: verdict.source,
-        rule: verdict.rule,
-        ms: Date.now() - started
-      })
-    );
+  if (!failure) {
+    const key = `${token}|${question.name}|${type}|${action}`;
+    const entry = { at: started, token, name: question.name, type, action, source: verdict.source, rule: verdict.rule, ms: Date.now() - started };
+    if (pending) {
+      ctx.waitUntil(pending.then((fresh) => (fresh && fresh.settings.logEnabled && firstThisHour(key, hour) ? logQuery(env, entry) : null)));
+    } else if (settings.logEnabled && firstThisHour(key, hour)) {
+      ctx.waitUntil(logQuery(env, entry));
+    }
   }
   if (started - (seen.get(token) || 0) >= SEEN_INTERVAL_MS) {
     seen.set(token, started);
