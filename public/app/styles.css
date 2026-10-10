@@ -824,15 +824,19 @@ select.row-select {
   stroke: currentColor;
   stroke-width: 2.2;
   stroke-linecap: round;
-  animation: spin 1s steps(8) infinite;
+}
+
+.spinner path {
+  animation: spinner-pulse 1s linear infinite;
 }
 
 @keyframes spinner-in {
   from { opacity: 0; }
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
+@keyframes spinner-pulse {
+  from { opacity: 0.9; }
+  to { opacity: 0.25; }
 }
 
 .sheet-backdrop {

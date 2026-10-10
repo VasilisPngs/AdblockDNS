@@ -51,7 +51,7 @@ export function icon(name) {
 }
 
 export function spinner() {
-  return el("div", { class: "spinner" }, svg("svg", { viewBox: "0 0 24 24" }, Array.from({ length: 8 }, (_, index) => svg("path", { d: "M12 3v4.5", transform: `rotate(${index * 45} 12 12)`, opacity: (index + 1) / 8 }))));
+  return el("div", { class: "spinner" }, svg("svg", { viewBox: "0 0 24 24" }, Array.from({ length: 8 }, (_, index) => svg("path", { d: "M12 3v4.5", transform: `rotate(${index * 45} 12 12)`, style: `animation-delay: ${-((8 - index) % 8) * 125}ms` }))));
 }
 
 export function emptyState(symbol, title, message, action) {
