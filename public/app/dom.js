@@ -70,6 +70,112 @@ export function switchInput(checked, onChange) {
   });
 }
 
+const SWIPE_REVEAL = 96;
+let openSwipe = null;
+
+document.addEventListener(
+  "pointerdown",
+  (event) => {
+    if (openSwipe && !openSwipe.wrap.contains(event.target)) openSwipe.close();
+  },
+  true
+);
+
+export function swipeAction(content, label, onAction, confirm) {
+  const action = el("button", { class: "swipe-action", type: "button", text: label });
+  const wrap = el("div", { class: "swipe" }, [action, content]);
+  let offset = 0;
+  let start = null;
+  let dragging = false;
+  let swallow = false;
+  const rest = () => {
+    wrap.classList.remove("swiping");
+    wrap.dispatchEvent(new Event("swipeend", { bubbles: true }));
+  };
+  const move = (x, animate) => {
+    const from = offset;
+    offset = x;
+    content.style.transition = animate ? "" : "none";
+    content.style.transform = x ? `translateX(${x}px)` : "";
+    if (x !== 0 || !animate) wrap.classList.add("swiping");
+    else if (from === 0) rest();
+  };
+  const close = () => {
+    move(0, true);
+    if (openSwipe && openSwipe.wrap === wrap) openSwipe = null;
+  };
+  const commit = async () => {
+    if (confirm && !(await confirm(wrap))) return close();
+    openSwipe = null;
+    move(-wrap.offsetWidth, true);
+    wrap
+      .animate([{ height: `${wrap.offsetHeight}px`, opacity: 1 }, { height: "0px", opacity: 0 }], {
+        duration: 260,
+        delay: 140,
+        easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+        fill: "forwards"
+      })
+      .finished.then(() => {
+        wrap.classList.remove("swiping");
+        onAction();
+      });
+  };
+  content.addEventListener("transitionend", (event) => {
+    if (event.target === content && offset === 0) rest();
+  });
+  action.addEventListener("click", commit);
+  wrap.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" || event.target === action || event.target.closest(".drag-handle")) return;
+    start = { x: event.clientX, y: event.clientY, from: offset, id: event.pointerId };
+    dragging = false;
+  });
+  wrap.addEventListener("pointermove", (event) => {
+    if (!start || event.pointerId !== start.id) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!dragging) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) start = null;
+      if (!start || Math.abs(dx) < 10) return;
+      dragging = true;
+      wrap.setPointerCapture(event.pointerId);
+      if (openSwipe && openSwipe.wrap !== wrap) openSwipe.close();
+    }
+    move(Math.min(0, start.from + dx), false);
+  });
+  const release = (event) => {
+    if (!start || event.pointerId !== start.id) return;
+    start = null;
+    if (!dragging) return;
+    dragging = false;
+    swallow = true;
+    setTimeout(() => {
+      swallow = false;
+    }, 0);
+    if (offset < -Math.max(SWIPE_REVEAL * 2, wrap.offsetWidth * 0.55)) return commit();
+    if (offset < -SWIPE_REVEAL / 2) {
+      move(-SWIPE_REVEAL, true);
+      openSwipe = { wrap, close };
+      return;
+    }
+    close();
+  };
+  wrap.addEventListener("pointerup", release);
+  wrap.addEventListener("pointercancel", release);
+  wrap.addEventListener(
+    "click",
+    (event) => {
+      if (event.target === action) return;
+      if (swallow || offset !== 0) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!swallow) close();
+      }
+    },
+    true
+  );
+  return wrap;
+}
+
 export function guarded(action) {
   let running = false;
   return async (...args) => {
@@ -300,8 +406,10 @@ export function promptSheet(title, value, placeholder) {
       (close) => {
         const done = checkButton();
         const input = el("input", { type: "text", autocomplete: "off", value, placeholder, enterKeyHint: "done" });
+        const initial = (value || "").trim();
         const check = () => {
-          done.disabled = !input.value.trim();
+          const next = input.value.trim();
+          done.disabled = !next || next === initial;
         };
         input.addEventListener("input", check);
         check();
