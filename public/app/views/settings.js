@@ -1,4 +1,4 @@
-import { el, icon, toast, confirmSheet, promptSheet, guarded, switchInput, breakable } from "../dom.js";
+import { el, icon, toast, confirmAction, promptSheet, guarded, switchInput, breakable } from "../dom.js";
 import { navigate, goBack } from "../router.js";
 import { relativeTime } from "../format.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
@@ -48,7 +48,7 @@ export function renderDevice(container, params) {
     }
   });
   const rename = guarded(async () => {
-    const name = await promptSheet("Rename device", device.name, "Save");
+    const name = await promptSheet("Rename device", device.name);
     if (!name || name === device.name) return;
     try {
       await renameDevice(device.token, name);
@@ -56,8 +56,8 @@ export function renderDevice(container, params) {
       toast("Something went wrong.");
     }
   });
-  const remove = guarded(async () => {
-    const confirmed = await confirmSheet("Remove device", `"${device.name}" stops resolving through this app.`, "Remove");
+  const remove = guarded(async (event) => {
+    const confirmed = await confirmAction(event.currentTarget, "Remove device", `"${device.name}" stops resolving through this app.`, "Remove");
     if (!confirmed) return;
     goBack("/settings");
     try {
@@ -107,7 +107,7 @@ function devicesGroup(state) {
     );
   }
   const add = guarded(async () => {
-    const name = await promptSheet("Add device", "", "Add", "Device name");
+    const name = await promptSheet("Add device", "", "Device name");
     if (!name) return;
     try {
       await addDevice(name);
