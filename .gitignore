@@ -3,3 +3,4 @@ node_modules/
 .dev.vars
 src/blocklist.txt
 src/blocklist-meta.json
+src/state-snapshot.json

@@ -15,6 +15,8 @@ async function within(promise, ms) {
   }
 }
 
+const LATER = "fedcba9876543210fedcba9876543210";
+
 function instrumented(db) {
   const probe = { reads: 0, failNext: 0, hold: null };
   const wrap = (sql, statement) => {
@@ -56,12 +58,13 @@ test("requests waiting on a state read that fails read the state themselves", as
   let release;
   probe.hold = new Promise((resolve) => (release = resolve));
   probe.failNext = 3;
-  const owner = ask(worker, env, query("tracker.test"), { token: "abcdef12" });
-  const waiting = [1, 2, 3].map(() => ask(worker, env, query("tracker.test"), { token: "abcdef12" }));
+  env.DB.sqlite.prepare("INSERT INTO devices (token, name, created_at) VALUES (?1, 'Laptop', 0)").run(LATER);
+  const owner = ask(worker, env, query("tracker.test"), { token: LATER });
+  const waiting = [1, 2, 3].map(() => ask(worker, env, query("tracker.test"), { token: LATER }));
   probe.hold = null;
   release();
-  assert.equal((await owner).dns.answers[0].data, "0.0.0.0");
-  assert.deepEqual((await Promise.all(waiting)).map((result) => result.response.status), [403, 403, 403]);
+  assert.equal((await owner).response.status, 403);
+  assert.deepEqual((await Promise.all(waiting)).map((result) => result.dns.answers[0].data), ["0.0.0.0", "0.0.0.0", "0.0.0.0"]);
 });
 
 test("a rule saved while a state read is in flight is served without waiting for that read", async () => {

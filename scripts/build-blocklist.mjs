@@ -8,17 +8,33 @@ import { parseList, collapse } from "./list-parser.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FETCH_TIMEOUT_MS = 60000;
 
-function storedSources() {
-  const output = execFileSync(
-    "npx",
-    ["wrangler", "d1", "execute", "DB", "--remote", "--json", "--command", "SELECT url FROM sources ORDER BY created_at, url"],
-    { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], timeout: 120000 }
-  );
+function stored(sql) {
+  const output = execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--remote", "--json", "--command", sql], {
+    cwd: root,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+    timeout: 120000
+  });
   return JSON.parse(output)[0]?.results || [];
 }
 
-const sources = storedSources();
+const sources = stored("SELECT url FROM sources ORDER BY created_at, url");
 console.log(`sources: ${sources.length} from D1`);
+
+const [settings] = stored("SELECT enabled, resolver FROM settings WHERE id = 1");
+const rules = stored("SELECT host, action FROM rules");
+const devices = stored("SELECT token FROM devices");
+writeFileSync(
+  join(root, "src", "state-snapshot.json"),
+  `${JSON.stringify({
+    enabled: settings ? Boolean(settings.enabled) : true,
+    resolver: settings?.resolver || null,
+    allow: rules.filter((rule) => rule.action === "allow").map((rule) => rule.host),
+    block: rules.filter((rule) => rule.action === "block").map((rule) => rule.host),
+    tokens: devices.map((device) => device.token)
+  })}\n`
+);
+console.log(`snapshot: ${rules.length} rules, ${devices.length} devices`);
 
 const block = new Set();
 const report = [];

@@ -40,7 +40,7 @@ test("logs a repeated name again in the next hour", async (t) => {
   assert.equal(row("SELECT COUNT(*) AS n FROM queries WHERE name = 'hourly.site.test'").n, 2);
 });
 
-test("serves an expired answer for one more minute while refreshing it in the background", async (t) => {
+test("serves an expired answer for up to six hours while refreshing it in the background", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 2 * HOUR });
   let version = 0;
   const handled = serve({ "stale.site.test|1": () => ({ answers: [A(`192.0.2.${70 + version++}`, 60)] }) });
@@ -56,13 +56,38 @@ test("serves an expired answer for one more minute while refreshing it in the ba
   const refreshed = await ask(worker, env, query("stale.site.test"));
   assert.equal(refreshed.dns.answers[0].data, "192.0.2.71");
   assert.equal(handled.length, 2);
-  t.mock.timers.tick(122000);
-  const expired = await ask(worker, env, query("stale.site.test"));
-  assert.equal(expired.dns.answers[0].data, "192.0.2.72");
+  t.mock.timers.tick(5 * HOUR);
+  const late = await ask(worker, env, query("stale.site.test"));
+  assert.equal(late.dns.answers[0].data, "192.0.2.71");
+  assert.equal(late.dns.answers[0].ttl, 30);
   assert.equal(handled.length, 3);
+  assert.equal((await ask(worker, env, query("stale.site.test"))).dns.answers[0].data, "192.0.2.72");
+  t.mock.timers.tick(6 * HOUR + 61000);
+  const expired = await ask(worker, env, query("stale.site.test"));
+  assert.equal(expired.dns.answers[0].data, "192.0.2.73");
+  assert.equal(handled.length, 4);
 });
 
-test("keeps the upstream TTL, counts it down from cache and refetches after an hour at most", async (t) => {
+test("refreshes a stale name at most once every five seconds and keeps serving it while the upstream fails", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 2.5 * HOUR });
+  const upstream = resolver({ "flaky.site.test|1": { answers: [A("192.0.2.90", 60)] } });
+  let calls = 0;
+  network([[RESOLVER, (request) => (++calls === 1 ? upstream.handle(request) : new Response("down", { status: 503 }))]]);
+  assert.equal((await ask(worker, env, query("flaky.site.test"))).dns.answers[0].data, "192.0.2.90");
+  t.mock.timers.tick(61000);
+  assert.equal((await ask(worker, env, query("flaky.site.test"))).dns.answers[0].data, "192.0.2.90");
+  assert.equal(calls, 2);
+  t.mock.timers.tick(1000);
+  const again = await ask(worker, env, query("flaky.site.test"));
+  assert.equal(again.dns.answers[0].data, "192.0.2.90");
+  assert.equal(again.dns.answers[0].ttl, 30);
+  assert.equal(calls, 2);
+  t.mock.timers.tick(5000);
+  assert.equal((await ask(worker, env, query("flaky.site.test"))).dns.answers[0].data, "192.0.2.90");
+  assert.equal(calls, 3);
+});
+
+test("keeps the upstream TTL, counts it down from cache and refreshes after an hour at most", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 3 * HOUR });
   const handled = serve({
     "long.site.test|1": { answers: [A("192.0.2.80", 300)] },
@@ -85,6 +110,9 @@ test("keeps the upstream TTL, counts it down from cache and refetches after an h
   assert.equal(halfway.response.headers.get("cache-control"), "max-age=1800");
   assert.equal(handled.length, 2);
   t.mock.timers.tick(1900000);
+  const stale = await ask(worker, env, query("day.site.test"));
+  assert.equal(stale.dns.answers[0].ttl, 30);
+  assert.equal(handled.length, 3);
   const refetched = await ask(worker, env, query("day.site.test"));
   assert.equal(refetched.dns.answers[0].ttl, 86400);
   assert.equal(handled.length, 3);
