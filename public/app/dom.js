@@ -108,17 +108,18 @@ export function swipeAction(content, label, onAction, confirm) {
     if (confirm && !(await confirm(wrap))) return close();
     openSwipe = null;
     move(-wrap.offsetWidth, true);
-    wrap
-      .animate([{ height: `${wrap.offsetHeight}px`, opacity: 1 }, { height: "0px", opacity: 0 }], {
-        duration: 260,
-        delay: 140,
-        easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
-        fill: "forwards"
-      })
-      .finished.then(() => {
-        wrap.classList.remove("swiping");
-        onAction();
-      });
+    const collapse = wrap.animate([{ height: `${wrap.offsetHeight}px`, opacity: 1 }, { height: "0px", opacity: 0 }], {
+      duration: 260,
+      delay: 140,
+      easing: "cubic-bezier(0.22, 0.61, 0.36, 1)",
+      fill: "forwards"
+    });
+    await collapse.finished;
+    wrap.classList.remove("swiping");
+    if ((await onAction()) !== false) return;
+    collapse.cancel();
+    wrap.classList.add("swiping");
+    move(0, true);
   };
   content.addEventListener("transitionend", (event) => {
     if (event.target === content && offset === 0) rest();
