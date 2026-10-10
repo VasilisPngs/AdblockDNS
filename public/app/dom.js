@@ -34,7 +34,13 @@ function svg(tag, props = {}, children = []) {
 }
 
 export function icon(name) {
-  const paths = { chevron: "M9.5 6l6 6-6 6", back: "M14.5 6l-6 6 6 6", close: "M6.5 6.5l11 11M17.5 6.5l-11 11" };
+  const paths = {
+    chevron: "M9.5 6l6 6-6 6",
+    back: "M14.5 6l-6 6 6 6",
+    close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+    check: "M5 12.5l4.5 4.5L19 7.5",
+    trash: "M4.5 6.5h15M9.5 6.5v-2c0-.6.4-1 1-1h3c.6 0 1 .4 1 1v2M6.5 6.5l.9 12.6c.1.8.7 1.4 1.5 1.4h6.2c.8 0 1.4-.6 1.5-1.4l.9-12.6M10 10.5v6M14 10.5v6"
+  };
   return svg("svg", { class: "icon", viewBox: "0 0 24 24" }, svg("path", { d: paths[name] }));
 }
 
@@ -195,31 +201,87 @@ export function openSheet(build, onClose, focusAlways = false) {
   return close;
 }
 
-export function confirmSheet(title, message, confirmLabel) {
+function menuItem(item, close) {
+  return el("button", { class: item.danger ? "menu-item danger" : "menu-item", type: "button", onclick: () => close(item.onSelect) }, [
+    icon(item.icon),
+    el("span", { class: "menu-label", text: item.label })
+  ]);
+}
+
+const rootLength = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
+
+export function popMenu(anchor, sections, { title, message, onClose } = {}) {
+  const host = document.getElementById("sheet-host");
+  const box = anchor.getBoundingClientRect();
+  const dialog = el("dialog", { class: "menu-backdrop" });
+  let closed = false;
+  const close = (after) => {
+    if (closed) return;
+    closed = true;
+    dialog.classList.add("closing");
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      dialog.close();
+      dialog.remove();
+      if (after) after();
+      if (onClose) onClose();
+    };
+    menu.addEventListener("transitionend", (event) => {
+      if (event.target === menu) finish();
+    });
+    setTimeout(finish, 400);
+  };
+  const menu = el("div", { class: "menu" }, [
+    title ? el("div", { class: "menu-head" }, [el("strong", { text: title }), message ? el("span", { text: message }) : null]) : null,
+    ...sections.map((items) => el("div", { class: "menu-section" }, items.map((item) => menuItem(item, close))))
+  ]);
+  const width = document.documentElement.clientWidth;
+  if (box.left + box.width / 2 < width / 2) {
+    menu.style.left = `${box.left}px`;
+    menu.classList.add("from-left");
+  } else {
+    menu.style.right = `${width - box.right}px`;
+  }
+  dialog.append(menu);
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    close();
+  });
+  dialog.addEventListener("pointerdown", (event) => {
+    if (event.target === dialog) close();
+  });
+  dialog.autofocus = true;
+  host.append(dialog);
+  dialog.showModal();
+  const below = innerHeight - rootLength("--tabbar") - 16 - box.bottom;
+  const above = box.top - rootLength("--topbar") - 16;
+  if (menu.offsetHeight > below && above > below) {
+    menu.style.bottom = `${innerHeight - box.top + 8}px`;
+    menu.classList.add("from-bottom");
+  } else {
+    menu.style.top = `${box.bottom + 8}px`;
+  }
+}
+
+export function confirmAction(anchor, title, message, label) {
   return new Promise((resolve) => {
-    let answer = false;
-    openSheet(
-      (close) => [
-        el("div", { class: "sheet-head" }, [el("h2", { text: title }), el("p", { class: "tiny", text: message })]),
-        el("div", { class: "row" }, [
-          el("button", { class: "btn grow", type: "button", text: "Cancel", onclick: close }),
-          el("button", {
-            class: "btn danger grow",
-            type: "button",
-            text: confirmLabel || "Remove",
-            onclick: () => {
-              answer = true;
-              close();
-            }
-          })
-        ])
-      ],
-      () => resolve(answer)
-    );
+    popMenu(anchor, [[{ icon: "trash", label, danger: true, onSelect: () => resolve(true) }]], { title, message, onClose: () => resolve(false) });
   });
 }
 
-export function promptSheet(title, value, confirmLabel, placeholder) {
+export function sheetBar(title, close, done) {
+  return el("div", { class: "sheet-bar" }, [
+    close ? el("button", { class: "bar-btn", type: "button", onclick: close }, icon("close")) : el("span"),
+    el("h2", { text: title }),
+    done || el("span")
+  ]);
+}
+
+export const checkButton = (props) => el("button", { class: "bar-btn primary", type: "submit", ...props }, icon("check"));
+
+export function promptSheet(title, value, placeholder) {
   return new Promise((resolve) => {
     let answer = null;
     openSheet(
@@ -231,14 +293,7 @@ export function promptSheet(title, value, confirmLabel, placeholder) {
             answer = input.value.trim() || null;
             close();
           }
-        }, [
-          el("h2", { text: title }),
-          input,
-          el("div", { class: "row" }, [
-            el("button", { class: "btn grow", type: "button", text: "Cancel", onclick: close }),
-            el("button", { class: "btn primary grow", type: "submit", text: confirmLabel })
-          ])
-        ]);
+        }, [sheetBar(title, close, checkButton()), input]);
       },
       () => resolve(answer),
       true

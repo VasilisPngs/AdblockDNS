@@ -265,6 +265,13 @@ a:not([target="_blank"]) {
   opacity: 0.55;
 }
 
+.bar-btn.primary {
+  border-color: transparent;
+  background: var(--accent);
+  backdrop-filter: none;
+  color: #ffffff;
+}
+
 .pill {
   background: var(--fill);
   color: var(--text);
@@ -446,12 +453,6 @@ a:not([target="_blank"]) {
 
 .card.flush.busy > .log-row {
   opacity: 0.55;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .grow {
@@ -834,7 +835,7 @@ html.locked {
   max-height: 86%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  background: var(--glass-material);
   border: 1px solid var(--glass-rim);
   border-radius: var(--radius);
   padding: var(--space-5) var(--pad);
@@ -871,9 +872,148 @@ html.locked {
   margin: 0;
 }
 
-.sheet-head {
+.sheet:has(.sheet-bar) {
+  padding-top: var(--pad);
+}
+
+.sheet-bar {
   display: grid;
-  gap: var(--space-1);
+  grid-template-columns: var(--control) minmax(0, 1fr) var(--control);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.sheet-bar h2 {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.menu-backdrop::backdrop {
+  background: transparent;
+}
+
+.menu {
+  position: absolute;
+  width: min(250px, calc(100% - 32px));
+  border-radius: 32px;
+  background: light-dark(color-mix(in srgb, #ffffff 60%, transparent), var(--glass-material));
+  backdrop-filter: var(--blur);
+  box-shadow: 0 0 0 1px var(--glass-rim), inset 0 1px 0 var(--glass-edge), 0 16px 64px light-dark(rgba(0, 0, 0, 0.13), rgba(0, 0, 0, 0.45));
+  overflow: hidden;
+  transform-origin: top right;
+  animation: menu-in var(--speed-spring) var(--ease-spring);
+  transition: transform var(--speed) var(--ease), opacity var(--speed) var(--ease);
+}
+
+.menu.from-left {
+  transform-origin: top left;
+}
+
+.menu.from-bottom {
+  transform-origin: bottom right;
+}
+
+.menu.from-bottom.from-left {
+  transform-origin: bottom left;
+}
+
+.menu-backdrop.closing .menu {
+  opacity: 0;
+  transform: scale(0.2);
+}
+
+@keyframes menu-in {
+  from { opacity: 0; transform: scale(0.2); }
+}
+
+.menu-head {
+  display: grid;
+  gap: 2px;
+  padding: 14px 27px 12px 29px;
+  font-size: var(--text-footnote);
+  line-height: 1.385;
+  color: var(--muted);
+}
+
+.menu-head strong {
+  font-weight: var(--fw-semibold);
+}
+
+.menu-section {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding-block: 10px;
+}
+
+.menu-head + .menu-section::before,
+.menu-section + .menu-section::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 24px;
+  right: 24px;
+  height: 1px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+@media (min-resolution: 3dppx) {
+  .menu-head + .menu-section::before,
+  .menu-section + .menu-section::before {
+    height: calc(2px / 3);
+    background: color-mix(in srgb, var(--text) 11%, transparent);
+  }
+}
+
+.menu-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14.5px;
+  width: 100%;
+  padding: 10.25px 27px 10.25px 29px;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: 1.2;
+  color: var(--text);
+  text-align: start;
+  cursor: pointer;
+  transition: background var(--speed-fast) var(--ease);
+}
+
+.menu-item .icon {
+  width: 20px;
+  height: 20px;
+  justify-self: center;
+  stroke-width: 1.8;
+}
+
+.menu-label {
+  hyphens: auto;
+}
+
+.menu-item.danger {
+  color: var(--danger);
+}
+
+.menu-item:active {
+  background: var(--fill);
 }
 
 @keyframes slide-up {

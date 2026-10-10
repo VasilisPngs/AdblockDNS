@@ -1,4 +1,4 @@
-import { el, clear, toast, openSheet, confirmSheet, guarded, breakable } from "../dom.js";
+import { el, clear, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
 
@@ -28,13 +28,9 @@ function addBlocklistSheet() {
       }
     });
     return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
-      el("h2", { text: "Add blocklist" }),
+      sheetBar("Add blocklist", close, checkButton()),
       urlInput,
-      nameInput,
-      el("div", { class: "row" }, [
-        el("button", { class: "btn grow", type: "button", text: "Cancel", onclick: close }),
-        el("button", { class: "btn primary grow", type: "submit", text: "Add" })
-      ])
+      nameInput
     ]);
   });
 }
@@ -65,8 +61,8 @@ function blocklistsGroup(state) {
           class: "btn small ghost danger",
           type: "button",
           text: "Remove",
-          onclick: async () => {
-            const confirmed = await confirmSheet("Remove blocklist", "Its domains stop being blocked after the next update.", "Remove");
+          onclick: async (event) => {
+            const confirmed = await confirmAction(event.currentTarget, "Remove blocklist", "Its domains stop being blocked after the next update.", "Remove");
             if (!confirmed) return;
             try {
               await removeSource(source.url);
