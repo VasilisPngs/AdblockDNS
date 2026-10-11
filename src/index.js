@@ -13,6 +13,8 @@ import {
   badVersion,
   EXTENDED_BADVERS,
   boostTtl,
+  capTtl,
+  soaMinimum,
   decrementTtl,
   setTtl,
   QUERY_TYPES
@@ -45,12 +47,21 @@ const REFRESH_GAP_MS = 5000;
 
 const answers = new Map();
 
-const ttlOf = (body) => Math.min(Math.max(minimumTtl(body) || 0, TTL_FLOOR), TTL_CEILING);
+function ttlOf(body) {
+  const ttl = minimumTtl(body) || 0;
+  const minimum = soaMinimum(body);
+  return minimum === null ? Math.min(Math.max(ttl, TTL_FLOOR), TTL_CEILING) : Math.min(ttl, minimum, TTL_CEILING);
+}
+
+const staleTtlOf = (body) => {
+  const minimum = soaMinimum(body);
+  return minimum === null ? STALE_TTL : Math.min(STALE_TTL, minimum);
+};
 const rcodeOf = (body) => body[3] & 0x0f;
 const cacheable = (body) => (rcodeOf(body) === 0 || rcodeOf(body) === 3) && extendedRcode(body) === 0;
 
-function cacheKey(question, client) {
-  return `${question.name}|${question.type}|${question.class}|${client.dnssecOk ? 1 : 0}${client.checkingDisabled ? 1 : 0}`;
+function cacheKey(question, client, resolver) {
+  return `${resolver}|${question.name}|${question.type}|${question.class}|${client.dnssecOk ? 1 : 0}${client.checkingDisabled ? 1 : 0}`;
 }
 
 function remember(key, body, ttl) {
@@ -78,7 +89,7 @@ function adopt(source, message, question) {
 
 function replay(entry, message, question, age) {
   const body = adopt(entry.body, message, question);
-  return age === null ? setTtl(body, STALE_TTL) : decrementTtl(body, age);
+  return age === null ? setTtl(body, staleTtlOf(entry.body)) : decrementTtl(body, age);
 }
 
 const LOG_MEMORY = 20000;
@@ -96,12 +107,10 @@ let cache = { at: 0, settings: null, rules: null, tokens: null };
 let d1DownUntil = 0;
 
 const SNAPSHOT = {
-  at: 0,
   settings: {
     enabled: snapshot.enabled,
     resolver: snapshot.resolver || DEFAULT_RESOLVER,
-    logEnabled: false,
-    deployHookSet: false
+    logEnabled: false
   },
   rules: { allow: new Set(snapshot.allow), block: new Set(snapshot.block) },
   tokens: new Set(snapshot.tokens)
@@ -125,7 +134,6 @@ const dnsResponse = (body, ttl) =>
 let refreshedAt = 0;
 let generation = 0;
 let loading = null;
-let snapshotUsable = true;
 
 async function fetchState(env) {
   const current = generation;
@@ -149,7 +157,6 @@ async function fetchState(env) {
     tokens: new Set((devices.results || []).map((row) => row.token))
   };
   if (current === generation) cache = next;
-  snapshotUsable = false;
   return next;
 }
 
@@ -190,15 +197,10 @@ function refreshState(env, ctx) {
   });
 }
 
-async function dnsState(env, ctx, token) {
+async function dnsState(env, ctx) {
   if (Date.now() < d1DownUntil) return cache.settings ? cache : SNAPSHOT;
   if (cache.settings && Date.now() - cache.at < CACHE_TTL_MS) return cache;
-  if (!cache.settings) {
-    if (!snapshotUsable || !SNAPSHOT.tokens.has(token)) return (await refreshState(env, ctx)) || SNAPSHOT;
-    const pending = refreshState(env, ctx);
-    ctx.waitUntil(pending);
-    return { ...SNAPSHOT, pending };
-  }
+  if (!cache.settings) return (await refreshState(env, ctx)) || SNAPSHOT;
   if (Date.now() - refreshedAt >= D1_RETRY_MS) {
     refreshedAt = Date.now();
     ctx.waitUntil(refreshState(env, ctx));
@@ -207,7 +209,6 @@ async function dnsState(env, ctx, token) {
 }
 
 function invalidate() {
-  snapshotUsable = false;
   generation += 1;
   refreshedAt = 0;
   cache = { at: 0, settings: null, rules: null, tokens: null };
@@ -240,7 +241,7 @@ function logQuery(env, entry) {
 
 async function handleDns(request, env, ctx, url, token) {
   const started = Date.now();
-  const { settings, rules, tokens, pending } = await dnsState(env, ctx, token);
+  const { settings, rules, tokens } = await dnsState(env, ctx);
   if (!tokens.has(token)) return json({ error: "unknown_device" }, 403);
 
   const message = await readMessage(request, url);
@@ -263,12 +264,14 @@ async function handleDns(request, env, ctx, url, token) {
   if (verdict.action === "block") {
     body = blockedResponse(message, question, BLOCK_TTL);
   } else {
-    const key = cacheKey(question, client);
+    const key = cacheKey(question, client, settings.resolver);
     const entry = answers.get(key);
     const usable = entry && entry.body.length >= question.end;
 
     const accept = (fresh) => {
-      const answer = boostTtl(withoutOpt(new Uint8Array(fresh)), TTL_FLOOR);
+      const raw = withoutOpt(new Uint8Array(fresh));
+      const minimum = soaMinimum(raw);
+      const answer = minimum === null ? boostTtl(raw, TTL_FLOOR) : capTtl(raw, minimum);
       const life = ttlOf(answer);
       remember(key, answer, life);
       return { answer, life };
@@ -278,9 +281,9 @@ async function handleDns(request, env, ctx, url, token) {
       body = replay(entry, message, question, Math.floor((started - entry.storedAt) / 1000));
       ttl = Math.max(1, Math.ceil((entry.expires - started) / 1000));
       verdict.source = "cache";
-    } else if (usable && started < entry.expires + STALE_GRACE_MS) {
+    } else if (usable && started < entry.expires + STALE_GRACE_MS && staleTtlOf(entry.body) > 0) {
       body = replay(entry, message, question, null);
-      ttl = STALE_TTL;
+      ttl = staleTtlOf(entry.body);
       verdict.source = "stale";
       if (started - (entry.refreshedAt || 0) >= REFRESH_GAP_MS) {
         entry.refreshedAt = started;
@@ -329,11 +332,7 @@ async function handleDns(request, env, ctx, url, token) {
   if (!failure) {
     const key = `${token}|${question.name}|${type}|${action}`;
     const entry = { at: started, token, name: question.name, type, action, source: verdict.source, rule: verdict.rule, ms: Date.now() - started };
-    if (pending) {
-      ctx.waitUntil(pending.then((fresh) => (fresh && fresh.settings.logEnabled && firstThisHour(key, hour) ? logQuery(env, entry) : null)));
-    } else if (settings.logEnabled && firstThisHour(key, hour)) {
-      ctx.waitUntil(logQuery(env, entry));
-    }
+    if (settings.logEnabled && firstThisHour(key, hour)) ctx.waitUntil(logQuery(env, entry));
   }
   if (started - (seen.get(token) || 0) >= SEEN_INTERVAL_MS) {
     seen.set(token, started);

@@ -210,33 +210,36 @@ export function cnameTargets(message) {
   return targets;
 }
 
-export function decrementTtl(message, seconds) {
-  if (seconds <= 0) return message;
+function rewriteTtl(message, change) {
   walkRecords(
     message,
     (type, offset, view) => {
-      const ttl = view.getUint32(offset + 4);
-      view.setUint32(offset + 4, ttl > seconds ? ttl - seconds : 1);
+      if (type !== TYPE_OPT) view.setUint32(offset + 4, change(view.getUint32(offset + 4)));
     },
-    WITH_AUTHORITY
+    ALL_RECORDS
   );
   return message;
 }
 
-export function setTtl(message, ttl) {
-  walkRecords(message, (type, offset, view) => view.setUint32(offset + 4, ttl), WITH_AUTHORITY);
-  return message;
-}
+export const decrementTtl = (message, seconds) => (seconds > 0 ? rewriteTtl(message, (ttl) => (ttl > seconds ? ttl - seconds : 1)) : message);
 
-export function boostTtl(message, floor) {
+export const setTtl = (message, ttl) => rewriteTtl(message, () => ttl);
+
+export const boostTtl = (message, floor) => rewriteTtl(message, (ttl) => Math.max(ttl, floor));
+
+export const capTtl = (message, ceiling) => rewriteTtl(message, (ttl) => Math.min(ttl, ceiling));
+
+export function soaMinimum(message) {
+  if (message.length < 12 || ((message[6] << 8) | message[7]) > 0) return null;
+  let minimum = null;
   walkRecords(
     message,
-    (type, offset, view) => {
-      if (view.getUint32(offset + 4) < floor) view.setUint32(offset + 4, floor);
+    (type, offset, view, length) => {
+      if (type === TYPE_SOA && length >= 22 && minimum === null) minimum = view.getUint32(offset + 6 + length);
     },
     WITH_AUTHORITY
   );
-  return message;
+  return minimum;
 }
 
 export function minimumTtl(message) {
