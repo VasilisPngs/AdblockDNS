@@ -107,7 +107,7 @@ function devicesGroup(state) {
     );
   }
   const add = guarded(async () => {
-    const name = await promptSheet("Add device", "", { placeholder: "Device name", required: true });
+    const name = await promptSheet("Add device", "", { placeholder: "Name", required: true });
     if (!name) return;
     try {
       await addDevice(name);

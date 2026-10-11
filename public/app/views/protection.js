@@ -12,7 +12,7 @@ function addBlocklistSheet() {
       autocomplete: "off",
       spellcheck: false,
       autocorrect: false,
-      placeholder: "https://… blocklist URL",
+      placeholder: "URL",
       oninput: (event) => {
         add.disabled = !event.target.value.trim();
       }
@@ -153,7 +153,7 @@ function rulesGroup() {
     autocomplete: "off",
     spellcheck: false,
     autocorrect: false,
-    placeholder: "domain.com",
+    placeholder: "example.com",
     oninput: (event) => {
       pending = event.target.value;
     }
@@ -184,7 +184,7 @@ function resolverGroup(settings) {
     autocomplete: "off",
     spellcheck: false,
     autocorrect: false,
-    placeholder: "https://…/dns-query",
+    placeholder: "https://example.com/dns-query",
     enterKeyHint: "done",
     value,
     oninput: (event) => {
