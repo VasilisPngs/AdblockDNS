@@ -13,7 +13,6 @@
   --chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2398989f' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 9l4-4 4 4M8 15l4 4 4-4'/%3E%3C/svg%3E");
   --magnifier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='3' stroke-linecap='round'%3E%3Ccircle cx='9.75' cy='9.75' r='8.25'/%3E%3Cpath d='M15.6 15.6L22.5 22.5'/%3E%3C/svg%3E");
   --accent: light-dark(#0088ff, #0091ff);
-  --accent-soft: light-dark(color-mix(in srgb, var(--accent) 14%, transparent), color-mix(in srgb, var(--accent) 18%, transparent));
   --success: light-dark(#34c759, #30d158);
   --danger: light-dark(#ff383c, #ff4245);
   --radius: 30px;
@@ -512,8 +511,8 @@ h2 {
 }
 
 .chip.on {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
 }
 
 .chips {
@@ -1329,8 +1328,9 @@ select.chip-select {
 }
 
 select.chip-select.active {
-  background-color: var(--accent-soft);
-  color: var(--accent);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+  background-color: var(--accent);
+  color: #ffffff;
 }
 
 .bar-stuck .list-bar {
