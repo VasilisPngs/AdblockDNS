@@ -82,7 +82,7 @@ function blocklistsGroup(state) {
   return el("section", { class: "group" }, [
     el("h2", { text: "Blocklists" }),
     el("div", { class: "card flush" }, [list, el("button", { class: "list-add", type: "button", text: "Add blocklist", onclick: addBlocklistSheet })]),
-    el("p", { class: "tiny group-note", text: `Updated ${relativeTime(Date.parse(state.list.builtAt))}` })
+    el("p", { class: "tiny group-note", text: `Updated ${relativeTime(Date.parse(state.list.builtAt))}.` })
   ]);
 }
 
