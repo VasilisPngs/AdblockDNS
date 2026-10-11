@@ -109,6 +109,7 @@ html {
 body {
   background: var(--bg);
   color: var(--text);
+  caret-color: var(--accent);
   font-family: var(--font-text);
   font-size: var(--text-body);
   line-height: 1.3;
