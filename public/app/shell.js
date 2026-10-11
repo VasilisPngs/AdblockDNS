@@ -2,7 +2,7 @@ const TAB_SELECTOR = ".tabbar";
 const TOP_SELECTOR = ".topbar";
 
 function installed() {
-  return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  return matchMedia("(display-mode: standalone)").matches;
 }
 
 function screenHeight() {

@@ -240,7 +240,7 @@ function dragToClose(sheet, close) {
   sheet.addEventListener(
     "touchstart",
     (event) => {
-      drag = event.touches.length === 1 && !event.target.closest("textarea") ? { y: event.touches[0].clientY, dy: 0, v: 0, at: event.timeStamp, active: false } : null;
+      drag = event.touches.length === 1 ? { y: event.touches[0].clientY, dy: 0, v: 0, at: event.timeStamp, active: false } : null;
     },
     { passive: true }
   );
@@ -312,7 +312,7 @@ export function openSheet(build, onClose, focusAlways = false) {
   });
   dragToClose(sheet, close);
   append(sheet, build(close));
-  const field = sheet.querySelector("input, select, textarea");
+  const field = sheet.querySelector("input, select");
   host.append(dialog);
   lockPage(app);
   dialog.showModal();
@@ -329,7 +329,7 @@ function menuItem(item, close) {
 
 const rootLength = (name) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || 0;
 
-export function popMenu(anchor, sections, { title, message, onClose } = {}) {
+function popMenu(anchor, sections, { title, message, onClose } = {}) {
   const host = document.getElementById("sheet-host");
   const box = anchor.getBoundingClientRect();
   const dialog = el("dialog", { class: "menu-backdrop", tabIndex: -1 });
@@ -406,9 +406,7 @@ export function promptSheet(title, value, options = {}) {
     openSheet(
       (close) => {
         const done = checkButton();
-        const field = options.multiline
-          ? el("textarea", { value: value || "", placeholder: options.placeholder })
-          : el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: options.placeholder, enterKeyHint: "done" });
+        const field = el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: options.placeholder, enterKeyHint: "done" });
         const initial = (value || "").trim();
         const check = () => {
           const next = field.value.trim();
