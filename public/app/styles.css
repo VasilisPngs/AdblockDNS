@@ -253,8 +253,32 @@ a:not([target="_blank"]) {
 }
 
 .bar-btn .icon {
-  width: 22px;
-  height: 22px;
+  width: var(--glyph, 22px);
+  height: var(--glyph, 22px);
+}
+
+.bar-btn .icon[data-icon="back"] {
+  --glyph: 32.6px;
+  stroke-width: 1.84;
+}
+
+.bar-btn .icon[data-icon="close"] {
+  --glyph: 31.6px;
+  stroke-width: 1.9;
+}
+
+.bar-btn .icon[data-icon="check"] {
+  --glyph: 32.1px;
+  stroke-width: 1.72;
+}
+
+.bar-btn .icon[data-icon="plus"] {
+  --glyph: 27.3px;
+  stroke-width: 1.76;
+}
+
+.bar-btn .icon[data-icon="more"] {
+  --glyph: 26.6px;
 }
 
 .bar-btn:active {
