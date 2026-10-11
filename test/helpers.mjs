@@ -45,7 +45,7 @@ function encodeRecord(record) {
   return [...owner, ...u16(record.type), ...u16(1), ...u32(record.ttl ?? 300), ...u16(data.length), ...data];
 }
 
-export function answer(message, { rcode = 0, answers = [], authority = [], id, ede } = {}) {
+export function answer(message, { rcode = 0, answers = [], authority = [], additional = [], id, ede } = {}) {
   const asked = parse(message);
   const view = new DataView(message.buffer, message.byteOffset, message.byteLength);
   let end = 12;
@@ -60,10 +60,11 @@ export function answer(message, { rcode = 0, answers = [], authority = [], id, e
     0, 1,
     ...u16(answers.length),
     ...u16(authority.length),
-    ...u16(withOpt ? 1 : 0),
+    ...u16(additional.length + (withOpt ? 1 : 0)),
     ...message.subarray(12, end),
     ...answers.flatMap(encodeRecord),
     ...authority.flatMap(encodeRecord),
+    ...additional.flatMap(encodeRecord),
     ...(withOpt ? optRecord({ dnssecOk: asked.opt?.dnssecOk, options }) : [])
   ]);
 }
@@ -133,6 +134,7 @@ export function parse(bytes) {
     question: { name: question.name, type: view.getUint16(question.end), class: view.getUint16(question.end + 2) },
     answers: sections[0],
     authority: sections[1],
+    additional: sections[2],
     opt
   };
 }
