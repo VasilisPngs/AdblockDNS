@@ -272,15 +272,6 @@ a:not([target="_blank"]) {
   stroke-width: 1.72;
 }
 
-.bar-btn .icon[data-icon="plus"] {
-  --glyph: 27.3px;
-  stroke-width: 1.76;
-}
-
-.bar-btn .icon[data-icon="more"] {
-  --glyph: 26.6px;
-}
-
 .bar-btn:active {
   opacity: 0.55;
 }
