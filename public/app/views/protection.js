@@ -129,7 +129,7 @@ function rulesGroup() {
     } catch {
       if (run !== generation) return;
       clear(list);
-      list.append(el("div", { class: "empty", text: "Something went wrong." }));
+      list.append(emptyState("warning", "Couldn't load rules", "Check your connection and try again.", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
     }
   };
 

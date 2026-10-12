@@ -813,6 +813,25 @@ select.row-select {
   margin-top: var(--space-3);
 }
 
+.empty.page {
+  gap: 0;
+}
+
+.empty.page .icon {
+  width: 41px;
+  height: 41px;
+  margin-bottom: 16px;
+}
+
+.empty.page strong,
+.empty.page p {
+  font-size: calc(22rem / 17);
+}
+
+.empty.page p {
+  font-weight: var(--fw-medium);
+}
+
 .spinner {
   display: grid;
   place-items: center;
