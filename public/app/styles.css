@@ -746,7 +746,6 @@ input[type="search"]::-webkit-search-decoration {
   min-height: var(--row);
   padding: var(--space-3) var(--pad);
   color: var(--accent);
-  font-weight: var(--fw-medium);
 }
 
 .list-link:active,
