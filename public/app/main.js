@@ -10,6 +10,7 @@ import { renderSettings, renderDevice } from "./views/settings.js";
 
 const view = document.getElementById("view");
 const barLead = document.getElementById("bar-lead");
+const barActions = document.getElementById("bar-actions");
 const tabs = [...document.querySelectorAll(".tab")];
 
 const VIEWS = { home: renderHome, protection: renderProtection, settings: renderSettings, device: renderDevice };
@@ -50,7 +51,9 @@ function offlineCard() {
 function paint(route) {
   clear(view);
   clear(barLead);
+  clear(barActions);
   delete view.dataset.title;
+  delete view.dataset.editing;
   if (currentStatus() === "auth") view.append(signInCard());
   else if (!currentState() && currentStatus() === "failed") view.append(offlineCard());
   else if (!currentState()) view.append(spinner());

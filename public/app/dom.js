@@ -82,6 +82,14 @@ document.addEventListener(
   true
 );
 
+export const editMode = () => Boolean(history.state && history.state.editing);
+
+export function setEditMode(view, on) {
+  if (!on && openSwipe) openSwipe.close();
+  history.replaceState({ ...history.state, editing: on }, "");
+  view.toggleAttribute("data-editing", on);
+}
+
 export function swipeAction(content, label, onAction, confirm) {
   const action = el("button", { class: "swipe-action", type: "button", text: label });
   const wrap = el("div", { class: "swipe" }, [action, content]);
@@ -103,7 +111,14 @@ export function swipeAction(content, label, onAction, confirm) {
   };
   const close = () => {
     move(0, true);
+    wrap.classList.remove("revealed");
     if (openSwipe && openSwipe.wrap === wrap) openSwipe = null;
+  };
+  wrap.reveal = () => {
+    if (openSwipe && openSwipe.wrap !== wrap) openSwipe.close();
+    move(-SWIPE_REVEAL, true);
+    wrap.classList.add("revealed");
+    openSwipe = { wrap, close };
   };
   const commit = async () => {
     if (confirm && !(await confirm(wrap))) return close();
@@ -154,11 +169,7 @@ export function swipeAction(content, label, onAction, confirm) {
       swallow = false;
     }, 0);
     if (offset < -Math.max(SWIPE_REVEAL * 2, wrap.offsetWidth * 0.55)) return commit();
-    if (offset < -SWIPE_REVEAL / 2) {
-      move(-SWIPE_REVEAL, true);
-      openSwipe = { wrap, close };
-      return;
-    }
+    if (offset < -SWIPE_REVEAL / 2) return wrap.reveal();
     close();
   };
   wrap.addEventListener("pointerup", release);
