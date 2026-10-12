@@ -256,7 +256,7 @@ export function renderLog(container) {
 
   const searchBox = el("input", {
     type: "search",
-    placeholder: "Search last 24 hours",
+    placeholder: "Search",
     maxLength: 253,
     enterKeyHint: "search",
     autocapitalize: "none",

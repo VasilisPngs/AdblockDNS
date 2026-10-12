@@ -483,8 +483,7 @@ h2 {
 }
 
 .btn.danger,
-.list-add.danger,
-.danger-text {
+.list-add.danger {
   color: var(--danger);
 }
 
