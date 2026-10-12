@@ -297,10 +297,6 @@ a:not([target="_blank"]) {
   font-weight: var(--fw-medium);
 }
 
-.bar-btn.label.primary {
-  font-weight: var(--fw-semibold);
-}
-
 .bar-btn.primary:disabled {
   background: var(--fill);
   color: var(--text-3);
