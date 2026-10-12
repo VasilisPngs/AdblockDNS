@@ -684,14 +684,14 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .list-item + .list-item,
-.list + .list-foot,
+.list + .edit-hide .list-foot,
 .log-row + .log-row {
   position: relative;
 }
 
 .list-item + .list-item::before,
 .swipe + .swipe::before,
-.list + .list-foot::before,
+.list + .edit-hide .list-foot::before,
 .log-row + .log-row::before {
   content: "";
   position: absolute;
@@ -748,9 +748,10 @@ input[type="search"]::-webkit-search-decoration {
   border-radius: 50%;
   background: var(--danger);
   opacity: 0;
+  visibility: hidden;
   transform: scale(0.4);
   cursor: pointer;
-  transition: width var(--speed) var(--ease), margin var(--speed) var(--ease), opacity var(--speed) var(--ease), transform var(--speed) var(--ease);
+  transition: width var(--speed) var(--ease), margin var(--speed) var(--ease), opacity var(--speed) var(--ease), transform var(--speed) var(--ease), visibility 0s var(--speed);
 }
 
 .edit-remove::before {
@@ -769,20 +770,38 @@ input[type="search"]::-webkit-search-decoration {
   width: 22px;
   margin-right: calc(18px - var(--item-gap));
   opacity: 1;
+  visibility: visible;
   transform: none;
+  transition-delay: 0s;
 }
 
 .view[data-editing] .revealed .edit-remove {
   transform: rotate(-90deg);
 }
 
-.edit-dim {
-  transition: opacity var(--speed) var(--ease);
+.edit-hide {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--speed) var(--ease), margin var(--speed) var(--ease), opacity var(--speed) var(--ease), visibility 0s;
 }
 
-.view[data-editing] .edit-dim {
-  opacity: 0.35;
-  pointer-events: none;
+.edit-hide > * {
+  display: grid;
+  min-height: 0;
+  margin: -4px;
+  padding: 4px;
+  overflow: hidden;
+}
+
+.view[data-editing] .edit-hide {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition-delay: 0s, 0s, 0s, var(--speed);
+}
+
+.view[data-editing] > .edit-hide {
+  margin-top: calc(-1 * var(--view-gap));
 }
 
 .list-link,

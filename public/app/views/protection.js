@@ -1,4 +1,4 @@
-import { el, clear, icon, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable, spinner, emptyState, swipeAction, editMode, setEditMode } from "../dom.js";
+import { el, clear, icon, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable, spinner, emptyState, swipeAction, editMode, setEditMode, editHide } from "../dom.js";
 import { watchBars } from "../shell.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
@@ -80,7 +80,7 @@ function blocklistsGroup(state) {
       el("div", { class: "card flush" }, list),
       el("p", { class: "tiny group-note", text: `Updated ${relativeTime(Date.parse(state.list.builtAt))}.` })
     ]),
-    el("section", { class: "group edit-dim" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: "Add blocklist", onclick: addBlocklistSheet })))
+    editHide(el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: "Add blocklist", onclick: addBlocklistSheet }))))
   ];
 }
 
@@ -165,11 +165,11 @@ function rulesGroup(onCount) {
     el("h2", { text: "Custom rules" }),
     el("div", { class: "card flush" }, [
       list,
-      el("form", { class: "list-foot input-row edit-dim", onsubmit: (event) => { event.preventDefault(); submit("block"); } }, [
+      editHide(el("form", { class: "list-foot input-row", onsubmit: (event) => { event.preventDefault(); submit("block"); } }, [
         input,
         el("button", { class: "btn", type: "button", text: "Allow", onclick: () => submit("allow") }),
         el("button", { class: "btn primary", type: "submit", text: "Block" })
-      ])
+      ]))
     ])
   ]);
 }
@@ -205,7 +205,7 @@ function resolverGroup(settings) {
       toast(message || "Something went wrong.");
     }
   });
-  return el("section", { class: "group edit-dim" }, [
+  return el("section", { class: "group" }, [
     el("h2", { text: "Upstream DNS" }),
     el("div", { class: "card flush" }, [
       el("form", { class: "list-foot input-row inline", onsubmit: (event) => { event.preventDefault(); submit(); } }, [
