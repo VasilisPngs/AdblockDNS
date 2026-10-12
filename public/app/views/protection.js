@@ -111,7 +111,7 @@ function rulesGroup() {
       list.append(
         swipeAction(el("div", { class: "list-item" }, [
           el("span", { class: "grow" }, [
-            el("div", { class: rule.action === "block" ? "danger-text" : null }, breakable(rule.host)),
+            el("div", {}, breakable(rule.host)),
             el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
           ]),
           el("button", { class: "btn small ghost danger fine-only", type: "button", text: "Remove", onclick: removal })
