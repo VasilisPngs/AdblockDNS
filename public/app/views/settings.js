@@ -109,10 +109,10 @@ function devicesGroup(state) {
       toast("Something went wrong.");
     }
   });
-  return el("section", { class: "group" }, [
-    el("h2", { text: "Devices" }),
-    el("div", { class: "card flush" }, [list, el("button", { class: "list-add", type: "button", text: "Add device", onclick: add })])
-  ]);
+  return [
+    el("section", { class: "group" }, [el("h2", { text: "Devices" }), el("div", { class: "card flush" }, list)]),
+    el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-add", type: "button", text: "Add device", onclick: add })))
+  ];
 }
 
 export function renderSettings(container) {
@@ -159,5 +159,5 @@ export function renderSettings(container) {
       el("p", { class: "tiny group-note", text: "Kept for 24 hours, then deleted automatically." })
     ])
   );
-  container.append(devicesGroup(state));
+  container.append(...devicesGroup(state));
 }
