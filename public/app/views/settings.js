@@ -17,7 +17,9 @@ export function renderDevice(container, params) {
   if (!state) return;
   const device = state.devices.find((item) => String(item.created_at) === params.id);
   if (!device) {
-    container.append(el("div", { class: "empty", text: "Device not found." }));
+    const state = emptyState("device", "Device not found", "It may have been removed on another device.");
+    state.classList.add("page");
+    container.append(state);
     return;
   }
   const url = `https://${state.host}/dns-query/${device.token}`;

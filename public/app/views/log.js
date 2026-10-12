@@ -134,7 +134,7 @@ export function renderLog(container) {
       clear(listNode);
       newest = null;
       more = false;
-      listNode.append(el("div", { class: "empty", text: "Something went wrong." }));
+      listNode.append(emptyState("warning", "Couldn't load the log", "Check your connection and try again.", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
     }
     listNode.classList.remove("busy");
     schedule();
