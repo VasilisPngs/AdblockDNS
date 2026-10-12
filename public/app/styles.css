@@ -305,6 +305,10 @@ a:not([target="_blank"]) {
   margin-top: var(--view-gap);
 }
 
+.view[data-title] > :first-child {
+  margin-top: calc(var(--view-gap) + 6px);
+}
+
 .list-bar {
   position: sticky;
   top: var(--topbar);
@@ -480,8 +484,7 @@ h2 {
   background: transparent;
 }
 
-.btn.danger,
-.list-add.danger {
+.btn.danger {
   color: var(--danger);
 }
 
@@ -660,7 +663,6 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .list-item + .list-item,
-.list + .list-add,
 .list + .list-foot,
 .log-row + .log-row {
   position: relative;
@@ -668,7 +670,6 @@ input[type="search"]::-webkit-search-decoration {
 
 .list-item + .list-item::before,
 .swipe + .swipe::before,
-.list + .list-add::before,
 .list + .list-foot::before,
 .log-row + .log-row::before {
   content: "";
@@ -722,12 +723,12 @@ input[type="search"]::-webkit-search-decoration {
 }
 
 .list-link,
-.list-add {
+.list-action {
   width: 100%;
   border: 0;
   background: none;
   font: inherit;
-  text-align: left;
+  text-align: start;
   text-decoration: none;
   cursor: pointer;
   transition: background var(--speed-fast) var(--ease);
@@ -740,20 +741,28 @@ input[type="search"]::-webkit-search-decoration {
   color: var(--text-3);
 }
 
-.list-add {
+.list-action {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
   min-height: var(--row);
   padding: var(--space-3) var(--pad);
   color: var(--accent);
 }
 
+.list-action.danger {
+  justify-content: center;
+  color: var(--danger);
+}
+
 .list-link:active,
-.list-add:active {
+.list-action:active {
   background: var(--surface-2);
 }
 
 @media (hover: hover) {
   .list-link:hover,
-  .list-add:hover {
+  .list-action:hover {
     background: var(--surface-2);
   }
 }
@@ -1526,19 +1535,6 @@ select.chip-select.active {
   .tab:not(.current):hover {
     background: color-mix(in srgb, var(--surface-2) 60%, transparent);
   }
-}
-
-.view[data-title] > :first-child {
-  margin-top: calc(var(--view-gap) + 6px);
-}
-
-.row-value {
-  color: var(--muted);
-  text-align: end;
-}
-
-.list-add.danger {
-  justify-content: center;
 }
 
 :root[data-nav] .topbar {

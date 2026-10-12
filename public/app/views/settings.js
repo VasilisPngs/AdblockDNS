@@ -27,7 +27,7 @@ export function renderDevice(container, params) {
   const value = el("span", { class: "grow" }, breakable(masked));
   let shown = false;
   const toggle = el("button", {
-    class: "list-item list-add",
+    class: "list-item list-action",
     type: "button",
     text: "Show address",
     onclick: () => {
@@ -37,7 +37,7 @@ export function renderDevice(container, params) {
     }
   });
   const copy = el("button", {
-    class: "list-item list-add",
+    class: "list-item list-action",
     type: "button",
     text: "Copy address",
     onclick: async () => {
@@ -77,14 +77,14 @@ export function renderDevice(container, params) {
         el("div", { class: "list-item" }, value),
         toggle,
         copy,
-        installsProfiles && el("a", { class: "list-item list-add", href: `/profile.mobileconfig?device=${device.created_at}`, text: "Install Apple profile" })
+        installsProfiles && el("a", { class: "list-item list-action", href: `/profile.mobileconfig?device=${device.created_at}`, text: "Install Apple profile" })
       ])
     ]),
     el("section", { class: "group" }, [
-      el("div", { class: "card flush" }, [el("button", { class: "list-item list-add", type: "button", text: "Rename", onclick: rename })])
+      el("div", { class: "card flush" }, [el("button", { class: "list-action", type: "button", text: "Rename", onclick: rename })])
     ]),
     el("section", { class: "group" }, [
-      el("div", { class: "card flush" }, [el("button", { class: "list-item list-add danger", type: "button", text: "Remove device", onclick: remove })])
+      el("div", { class: "card flush" }, [el("button", { class: "list-action danger", type: "button", text: "Remove device", onclick: remove })])
     ])
   );
 }
@@ -111,7 +111,7 @@ function devicesGroup(state) {
   });
   return [
     el("section", { class: "group" }, [el("h2", { text: "Devices" }), el("div", { class: "card flush" }, list)]),
-    el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-add", type: "button", text: "Add device", onclick: add })))
+    el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: "Add device", onclick: add })))
   ];
 }
 

@@ -85,7 +85,7 @@ function blocklistsGroup(state) {
       el("div", { class: "card flush" }, list),
       el("p", { class: "tiny group-note", text: `Updated ${relativeTime(Date.parse(state.list.builtAt))}.` })
     ]),
-    el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-add", type: "button", text: "Add blocklist", onclick: addBlocklistSheet })))
+    el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: "Add blocklist", onclick: addBlocklistSheet })))
   ];
 }
 
