@@ -221,7 +221,6 @@ export function renderProtection(container) {
   if (!state) return;
 
   const title = el("h1", { text: "Protection" });
-  const toggle = el("button", { type: "button", onclick: () => edit(!editMode()) });
   const blocklists = (state.list.sources || []).length;
   let rules = 0;
   const edit = (on) => {
@@ -229,9 +228,9 @@ export function renderProtection(container) {
     const editable = blocklists + rules > 0;
     const editing = on && editable;
     setEditMode(container, editing);
-    toggle.className = editing ? "bar-btn primary" : "bar-btn label";
-    toggle.replaceChildren(editing ? icon("check") : "Edit");
-    barActions.replaceChildren(...(editable ? [toggle] : []));
+    if (!editable) barActions.replaceChildren();
+    else if (editing) barActions.replaceChildren(el("button", { class: "bar-btn primary", type: "button", onclick: () => edit(false) }, icon("check")));
+    else barActions.replaceChildren(el("button", { class: "bar-btn label", type: "button", text: "Edit", onclick: () => edit(true) }));
     watchBars();
   };
   container.append(
