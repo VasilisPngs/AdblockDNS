@@ -1,6 +1,9 @@
-import { el, clear, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable, spinner, emptyState, swipeAction } from "../dom.js";
+import { el, clear, icon, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable, spinner, emptyState, swipeAction, editMode, setEditMode } from "../dom.js";
+import { watchBars } from "../shell.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
+
+const barActions = document.getElementById("bar-actions");
 
 function addBlocklistSheet() {
   openSheet((close) => {
@@ -54,30 +57,22 @@ function blocklistsGroup(state) {
         return false;
       }
     };
-    list.append(
-      swipeAction(el("div", { class: "list-item" }, [
-        el("span", { class: "grow" }, [
-          el("div", { text: source.name || source.url }),
-          el("div", { class: "tiny" }, [
-            el("a", { class: "link", href: source.url, target: "_blank", rel: "noopener noreferrer" }, breakable(source.url))
-          ]),
-          el("div", {
-            class: "tiny",
-            text: built
-              ? `${built.domains.toLocaleString(LOCALE)} domains`
-              : state.settings.deployHookSet ? "Updating now" : "Applies on the next update"
-          })
+    const row = swipeAction(el("div", { class: "list-item" }, [
+      el("button", { class: "edit-remove", type: "button", onclick: () => row.reveal() }),
+      el("span", { class: "grow" }, [
+        el("div", { text: source.name || source.url }),
+        el("div", { class: "tiny" }, [
+          el("a", { class: "link", href: source.url, target: "_blank", rel: "noopener noreferrer" }, breakable(source.url))
         ]),
-        el("button", {
-          class: "btn small ghost danger fine-only",
-          type: "button",
-          text: "Remove",
-          onclick: async (event) => {
-            if (await confirmRemoval(event.currentTarget)) removal();
-          }
+        el("div", {
+          class: "tiny",
+          text: built
+            ? `${built.domains.toLocaleString(LOCALE)} domains`
+            : state.settings.deployHookSet ? "Updating now" : "Applies on the next update"
         })
-      ]), "Remove", removal, confirmRemoval)
-    );
+      ])
+    ]), "Remove", removal, confirmRemoval);
+    list.append(row);
   }
   return [
     el("section", { class: "group" }, [
@@ -85,17 +80,18 @@ function blocklistsGroup(state) {
       el("div", { class: "card flush" }, list),
       el("p", { class: "tiny group-note", text: `Updated ${relativeTime(Date.parse(state.list.builtAt))}.` })
     ]),
-    el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: "Add blocklist", onclick: addBlocklistSheet })))
+    el("section", { class: "group edit-dim" }, el("div", { class: "card flush" }, el("button", { class: "list-action", type: "button", text: "Add blocklist", onclick: addBlocklistSheet })))
   ];
 }
 
-function rulesGroup() {
+function rulesGroup(onCount) {
   const list = el("div", { class: "list" });
   let pending = "";
   let generation = 0;
 
   const show = (rules) => {
     clear(list);
+    onCount(rules.length);
     if (rules.length === 0) {
       list.append(emptyState("list", "No rules yet", "Block or allow a domain below."));
       return;
@@ -111,15 +107,14 @@ function rulesGroup() {
           return false;
         }
       };
-      list.append(
-        swipeAction(el("div", { class: "list-item" }, [
-          el("span", { class: "grow" }, [
-            el("div", {}, breakable(rule.host)),
-            el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
-          ]),
-          el("button", { class: "btn small ghost danger fine-only", type: "button", text: "Remove", onclick: removal })
-        ]), "Remove", removal)
-      );
+      const row = swipeAction(el("div", { class: "list-item" }, [
+        el("button", { class: "edit-remove", type: "button", onclick: () => row.reveal() }),
+        el("span", { class: "grow" }, [
+          el("div", {}, breakable(rule.host)),
+          el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
+        ])
+      ]), "Remove", removal);
+      list.append(row);
     }
   };
 
@@ -132,6 +127,7 @@ function rulesGroup() {
     } catch {
       if (run !== generation) return;
       clear(list);
+      onCount(0);
       list.append(emptyState("warning", "Couldn't load rules", "Check your connection and try again.", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
     }
   };
@@ -169,7 +165,7 @@ function rulesGroup() {
     el("h2", { text: "Custom rules" }),
     el("div", { class: "card flush" }, [
       list,
-      el("form", { class: "list-foot input-row", onsubmit: (event) => { event.preventDefault(); submit("block"); } }, [
+      el("form", { class: "list-foot input-row edit-dim", onsubmit: (event) => { event.preventDefault(); submit("block"); } }, [
         input,
         el("button", { class: "btn", type: "button", text: "Allow", onclick: () => submit("allow") }),
         el("button", { class: "btn primary", type: "submit", text: "Block" })
@@ -209,7 +205,7 @@ function resolverGroup(settings) {
       toast(message || "Something went wrong.");
     }
   });
-  return el("section", { class: "group" }, [
+  return el("section", { class: "group edit-dim" }, [
     el("h2", { text: "Upstream DNS" }),
     el("div", { class: "card flush" }, [
       el("form", { class: "list-foot input-row inline", onsubmit: (event) => { event.preventDefault(); submit(); } }, [
@@ -224,8 +220,28 @@ export function renderProtection(container) {
   const state = currentState();
   if (!state) return;
 
-  container.append(el("h1", { text: "Protection" }));
-  container.append(...blocklistsGroup(state));
-  container.append(rulesGroup());
-  container.append(resolverGroup(state.settings));
+  const title = el("h1", { text: "Protection" });
+  const toggle = el("button", { type: "button", onclick: () => edit(!editMode()) });
+  const blocklists = (state.list.sources || []).length;
+  let rules = 0;
+  const edit = (on) => {
+    if (!title.isConnected) return;
+    const editable = blocklists + rules > 0;
+    const editing = on && editable;
+    setEditMode(container, editing);
+    toggle.className = editing ? "bar-btn primary" : "bar-btn label";
+    toggle.replaceChildren(editing ? icon("check") : "Edit");
+    barActions.replaceChildren(...(editable ? [toggle] : []));
+    watchBars();
+  };
+  container.append(
+    title,
+    ...blocklistsGroup(state),
+    rulesGroup((count) => {
+      rules = count;
+      edit(editMode());
+    }),
+    resolverGroup(state.settings)
+  );
+  edit(editMode());
 }
