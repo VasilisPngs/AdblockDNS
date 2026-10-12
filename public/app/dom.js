@@ -144,7 +144,7 @@ export function swipeAction(content, label, onAction, confirm) {
   });
   action.addEventListener("click", commit);
   wrap.addEventListener("pointerdown", (event) => {
-    if (event.pointerType === "mouse" || event.target === action || event.target.closest(".drag-handle")) return;
+    if (event.pointerType === "mouse" || event.target === action) return;
     start = { x: event.clientX, y: event.clientY, from: offset, id: event.pointerId };
     dragging = false;
   });
