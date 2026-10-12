@@ -79,11 +79,14 @@ function blocklistsGroup(state) {
       ]), "Remove", removal, confirmRemoval)
     );
   }
-  return el("section", { class: "group" }, [
-    el("h2", { text: "Blocklists" }),
-    el("div", { class: "card flush" }, [list, el("button", { class: "list-add", type: "button", text: "Add blocklist", onclick: addBlocklistSheet })]),
-    el("p", { class: "tiny group-note", text: `Updated ${relativeTime(Date.parse(state.list.builtAt))}.` })
-  ]);
+  return [
+    el("section", { class: "group" }, [
+      el("h2", { text: "Blocklists" }),
+      el("div", { class: "card flush" }, list),
+      el("p", { class: "tiny group-note", text: `Updated ${relativeTime(Date.parse(state.list.builtAt))}.` })
+    ]),
+    el("section", { class: "group" }, el("div", { class: "card flush" }, el("button", { class: "list-add", type: "button", text: "Add blocklist", onclick: addBlocklistSheet })))
+  ];
 }
 
 function rulesGroup() {
@@ -222,7 +225,7 @@ export function renderProtection(container) {
   if (!state) return;
 
   container.append(el("h1", { text: "Protection" }));
-  container.append(blocklistsGroup(state));
+  container.append(...blocklistsGroup(state));
   container.append(rulesGroup());
   container.append(resolverGroup(state.settings));
 }
