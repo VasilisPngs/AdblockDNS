@@ -82,6 +82,8 @@ document.addEventListener(
   true
 );
 
+export const editHide = (node) => el("div", { class: "edit-hide" }, el("div", {}, node));
+
 export const editMode = () => Boolean(history.state && history.state.editing);
 
 export function setEditMode(view, on) {
