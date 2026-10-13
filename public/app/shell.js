@@ -16,9 +16,8 @@ function syncShell() {
   if (installed()) root.style.setProperty("--shell-min", `${Math.max(screenHeight(), innerHeight) + 1}px`);
   else root.style.removeProperty("--shell-min");
   const top = document.querySelector(TOP_SELECTOR);
-  if (top) root.style.setProperty("--topbar", `${Math.round(top.getBoundingClientRect().height)}px`);
+  root.style.setProperty("--topbar", `${Math.round(top.getBoundingClientRect().height)}px`);
   const bar = document.querySelector(TAB_SELECTOR);
-  if (!bar) return;
   const bottom = getComputedStyle(bar).getPropertyValue("--bottom-bar").trim() === "1";
   if (bottom) root.style.setProperty("--tabbar", `${Math.round(innerHeight - bar.getBoundingClientRect().top)}px`);
   else root.style.removeProperty("--tabbar");
@@ -28,7 +27,6 @@ let viewport = "";
 
 function syncViewport() {
   const host = document.getElementById("sheet-host");
-  if (!host) return;
   const view = visualViewport;
   const cover = Math.max(innerHeight, matchMedia("(pointer: coarse)").matches ? screenHeight() : 0);
   const lift = Math.max(0, Math.round(cover - view.offsetTop - view.height));
@@ -49,7 +47,6 @@ function paintBars() {
   const root = document.documentElement;
   if (root.classList.contains("locked")) return;
   const top = document.querySelector(TOP_SELECTOR);
-  if (!top) return;
   const scrolled = scrollY > 0;
   const edge = top.getBoundingClientRect().bottom;
   const bar = document.querySelector(".view .list-bar");
@@ -135,19 +132,14 @@ export function startShell() {
   }
   syncShell();
   const observer = new ResizeObserver(syncShell);
-  for (const selector of [TOP_SELECTOR, TAB_SELECTOR]) {
-    const node = document.querySelector(selector);
-    if (node) observer.observe(node);
-  }
+  for (const selector of [TOP_SELECTOR, TAB_SELECTOR]) observer.observe(document.querySelector(selector));
   addEventListener("resize", syncShell);
   addEventListener("resize", watchBars);
   addEventListener("resize", syncViewport);
   addEventListener("scroll", watchBars, { passive: true });
   addEventListener("touchstart", trackDrag, { passive: true });
   addEventListener("touchmove", dismissOnDrag, { passive: true });
-  addEventListener("orientationchange", syncShell);
   addEventListener("pageshow", syncShell);
-  if (!window.visualViewport) return;
   syncViewport();
   visualViewport.addEventListener("resize", syncViewport);
   visualViewport.addEventListener("scroll", syncViewport);
@@ -156,10 +148,9 @@ export function startShell() {
 }
 
 const tabbar = document.querySelector(TAB_SELECTOR);
-const lens = tabbar && tabbar.querySelector(".tab-lens");
+const lens = tabbar.querySelector(".tab-lens");
 
 export function placeLens(animate = true) {
-  if (!lens) return;
   tabbar.classList.toggle("snap", !animate);
   const tab = tabbar.querySelector(".tab.current");
   if (!tab) {
@@ -175,4 +166,4 @@ export function placeLens(animate = true) {
 }
 
 addEventListener("resize", () => placeLens());
-if (document.fonts) document.fonts.ready.then(() => placeLens());
+document.fonts.ready.then(() => placeLens());
