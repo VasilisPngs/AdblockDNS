@@ -401,9 +401,9 @@ export function confirmAction(anchor, title, message, label) {
 
 export function sheetBar(title, close, done) {
   return el("div", { class: "sheet-bar" }, [
-    close ? el("button", { class: "bar-btn", type: "button", onclick: close }, icon("close")) : el("span"),
+    el("button", { class: "bar-btn", type: "button", onclick: close }, icon("close")),
     el("h2", { text: title }),
-    done || el("span")
+    done
   ]);
 }
 
