@@ -1,4 +1,4 @@
-import { el, clear, toast, breakable, icon, spinner, emptyState } from "../dom.js";
+import { el, toast, breakable, icon, spinner, emptyState } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
 import { currentState, cachedRules, loadLog, loadRules, setRule } from "../api.js";
 
@@ -121,20 +121,18 @@ export function renderLog(container) {
       if (run !== generation) return;
       ruleMap.clear();
       for (const rule of rules) ruleMap.set(rule.host, rule.action);
-      clear(listNode);
       newest = page.log[0] || null;
       oldest = page.log.length > 0 ? page.log[page.log.length - 1].id : 0;
       more = page.more;
       shown = page.log;
       remember();
-      if (page.log.length === 0) listNode.append(emptyNode());
-      else listNode.append(...rows(page.log), sentinel);
+      if (page.log.length === 0) listNode.replaceChildren(emptyNode());
+      else listNode.replaceChildren(...rows(page.log), sentinel);
     } catch {
       if (run !== generation) return;
-      clear(listNode);
       newest = null;
       more = false;
-      listNode.append(emptyState("warning", "Couldn't load the log", "Check your connection and try again.", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
+      listNode.replaceChildren(emptyState("warning", "Couldn't load the log", "Check your connection and try again.", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
     }
     listNode.classList.remove("busy");
     schedule();
