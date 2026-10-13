@@ -1,6 +1,6 @@
 import { answersQuery } from "./dns.js";
 
-const DOH_TIMEOUT = 2500;
+const DOH_TIMEOUT_MS = 2500;
 const label = (text) => [text.length, ...new TextEncoder().encode(text)];
 const PROBE = Uint8Array.from([0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, ...label("example"), ...label("com"), 0, 0, 1, 0, 1]);
 
@@ -23,7 +23,7 @@ export async function resolve(resolver, message) {
         accept: "application/dns-message"
       },
       body: message,
-      signal: AbortSignal.timeout(DOH_TIMEOUT)
+      signal: AbortSignal.timeout(DOH_TIMEOUT_MS)
     });
     if (!response.ok) throw new Error(`upstream_http_${response.status}`);
     const body = new Uint8Array(await response.arrayBuffer());
