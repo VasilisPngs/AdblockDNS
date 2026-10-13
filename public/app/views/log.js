@@ -240,6 +240,7 @@ export function renderLog(container) {
         class: device ? "chip-select active" : "chip-select",
         onchange: (event) => {
           device = event.target.value;
+          event.target.blur();
           picker.classList.toggle("active", Boolean(device));
           paint();
         }
