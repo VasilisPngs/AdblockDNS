@@ -204,11 +204,6 @@ export function guarded(action) {
   };
 }
 
-export function clear(node) {
-  while (node.firstChild) node.firstChild.remove();
-  return node;
-}
-
 export function toast(message) {
   const host = document.getElementById("toast-host");
   const node = el("div", { class: "toast", text: message });

@@ -1,4 +1,4 @@
-import { el, clear, icon, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable, spinner, emptyState, swipeAction, editMode, setEditMode, editHide } from "../dom.js";
+import { el, icon, toast, openSheet, confirmAction, sheetBar, checkButton, guarded, breakable, spinner, emptyState, swipeAction, editMode, setEditMode, editHide } from "../dom.js";
 import { watchBars } from "../shell.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
@@ -90,32 +90,33 @@ function rulesGroup(onCount) {
   let generation = 0;
 
   const show = (rules) => {
-    clear(list);
     onCount(rules.length);
     if (rules.length === 0) {
-      list.append(emptyState("list", "No rules yet", "Block or allow a domain below."));
+      list.replaceChildren(emptyState("list", "No rules yet", "Block or allow a domain below."));
       return;
     }
-    for (const rule of rules) {
-      const removal = async () => {
-        try {
-          await setRule(rule.host, "remove");
-          paint();
-          return true;
-        } catch {
-          toast("Something went wrong.");
-          return false;
-        }
-      };
-      const row = swipeAction(el("div", { class: "list-item" }, [
-        el("button", { class: "edit-remove", type: "button", onclick: () => row.reveal() }),
-        el("span", { class: "grow" }, [
-          el("div", {}, breakable(rule.host)),
-          el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
-        ])
-      ]), "Remove", removal);
-      list.append(row);
-    }
+    list.replaceChildren(
+      ...rules.map((rule) => {
+        const removal = async () => {
+          try {
+            await setRule(rule.host, "remove");
+            paint();
+            return true;
+          } catch {
+            toast("Something went wrong.");
+            return false;
+          }
+        };
+        const row = swipeAction(el("div", { class: "list-item" }, [
+          el("button", { class: "edit-remove", type: "button", onclick: () => row.reveal() }),
+          el("span", { class: "grow" }, [
+            el("div", {}, breakable(rule.host)),
+            el("div", { class: "tiny", text: rule.action === "allow" ? "Allow" : "Block" })
+          ])
+        ]), "Remove", removal);
+        return row;
+      })
+    );
   };
 
   const paint = async () => {
@@ -126,9 +127,8 @@ function rulesGroup(onCount) {
       show(rules);
     } catch {
       if (run !== generation) return;
-      clear(list);
       onCount(0);
-      list.append(emptyState("warning", "Couldn't load rules", "Check your connection and try again.", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
+      list.replaceChildren(emptyState("warning", "Couldn't load rules", "Check your connection and try again.", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
     }
   };
 
