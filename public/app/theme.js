@@ -2,8 +2,6 @@ const STORAGE_KEY = "adblock.theme";
 const MODES = ["system", "light", "dark"];
 const COLORS = { light: "#f2f2f7", dark: "#000000" };
 
-export const themeEvents = new EventTarget();
-
 const query = matchMedia("(prefers-color-scheme: light)");
 
 function detect() {
@@ -45,7 +43,6 @@ export function setTheme(next) {
     localStorage.setItem(STORAGE_KEY, next);
   } catch {}
   applyTheme();
-  themeEvents.dispatchEvent(new CustomEvent("changed"));
 }
 
 query.addEventListener("change", () => {
