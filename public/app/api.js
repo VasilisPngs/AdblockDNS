@@ -1,3 +1,5 @@
+import { report } from "./report.js";
+
 const TIMEOUT = 15000;
 
 export const apiEvents = new EventTarget();
@@ -15,13 +17,20 @@ function setStatus(next) {
 }
 
 async function call(path, options = {}) {
-  const response = await fetch(path, {
-    ...options,
-    headers: options.body ? { "content-type": "application/json" } : undefined,
-    redirect: "manual",
-    cache: "no-store",
-    signal: AbortSignal.timeout(TIMEOUT)
-  });
+  const route = path.split("?")[0];
+  let response;
+  try {
+    response = await fetch(path, {
+      ...options,
+      headers: options.body ? { "content-type": "application/json" } : undefined,
+      redirect: "manual",
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT)
+    });
+  } catch (error) {
+    report("network", `${route} unreachable`, error.message);
+    throw error;
+  }
   if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403) {
     setStatus("auth");
     const error = new Error("auth_required");
@@ -30,6 +39,7 @@ async function call(path, options = {}) {
   }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
+    report("api", `${response.status} ${route}`, "");
     const error = new Error(payload.error || `http_${response.status}`);
     error.code = payload.error || `http_${response.status}`;
     error.detail = payload.detail;
