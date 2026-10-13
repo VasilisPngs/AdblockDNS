@@ -15,9 +15,7 @@ export function report(kind, message, detail) {
     stack: String(detail || "").slice(0, 1000),
     route: location.pathname
   });
-  try {
-    if (navigator.sendBeacon && navigator.sendBeacon("/api/report", new Blob([body], { type: "application/json" }))) return;
-  } catch {}
+  if (navigator.sendBeacon("/api/report", new Blob([body], { type: "application/json" }))) return;
   fetch("/api/report", {
     method: "POST",
     headers: { "content-type": "application/json" },
