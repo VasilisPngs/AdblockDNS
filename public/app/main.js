@@ -90,7 +90,7 @@ function render(force = false) {
     }
     watchBars();
   };
-  if (direction && document.startViewTransition && !document.documentElement.dataset.nav) {
+  if (direction && !document.documentElement.dataset.nav) {
     document.documentElement.dataset.nav = direction;
     const transition = document.startViewTransition(update);
     transition.finished.finally(() => delete document.documentElement.dataset.nav);
