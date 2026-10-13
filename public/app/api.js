@@ -1,6 +1,6 @@
 import { report } from "./report.js";
 
-const TIMEOUT = 15000;
+const TIMEOUT_MS = 15000;
 
 export const apiEvents = new EventTarget();
 
@@ -25,7 +25,7 @@ async function call(path, options = {}) {
       headers: options.body ? { "content-type": "application/json" } : undefined,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT)
+      signal: AbortSignal.timeout(TIMEOUT_MS)
     });
   } catch (error) {
     report("network", `${route} unreachable`, error.message);
