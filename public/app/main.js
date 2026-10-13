@@ -1,6 +1,6 @@
 import { el, spinner } from "./dom.js";
 import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
-import { applyTheme, themeEvents } from "./theme.js";
+import { applyTheme } from "./theme.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
 import { apiEvents, currentState, currentStatus, refresh } from "./api.js";
 import { renderHome, updateHome } from "./views/home.js";
@@ -128,7 +128,6 @@ async function boot() {
   applyTheme();
   apiEvents.addEventListener("changed", () => render());
   apiEvents.addEventListener("status", () => render());
-  themeEvents.addEventListener("changed", () => render(true));
   startRouter(() => render(true));
   await refresh().catch(() => {});
   setInterval(() => {
