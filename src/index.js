@@ -44,6 +44,7 @@ const ANSWER_CACHE_MAX = 4000;
 const STALE_GRACE_MS = 6 * 3600000;
 const STALE_TTL = 30;
 const REFRESH_GAP_MS = 5000;
+const LIST_HEAD_TIMEOUT_MS = 5000;
 
 const answers = new Map();
 
@@ -439,7 +440,7 @@ const listSources = (env) =>
   env.DB.prepare("SELECT url, name FROM sources ORDER BY created_at, url").all();
 
 async function listHead(url) {
-  const response = await fetch(url, { headers: { range: "bytes=0-4095", "user-agent": "adblock-list-builder" } });
+  const response = await fetch(url, { headers: { range: "bytes=0-4095", "user-agent": "adblock-list-builder" }, signal: AbortSignal.timeout(LIST_HEAD_TIMEOUT_MS) });
   if (!response.ok || !response.body) return null;
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
