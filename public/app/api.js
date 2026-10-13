@@ -100,9 +100,8 @@ export async function setRule(host, action) {
 }
 
 export async function addDevice(name) {
-  const result = await call("/api/devices", { method: "POST", body: JSON.stringify({ name }) });
+  await call("/api/devices", { method: "POST", body: JSON.stringify({ name }) });
   await refresh();
-  return result.token;
 }
 
 export async function renameDevice(token, name) {
