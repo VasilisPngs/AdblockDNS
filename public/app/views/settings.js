@@ -130,7 +130,14 @@ export function renderSettings(container) {
           el("span", { class: "grow", text: "Theme" }),
           el(
             "select",
-            { class: "row-select", onchange: (event) => setTheme(event.target.value) },
+            {
+              class: "row-select",
+              onchange: (event) => {
+                const next = event.target.value;
+                event.target.blur();
+                setTheme(next);
+              }
+            },
             themeModes().map((mode) =>
               el("option", {
                 value: mode,
