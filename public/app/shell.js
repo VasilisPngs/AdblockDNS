@@ -56,6 +56,7 @@ function paintBars() {
     if (root.style.getPropertyValue("--bar-h") !== height) root.style.setProperty("--bar-h", height);
   }
   root.classList.toggle("bar-stuck", stuck);
+  root.classList.toggle("scrolled", scrolled);
   const view = document.querySelector(".view");
   const heading = view.querySelector("h1");
   const title = heading ? heading.textContent : view.dataset.title || "";
