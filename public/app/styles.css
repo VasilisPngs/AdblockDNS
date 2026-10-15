@@ -951,7 +951,7 @@ select.row-select {
   border-radius: var(--radius-full);
   background: currentColor;
   transform-origin: 50% 10px;
-  animation: spinner-pulse 1s linear infinite;
+  animation: spinner-pulse 1s steps(8, jump-none) infinite;
 }
 
 @keyframes spinner-in {
@@ -960,7 +960,7 @@ select.row-select {
 
 @keyframes spinner-pulse {
   from { opacity: 1; }
-  to { opacity: 0.15; }
+  to { opacity: 0.055; }
 }
 
 .sheet-backdrop {
