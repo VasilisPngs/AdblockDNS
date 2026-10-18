@@ -1,5 +1,5 @@
-import { el, spinner } from "./dom.js";
-import { startShell, scrollViewTop, watchBars, placeLens } from "./shell.js";
+import { el, loading, emptyState } from "./dom.js";
+import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { applyTheme } from "./theme.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
 import { apiEvents, currentState, currentStatus, refresh } from "./api.js";
@@ -11,7 +11,7 @@ import { renderSettings, renderDevice } from "./views/settings.js";
 const view = document.getElementById("view");
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
-const tabs = [...document.querySelectorAll(".tab")];
+const tabs = [...document.querySelectorAll(".nav-item")];
 
 const VIEWS = { home: renderHome, protection: renderProtection, settings: renderSettings, device: renderDevice };
 const DEPTH = { device: 1 };
@@ -24,7 +24,6 @@ let pressing = false;
 
 function isEditing() {
   const active = document.activeElement;
-  if (view.querySelector(".swiping")) return true;
   return Boolean(active) && view.contains(active) && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
 }
 
@@ -33,19 +32,15 @@ function signIn() {
 }
 
 function signInCard() {
-  return el("div", { class: "card" }, [
-    el("h2", { text: "Sign in" }),
-    el("div", { class: "tiny", text: "The dashboard is private. Your devices keep resolving DNS either way." }),
-    el("button", { class: "btn primary", type: "button", text: "Sign in", onclick: signIn })
-  ]);
+  const state = emptyState("shield", "Sign in", "The dashboard is private. Your devices keep resolving DNS either way.", el("button", { class: "btn", type: "button", text: "Sign in", onclick: signIn }));
+  state.classList.add("page");
+  return state;
 }
 
 function offlineCard() {
-  return el("div", { class: "card" }, [
-    el("h2", { text: "Offline" }),
-    el("div", { class: "tiny", text: "The dashboard could not load." }),
-    el("button", { class: "btn primary", type: "button", text: "Try again", onclick: () => refresh().catch(() => {}) })
-  ]);
+  const state = emptyState("warning", "Offline", "The dashboard could not load.", el("button", { class: "btn", type: "button", text: "Try again", onclick: () => refresh().catch(() => {}) }));
+  state.classList.add("page");
+  return state;
 }
 
 function paint(route) {
@@ -53,10 +48,9 @@ function paint(route) {
   barLead.replaceChildren();
   barActions.replaceChildren();
   delete view.dataset.title;
-  delete view.dataset.editing;
   if (currentStatus() === "auth") view.append(signInCard());
   else if (!currentState() && currentStatus() === "failed") view.append(offlineCard());
-  else if (!currentState()) view.append(spinner());
+  else if (!currentState()) view.append(loading());
   else VIEWS[route.name](view, route.params);
 }
 
@@ -70,7 +64,6 @@ function render(force = false) {
   const key = `${route.name}:${route.params.id || ""}`;
   const { restore, animate } = navigation();
   for (const tab of tabs) tab.classList.toggle("current", tab.getAttribute("href") === route.tab);
-  placeLens(animate);
   if (!force && key === lastKey && route.name === "home" && currentStatus() !== "auth" && updateHome(view)) {
     watchBars();
     return;
@@ -116,7 +109,6 @@ document.addEventListener("pointerdown", () => (pressing = true), true);
 document.addEventListener("pointerup", release, true);
 document.addEventListener("pointercancel", release, true);
 view.addEventListener("focusout", renderDeferred);
-view.addEventListener("swipeend", renderDeferred);
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refresh().then(refreshLog).catch(() => {});

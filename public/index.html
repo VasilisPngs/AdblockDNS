@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Adblock</title>
 <meta name="description" content="DNS-level ad and tracker blocking with your own upstream DNS.">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#faf9fe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0e12" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preload" href="/fonts/google-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/app/styles.css">
 <link rel="modulepreload" href="/app/main.js">
 <link rel="modulepreload" href="/app/dom.js">
@@ -48,29 +49,28 @@ retint();
 </script>
 <div id="app">
   <header class="topbar">
-    <div id="bar-lead" class="bar-group bar-lead"></div>
-    <span id="bar-title" class="bar-title"></span>
-    <div id="bar-actions" class="bar-group bar-trail"></div>
+    <div id="bar-lead" class="bar-lead"></div>
+    <h1 id="bar-title" class="bar-title"></h1>
+    <div id="bar-actions" class="bar-actions"></div>
   </header>
   <main id="view" class="view"></main>
-  <nav class="tabbar">
-    <span class="tab-lens"></span>
-    <a class="tab" href="/" data-link>
-      <svg viewBox="0 2 24 20"><path d="M5.8 20.5Q3.25 20.5 3.25 17.95L3.25 11.55Q3.25 9.8 4.62 8.7L10.28 4.17Q12 2.8 13.72 4.17L19.38 8.7Q20.75 9.8 20.75 11.55L20.75 17.95Q20.75 20.5 18.2 20.5L15.7 20.5Q14.05 20.5 14.05 18.85L14.05 15.45Q14.05 15.1 13.7 15.1L10.3 15.1Q9.95 15.1 9.95 15.45L9.95 18.85Q9.95 20.5 8.3 20.5Z"/></svg>
-      <span>Home</span>
+  <nav class="navbar">
+    <a class="nav-item" href="/" data-link>
+      <span class="nav-indicator"><svg class="icon off" viewBox="0 -960 960 960"><path d="M240-200h120v-200q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400v200h120v-360L480-740 240-560v360Zm-80 0v-360q0-19 8.5-36t23.5-28l240-180q21-16 48-16t48 16l240 180q15 11 23.5 28t8.5 36v360q0 33-23.5 56.5T720-120H560q-17 0-28.5-11.5T520-160v-200h-80v200q0 17-11.5 28.5T400-120H240q-33 0-56.5-23.5T160-200Zm320-270Z"/></svg><svg class="icon on" viewBox="0 -960 960 960"><path d="M160-200v-360q0-19 8.5-36t23.5-28l240-180q21-16 48-16t48 16l240 180q15 11 23.5 28t8.5 36v360q0 33-23.5 56.5T720-120H600q-17 0-28.5-11.5T560-160v-200q0-17-11.5-28.5T520-400h-80q-17 0-28.5 11.5T400-360v200q0 17-11.5 28.5T360-120H240q-33 0-56.5-23.5T160-200Z"/></svg></span>
+      <span class="nav-label">Home</span>
     </a>
-    <a class="tab" href="/protection" data-link>
-      <svg viewBox="0 2 24 20"><mask id="shield-cut"><rect width="24" height="24" fill="#fff"/><path d="M9.12 12.31L11.18 14.37L14.88 10.25" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></mask><path d="M4.04 7.47Q4.04 5.73 5.64 5.07L10.57 3.03Q12 2.44 13.43 3.03L18.36 5.07Q19.96 5.73 19.96 7.47V11.59C19.96 16.14 16.96 19.93 12.96 21.26Q12 21.58 11.04 21.26C7.04 19.93 4.04 16.14 4.04 11.59Z" mask="url(#shield-cut)"/></svg>
-      <span>Protection</span>
+    <a class="nav-item" href="/protection" data-link>
+      <span class="nav-indicator"><svg class="icon off" viewBox="0 -960 960 960"><path d="M467-85q-6-1-12-3-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1q-7 0-13-1Zm13-79q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z"/></svg><svg class="icon on" viewBox="0 -960 960 960"><path d="M467-85q-6-1-12-3-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1q-7 0-13-1Z"/></svg></span>
+      <span class="nav-label">Protection</span>
     </a>
-    <a class="tab" href="/settings" data-link>
-      <svg viewBox="0 2 24 20"><path d="M9.56 6.11Q10.13 5.88 10.18 5.08L10.21 4.58Q10.25 3.78 11.05 3.78L12.95 3.78Q13.75 3.78 13.79 4.58L13.82 5.08Q13.87 5.88 14.44 6.11L14.44 6.11Q15 6.35 15.6 5.82L15.98 5.49Q16.57 4.96 17.14 5.52L18.48 6.86Q19.04 7.43 18.51 8.02L18.18 8.4Q17.65 9 17.89 9.56L17.89 9.56Q18.12 10.13 18.92 10.18L19.42 10.21Q20.22 10.25 20.22 11.05L20.22 12.95Q20.22 13.75 19.42 13.79L18.92 13.82Q18.12 13.87 17.89 14.44L17.89 14.44Q17.65 15 18.18 15.6L18.51 15.98Q19.04 16.57 18.48 17.14L17.14 18.48Q16.57 19.04 15.98 18.51L15.6 18.18Q15 17.65 14.44 17.89L14.44 17.89Q13.87 18.12 13.82 18.92L13.79 19.42Q13.75 20.22 12.95 20.22L11.05 20.22Q10.25 20.22 10.21 19.42L10.18 18.92Q10.13 18.12 9.56 17.89L9.56 17.89Q9 17.65 8.4 18.18L8.02 18.51Q7.43 19.04 6.86 18.48L5.52 17.14Q4.96 16.57 5.49 15.98L5.82 15.6Q6.35 15 6.11 14.44L6.11 14.44Q5.88 13.87 5.08 13.82L4.58 13.79Q3.78 13.75 3.78 12.95L3.78 11.05Q3.78 10.25 4.58 10.21L5.08 10.18Q5.88 10.13 6.11 9.56L6.11 9.56Q6.35 9 5.82 8.4L5.49 8.02Q4.96 7.43 5.52 6.86L6.86 5.52Q7.43 4.96 8.02 5.49L8.4 5.82Q9 6.35 9.56 6.11ZM14.6 12a2.6 2.6 0 1 1-5.2 0 2.6 2.6 0 0 1 5.2 0Z"/></svg>
-      <span>Settings</span>
+    <a class="nav-item" href="/settings" data-link>
+      <span class="nav-indicator"><svg class="icon off" viewBox="0 -960 960 960"><path d="M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm7-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"/></svg><svg class="icon on" viewBox="0 -960 960 960"><path d="M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm49-260q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Z"/></svg></span>
+      <span class="nav-label">Settings</span>
     </a>
   </nav>
 </div>
-<div id="sheet-host"></div>
-<div id="toast-host" class="toast-host" popover="manual"></div>
+<div id="dialog-host"></div>
+<div id="snackbar-host" class="snackbar-host" popover="manual"></div>
 <script type="module" src="/app/report.js"></script>
 <script type="module" src="/app/main.js"></script>
 </body>
