@@ -1035,18 +1035,11 @@ html.locked {
   align-items: center;
   gap: 16px;
   min-height: 72px;
-  padding: 16px 24px;
-  border-radius: 28px;
-  background: var(--md-surface-container-highest);
-  color: var(--md-on-surface);
-  font: 400 1.25rem/1.75rem var(--md-font);
-  cursor: pointer;
-  transition: background-color var(--md-default-effects), color var(--md-default-effects);
-}
-
-.main-switch:has(.switch:checked) {
+  padding: 12px 20px 12px 32px;
+  border-radius: 42px;
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
+  cursor: pointer;
 }
 
 .panel {
