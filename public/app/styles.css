@@ -443,7 +443,7 @@ input:focus-visible {
   padding-block: 12px;
 }
 
-.list-item:not(.article):has(.supporting) {
+.list-item:has(.supporting) {
   min-height: 72px;
   padding-block: 12px;
 }
@@ -809,7 +809,7 @@ html.locked {
   left: 12px;
   max-width: calc(100% - 24px);
   padding: 0 4px;
-  background: var(--field-bg, var(--md-surface-container-high));
+  background: var(--md-surface-container-high);
   color: var(--md-on-surface-variant);
   white-space: nowrap;
   overflow: hidden;
@@ -1021,26 +1021,6 @@ html.locked {
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
   cursor: pointer;
-}
-
-.panel {
-  --field-bg: var(--md-surface-container);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--md-surface-container);
-}
-
-.panel .field {
-  margin-top: 4px;
-}
-
-.row-buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 
 .btn.tonal {

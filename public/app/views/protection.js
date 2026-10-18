@@ -1,4 +1,4 @@
-import { el, icon, iconButton, snackbar, openDialog, confirmDialog, textField, guarded, breakable, loading, emptyState } from "../dom.js";
+import { el, icon, iconButton, snackbar, openDialog, confirmDialog, promptDialog, textField, guarded, breakable, loading, emptyState } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
 
@@ -36,7 +36,6 @@ function blocklistsGroup(state) {
   const compiled = new Map((state.list.compiled || []).map((entry) => [entry.url, entry]));
   const sources = state.list.sources || [];
   const list = el("div", { class: "list" });
-  if (sources.length === 0) list.append(emptyState("shield", "No blocklists", "Only your custom rules apply."));
   for (const source of sources) {
     const built = compiled.get(source.url);
     const remove = guarded(async () => {
@@ -65,6 +64,35 @@ function blocklistsGroup(state) {
   return section("Blocklists", list, el("p", { class: "note", text: `Updated ${relativeTime(Date.parse(state.list.builtAt))}.` }));
 }
 
+function addRule(onAdded) {
+  openDialog((close) => {
+    const add = el("button", { class: "btn text", type: "submit", text: "Add", disabled: true });
+    const domain = textField("Domain", { ...URL_INPUT, placeholder: "example.com", enterKeyHint: "done", oninput: (event) => (add.disabled = !event.target.value.trim()) });
+    let action = "block";
+    const choice = (value, label) =>
+      el("label", { class: "choice" }, [el("input", { type: "radio", class: "radio", name: "rule", checked: value === action, onchange: () => (action = value) }), el("span", { text: label })]);
+    const submit = guarded(async () => {
+      const host = domain.querySelector("input").value.trim().toLowerCase();
+      if (!host) return;
+      add.disabled = true;
+      try {
+        await setRule(host, action);
+        close();
+        onAdded();
+      } catch (error) {
+        add.disabled = false;
+        snackbar(error.code === "invalid_host" ? "That is not a valid domain." : "Something went wrong.");
+      }
+    });
+    return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
+      el("h2", { text: "Add rule" }),
+      domain,
+      el("div", { class: "choices" }, [choice("block", "Block"), choice("allow", "Allow")]),
+      el("div", { class: "dialog-actions" }, [el("button", { class: "btn text", type: "button", text: "Cancel", onclick: close }), add])
+    ]);
+  });
+}
+
 function rulesGroup() {
   const list = el("div", { class: "list" });
   let generation = 0;
@@ -79,15 +107,17 @@ function rulesGroup() {
       }
     });
 
+  const addRow = () => el("button", { class: "list-item action add", type: "button", onclick: () => addRule(paint) }, [icon("add"), el("span", { class: "grow", text: "Add rule" })]);
+
   const show = (rules) => {
-    if (rules.length === 0) return list.replaceChildren(emptyState("list", "No rules yet", "Block or allow a domain below."));
     list.replaceChildren(
       ...rules.map((rule) =>
         el("div", { class: "list-item manage" }, [
           el("span", { class: "grow" }, [el("div", {}, breakable(rule.host)), el("div", { class: "supporting", text: rule.action === "allow" ? "Allow" : "Block" })]),
           iconButton("close", remove(rule.host))
         ])
-      )
+      ),
+      addRow()
     );
   };
 
@@ -103,44 +133,20 @@ function rulesGroup() {
     }
   };
 
-  const field = textField("Domain", { ...URL_INPUT, placeholder: "example.com", enterKeyHint: "done" });
-  const input = field.querySelector("input");
-  const submit = guarded(async (action) => {
-    const host = input.value.trim().toLowerCase();
-    if (!host) return;
-    try {
-      await setRule(host, action);
-      input.value = "";
-      paint();
-    } catch (error) {
-      snackbar(error.code === "invalid_host" ? "That is not a valid domain." : "Something went wrong.");
-    }
-  });
-
   if (cachedRules()) show(cachedRules());
   else list.append(loading());
   paint();
-  return section(
-    "Custom rules",
-    list,
-    el("form", { class: "panel", onsubmit: (event) => { event.preventDefault(); submit("block"); } }, [
-      field,
-      el("div", { class: "row-buttons" }, [
-        el("button", { class: "btn tonal", type: "button", text: "Allow", onclick: () => submit("allow") }),
-        el("button", { class: "btn", type: "submit", text: "Block" })
-      ])
-    ])
-  );
+  return section("Custom rules", list);
 }
 
 function resolverGroup(settings) {
-  const field = textField("DoH URL", { ...URL_INPUT, placeholder: "https://example.com/dns-query", enterKeyHint: "done", value: settings.resolver });
-  const input = field.querySelector("input");
-  const submit = guarded(async () => {
-    input.blur();
+  const value = el("div", { class: "supporting" }, breakable(settings.resolver));
+  const edit = guarded(async () => {
+    const next = await promptDialog("Upstream DNS", currentState().settings.resolver, { label: "DoH URL", hint: "https://example.com/dns-query", action: "Save", cancel: "Cancel", required: true, input: { ...URL_INPUT, onfocus: (event) => { event.target.setSelectionRange(0, 0); event.target.scrollLeft = 0; } } });
+    if (!next) return;
     try {
-      const saved = await saveSettings({ resolver: input.value.trim() });
-      input.value = saved.resolver;
+      const saved = await saveSettings({ resolver: next });
+      value.replaceChildren(...breakable(saved.resolver));
       snackbar("Saved");
     } catch (error) {
       const message = {
@@ -150,13 +156,7 @@ function resolverGroup(settings) {
       snackbar(message || "Something went wrong.");
     }
   });
-  return section(
-    "Upstream DNS",
-    el("form", { class: "panel", onsubmit: (event) => { event.preventDefault(); submit(); } }, [
-      field,
-      el("div", { class: "row-buttons" }, el("button", { class: "btn", type: "submit", text: "Save" }))
-    ])
-  );
+  return section("Upstream DNS", el("div", { class: "list" }, el("button", { class: "list-item action", type: "button", onclick: edit }, el("span", { class: "grow" }, [el("div", { text: "DoH URL" }), value]))));
 }
 
 export function renderProtection(container) {
