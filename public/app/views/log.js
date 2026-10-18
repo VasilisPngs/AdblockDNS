@@ -1,4 +1,4 @@
-import { el, toast, breakable, icon, spinner, emptyState } from "../dom.js";
+import { el, snackbar, breakable, icon, iconButton, loading, emptyState, filterChip, chipStrip, chooseDialog } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
 import { currentState, cachedRules, loadLog, loadRules, setRule } from "../api.js";
 
@@ -22,32 +22,32 @@ function timeFormatter() {
   return new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 }
 
-function actionButton(label, extra, onclick) {
+function actionButton(label, variant, onclick) {
   return el(
     "button",
-    { class: `btn small log-action${extra}`, type: "button", onclick },
+    { class: `btn ${variant} log-action`, type: "button", onclick },
     ACTION_LABELS.map((text) => el("span", text === label ? { text } : { class: "ghost-label", text }))
   );
 }
 
 function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
-  const classes = ["log-row"];
-  if (entry.action === "block") classes.push("blocked");
+  const blocked = entry.action === "block";
   const known = ruleMap.get(entry.name);
-  const actions = el("div", { class: "log-actions" });
 
   const apply = async (host, action) => {
     try {
       await setRule(host, action);
       repaint();
     } catch {
-      toast("Something went wrong.");
+      snackbar("Something went wrong.");
     }
   };
 
-  if (known) actions.append(actionButton("Remove", " ghost danger", () => apply(entry.name, "remove")));
-  else if (entry.action === "block") actions.append(actionButton("Allow", "", () => apply(entry.name, "allow")));
-  else actions.append(actionButton("Block", "", () => apply(entry.name, "block")));
+  const action = known
+    ? actionButton("Remove", "text", () => apply(entry.name, "remove"))
+    : blocked
+      ? actionButton("Allow", "tonal", () => apply(entry.name, "allow"))
+      : actionButton("Block", "tonal", () => apply(entry.name, "block"));
 
   const day = dayLabel(entry.at);
   const time = clock.format(new Date(entry.at));
@@ -57,10 +57,11 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
   if (entry.rule && entry.rule !== entry.name) meta.push(entry.rule);
   if (known) meta.push(`Rule: ${known === "allow" ? "Allow" : "Block"}`);
 
-  return el("div", { class: classes.join(" ") }, [
+  return el("div", { class: blocked ? "list-item log-row blocked" : "list-item log-row" }, [
+    icon(blocked ? "block" : "allowed"),
     el("div", { class: "log-name" }, breakable(entry.name)),
-    el("div", { class: "log-meta", text: meta.join(" · ") }),
-    actions
+    el("div", { class: "log-meta supporting", text: meta.join(" · ") }),
+    action
   ]);
 }
 
@@ -75,7 +76,7 @@ export function renderLog(container) {
   if (device && !devices.some((item) => String(item.created_at) === device)) device = "";
   const ruleMap = new Map();
   const deviceNames = new Map(devices.map((item) => [item.token, item.name]));
-  const listNode = el("div", { class: "card flush log-list" });
+  const listNode = el("div", { class: "list log-list" });
   const sentinel = el("div", { class: "log-sentinel" });
   const clock = timeFormatter();
   let generation = 0;
@@ -114,7 +115,7 @@ export function renderLog(container) {
   const paint = async () => {
     const run = ++generation;
     clearTimeout(timer);
-    if (!listNode.firstChild) listNode.append(spinner());
+    if (!listNode.firstChild) listNode.append(loading());
     listNode.classList.add("busy");
     try {
       const [page, { rules }] = await Promise.all([loadLog(query()), loadRules()]);
@@ -210,52 +211,42 @@ export function renderLog(container) {
   }, { rootMargin: "100% 0px" });
   observer.observe(sentinel);
 
-  const chips = el("div", { class: "chips" });
-  for (const [value, label] of FILTERS) {
-    chips.append(
-      el("button", {
-        class: value === filter ? "chip on" : "chip",
-        type: "button",
-        text: label,
-        onclick: () => {
-          filter = value;
-          for (const node of chips.children) node.classList.toggle("on", node.textContent === label);
-          paint();
-        }
-      })
-    );
-  }
-
-  const filters = el("div", { class: "filter-row" }, [chips]);
-  const edges = () => {
-    chips.classList.toggle("more-start", chips.scrollLeft > 1);
-    chips.classList.toggle("more-end", chips.scrollLeft + chips.clientWidth < chips.scrollWidth - 1);
-  };
-  chips.addEventListener("scroll", edges, { passive: true });
-  new ResizeObserver(edges).observe(chips);
+  let menu = null;
   if (devices.length > 0) {
-    const picker = el(
-      "select",
-      {
-        class: device ? "chip-select active" : "chip-select",
-        onchange: (event) => {
-          device = event.target.value;
-          event.target.blur();
-          picker.classList.toggle("active", Boolean(device));
-          paint();
-        }
-      },
-      [
-        el("option", { value: "", text: "All devices", selected: device === "" }),
-        ...devices.map((item) => el("option", { value: String(item.created_at), text: item.name, selected: device === String(item.created_at) }))
-      ]
-    );
-    filters.append(picker);
+    const options = [{ value: "", label: "All devices" }, ...devices.map((item) => ({ value: String(item.created_at), label: item.name }))];
+    const name = el("span");
+    const paintMenu = () => {
+      name.textContent = device ? options.find((option) => option.value === device).label : "Device";
+      menu.className = device ? "chip menu on" : "chip menu";
+    };
+    menu = el("button", {
+      type: "button",
+      onclick: async () => {
+        const next = await chooseDialog("Device", options, device);
+        if (next === null || next === device) return;
+        device = next;
+        paintMenu();
+        paint();
+      }
+    }, [name, icon("dropdown")]);
+    paintMenu();
   }
+  const filterChips = () => [
+    ...FILTERS.map(([value, label]) =>
+      filterChip(label, value === filter, () => {
+        if (value === filter) return;
+        filter = value;
+        chips.replaceChildren(...filterChips());
+        paint();
+      })
+    ),
+    menu
+  ].filter(Boolean);
+  const chips = chipStrip(filterChips());
 
   const searchBox = el("input", {
     type: "search",
-    placeholder: "Search",
+    placeholder: "Search domains",
     maxLength: 253,
     enterKeyHint: "search",
     autocapitalize: "none",
@@ -268,33 +259,27 @@ export function renderLog(container) {
     },
     oninput: (event) => {
       search = event.target.value.trim();
-      searchRow.classList.toggle("filled", Boolean(event.target.value));
+      searchBar.classList.toggle("filled", Boolean(event.target.value));
       clearTimeout(typing);
       typing = setTimeout(paint, 250);
     }
   });
-  const cancel = el(
-    "button",
-    {
-      class: "search-cancel",
-      type: "button",
-      onpointerdown: (event) => event.preventDefault(),
-      onclick: () => {
-        searchBox.blur();
-        if (!searchBox.value) return;
-        searchBox.value = "";
-        search = "";
-        searchRow.classList.remove("filled");
-        clearTimeout(typing);
-        paint();
-      }
+  const clear = iconButton(
+    "close",
+    () => {
+      searchBox.value = "";
+      searchBar.classList.remove("filled");
+      if (!search) return;
+      search = "";
+      clearTimeout(typing);
+      paint();
     },
-    icon("close")
+    { onpointerdown: (event) => event.preventDefault() }
   );
-  const searchRow = el("div", { class: search ? "search-row filled" : "search-row" }, [searchBox, cancel]);
+  const searchBar = el("label", { class: search ? "search-bar filled" : "search-bar" }, [icon("search"), searchBox, clear]);
 
-  container.append(el("h2", { class: "prominent", text: "Query log" }));
-  container.append(el("div", { class: "list-bar log-bar" }, [filters, searchRow]));
+  container.append(el("h2", { text: "Query log" }));
+  container.append(el("div", { class: "list-bar log-bar" }, [chips, searchBar]));
   container.append(listNode);
   live = { node: listNode, paint };
   restore();

@@ -1,4 +1,4 @@
-import { el, toast, switchInput } from "../dom.js";
+import { el, snackbar, switchInput } from "../dom.js";
 import { currentState, saveSettings } from "../api.js";
 import { renderLog } from "./log.js";
 
@@ -18,19 +18,19 @@ export function renderHome(container) {
       await saveSettings({ enabled: next });
     } catch {
       paint(label, input, currentState().settings.enabled);
-      toast("Something went wrong.");
+      snackbar("Something went wrong.");
     }
   });
   paint(label, input, settings.enabled);
-  container.append(el("h1", { text: "Home" }));
-  container.append(el("div", { class: "card tight home-switch" }, [el("label", { class: "switch" }, [label, input])]));
+  container.dataset.title = "Home";
+  container.append(el("label", { class: "main-switch" }, [label, input]));
   renderLog(container);
 }
 
 export function updateHome(container) {
   const state = currentState();
-  const label = container.querySelector(".home-switch .switch > span");
-  const input = container.querySelector(".home-switch .switch-input");
+  const label = container.querySelector(".main-switch > span");
+  const input = container.querySelector(".main-switch > .switch");
   if (!state || !label || !input) return false;
   paint(label, input, state.settings.enabled);
   return true;
