@@ -44,7 +44,7 @@ function record(path, push) {
   remember();
 }
 
-export function navigate(path) {
+function navigate(path) {
   if (path !== location.pathname) record(path, true);
   go(false);
 }

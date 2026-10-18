@@ -38,7 +38,7 @@ export function guarded(action) {
   };
 }
 
-export function svg(tag, props = {}, children = []) {
+function svg(tag, props = {}, children = []) {
   const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
   for (const [key, value] of Object.entries(props)) node.setAttribute(key, value);
   for (const child of [].concat(children)) node.append(child);
@@ -117,7 +117,7 @@ function outline(from, to, progress, turn) {
   return `${d}Z`;
 }
 
-export function loadingIndicator({ contained = false, determinate = false } = {}) {
+function loadingIndicator({ contained = false, determinate = false } = {}) {
   const path = svg("path");
   const node = el("div", { class: contained ? "loading-indicator contained" : "loading-indicator" }, svg("svg", { viewBox: `0 0 ${SIZE} ${SIZE}` }, path));
   let frame = 0;
