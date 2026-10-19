@@ -114,6 +114,28 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refresh().then(refreshLog).catch(() => {});
 });
 
+const UPDATE_CHECK_MS = 60000;
+
+function watchServiceWorker() {
+  const replacing = Boolean(navigator.serviceWorker.controller);
+  let updated = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (replacing) updated = true;
+  });
+  navigator.serviceWorker.register("/sw.js").then((registration) => {
+    let checkedAt = Date.now();
+    addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        if (updated && !isEditing() && !document.querySelector("dialog[open]")) location.reload();
+        return;
+      }
+      if (Date.now() - checkedAt < UPDATE_CHECK_MS) return;
+      checkedAt = Date.now();
+      registration.update().catch(() => {});
+    });
+  });
+}
+
 async function boot() {
   startShell();
   if (new URL(location.href).searchParams.has("signin")) history.replaceState({}, "", location.pathname);
@@ -125,6 +147,7 @@ async function boot() {
   setInterval(() => {
     if (document.visibilityState === "visible" && currentRoute().name === "home") refresh().catch(() => {});
   }, 60000);
+  watchServiceWorker();
 }
 
 boot();
