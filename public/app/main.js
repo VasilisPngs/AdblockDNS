@@ -138,7 +138,6 @@ function watchServiceWorker() {
 
 async function boot() {
   startShell();
-  if (new URL(location.href).searchParams.has("signin")) history.replaceState({}, "", location.pathname);
   applyTheme();
   apiEvents.addEventListener("changed", () => render());
   apiEvents.addEventListener("status", () => render());
