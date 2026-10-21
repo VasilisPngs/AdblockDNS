@@ -1,4 +1,4 @@
-import { el, snackbar, breakable, icon, iconButton, loading, emptyState, filterChip, chipStrip, chooseDialog } from "../dom.js";
+import { el, snackbar, breakable, icon, iconButton, loading, emptyState, filterChip, chipStrip, chooseDialog, keepFocus } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
 import { currentState, cachedRules, loadLog, loadRules, setRule } from "../api.js";
 
@@ -127,8 +127,7 @@ export function renderLog(container) {
       more = page.more;
       shown = page.log;
       remember();
-      if (page.log.length === 0) listNode.replaceChildren(emptyNode());
-      else listNode.replaceChildren(...rows(page.log), sentinel);
+      keepFocus(listNode, () => listNode.replaceChildren(...(page.log.length === 0 ? [emptyNode()] : [...rows(page.log), sentinel])));
     } catch {
       if (run !== generation) return;
       newest = null;
@@ -237,7 +236,7 @@ export function renderLog(container) {
       filterChip(label, value === filter, () => {
         if (value === filter) return;
         filter = value;
-        chips.replaceChildren(...filterChips());
+        keepFocus(chips, () => chips.replaceChildren(...filterChips()));
         paint();
       })
     ),

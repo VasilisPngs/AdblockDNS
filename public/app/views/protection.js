@@ -1,4 +1,4 @@
-import { el, icon, iconButton, snackbar, openDialog, confirmDialog, promptDialog, textField, guarded, breakable, loading, emptyState } from "../dom.js";
+import { el, icon, iconButton, snackbar, openDialog, confirmDialog, promptDialog, textField, guarded, breakable, loading, emptyState, keepFocus } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
 
@@ -110,14 +110,16 @@ function rulesGroup() {
   const addRow = () => el("button", { class: "list-item action add", type: "button", onclick: () => addRule(paint) }, [icon("add"), el("span", { class: "grow", text: "Add rule" })]);
 
   const show = (rules) => {
-    list.replaceChildren(
-      ...rules.map((rule) =>
-        el("div", { class: "list-item manage" }, [
-          el("span", { class: "grow" }, [el("div", {}, breakable(rule.host)), el("div", { class: "supporting", text: rule.action === "allow" ? "Allow" : "Block" })]),
-          iconButton("close", `Remove ${rule.host}`, remove(rule.host))
-        ])
-      ),
-      addRow()
+    keepFocus(list, () =>
+      list.replaceChildren(
+        ...rules.map((rule) =>
+          el("div", { class: "list-item manage" }, [
+            el("span", { class: "grow" }, [el("div", {}, breakable(rule.host)), el("div", { class: "supporting", text: rule.action === "allow" ? "Allow" : "Block" })]),
+            iconButton("close", `Remove ${rule.host}`, remove(rule.host))
+          ])
+        ),
+        addRow()
+      )
     );
   };
 
