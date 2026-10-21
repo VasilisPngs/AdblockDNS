@@ -1221,3 +1221,45 @@ html.locked {
     transition: visibility 0s 230ms;
   }
 }
+
+.tooltip {
+  position: fixed;
+  inset: auto;
+  min-width: 40px;
+  max-width: 200px;
+  min-height: 24px;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--md-inverse-surface);
+  color: var(--md-inverse-on-surface);
+  font: 400 0.75rem/1rem var(--md-font);
+  letter-spacing: 0.025rem;
+  text-align: center;
+  pointer-events: none;
+  animation: fade-in var(--md-fast-effects);
+}
+
+.announcer {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog,
+  .dialog::backdrop,
+  .snackbar,
+  .tooltip {
+    animation: none;
+    transition: none;
+  }
+
+  .log-row.fresh {
+    animation: none;
+  }
+}

@@ -18,7 +18,7 @@ function lastQuery(device) {
 }
 
 export function renderDevice(container, params) {
-  barLead.append(iconButton("back", () => goBack("/settings")));
+  barLead.append(iconButton("back", "Back", () => goBack("/settings")));
   const state = currentState();
   if (!state) return;
   const device = state.devices.find((item) => String(item.created_at) === params.id);
