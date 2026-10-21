@@ -56,7 +56,7 @@ function blocklistsGroup(state) {
             text: built ? `${built.domains.toLocaleString(LOCALE)} domains` : state.settings.deployHookSet ? "Updating now" : "Applies on the next update"
           })
         ]),
-        iconButton("trash", remove)
+        iconButton("trash", `Remove ${source.name || source.url}`, remove)
       ])
     );
   }
@@ -114,7 +114,7 @@ function rulesGroup() {
       ...rules.map((rule) =>
         el("div", { class: "list-item manage" }, [
           el("span", { class: "grow" }, [el("div", {}, breakable(rule.host)), el("div", { class: "supporting", text: rule.action === "allow" ? "Allow" : "Block" })]),
-          iconButton("close", remove(rule.host))
+          iconButton("close", `Remove ${rule.host}`, remove(rule.host))
         ])
       ),
       addRow()

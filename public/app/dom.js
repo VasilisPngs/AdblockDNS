@@ -22,7 +22,7 @@ function append(node, children) {
 }
 
 export function breakable(text) {
-  return text.split(/(?<=[./])/).flatMap((part, index) => (index ? [document.createElement("wbr"), part] : [part]));
+  return text.split(/(?<=[./])/).flatMap((part, index) => (index ? [el("wbr", { ariaHidden: "true" }), part] : [part]));
 }
 
 export function guarded(action) {
@@ -68,11 +68,84 @@ const ICONS = {
   pencil: "M200-200h57l391-391-57-57-391 391v57Zm-40 80q-17 0-28.5-11.5T120-160v-97q0-16 6-30.5t17-25.5l505-504q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L313-143q-11 11-25.5 17t-30.5 6h-97Zm600-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z"
 };
 
-export function icon(name) {
-  return svg("svg", { class: "icon", viewBox: "0 -960 960 960", "data-icon": name }, svg("path", { d: ICONS[name] }));
+export function icon(name, label) {
+  const meaning = label ? { role: "img", "aria-label": label } : { "aria-hidden": "true" };
+  return svg("svg", { class: "icon", viewBox: "0 -960 960 960", "data-icon": name, ...meaning }, svg("path", { d: ICONS[name] }));
 }
 
-export const iconButton = (name, onClick, props = {}) => el("button", { class: "icon-btn", type: "button", onclick: onClick, ...props }, icon(name));
+export const iconButton = (name, label, onClick, props = {}) => el("button", { class: "icon-btn", type: "button", ariaLabel: label, onclick: onClick, ...props }, icon(name));
+
+export const glide = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
+
+let ids = 0;
+const uid = () => `id-${++ids}`;
+
+const announcer = el("div", { class: "announcer", ariaLive: "polite" });
+
+function announce(message) {
+  ([...document.querySelectorAll("dialog:modal")].pop() || document.body).append(announcer);
+  announcer.textContent = "";
+  setTimeout(() => (announcer.textContent = message), 100);
+}
+
+let tip = null;
+let tipTimer = 0;
+
+function hideTip() {
+  clearTimeout(tipTimer);
+  if (tip) tip.remove();
+  tip = null;
+}
+
+function showTip(target) {
+  hideTip();
+  if (!target.isConnected) return;
+  tip = el("div", { class: "tooltip", popover: "manual", ariaHidden: "true", text: target.ariaLabel });
+  document.body.append(tip);
+  tip.showPopover();
+  const box = target.getBoundingClientRect();
+  const above = box.top - tip.offsetHeight - 4;
+  tip.style.left = `${Math.min(Math.max(8, box.left + box.width / 2 - tip.offsetWidth / 2), innerWidth - tip.offsetWidth - 8)}px`;
+  tip.style.top = `${above >= 8 ? above : box.bottom + 4}px`;
+}
+
+export function startTooltips() {
+  document.addEventListener("pointerover", (event) => {
+    const target = event.pointerType === "mouse" ? event.target.closest(".icon-btn[aria-label]") : null;
+    if (!target || target.contains(event.relatedTarget)) return;
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => showTip(target), 500);
+  });
+  document.addEventListener("pointerout", (event) => {
+    const target = event.target.closest(".icon-btn");
+    if (target && !target.contains(event.relatedTarget)) hideTip();
+  });
+  document.addEventListener("focusin", (event) => {
+    if (event.target.matches(".icon-btn[aria-label]:focus-visible")) showTip(event.target);
+  });
+  document.addEventListener("focusout", hideTip);
+  document.addEventListener("pointerdown", hideTip, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideTip();
+  });
+  addEventListener("scroll", hideTip, { capture: true, passive: true });
+}
+
+const ARROWS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+
+export function startArrowKeys() {
+  document.addEventListener("keydown", (event) => {
+    const step = ARROWS[event.key];
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input[type=text], textarea")) return;
+    const group = event.target.closest(".list, .chips");
+    if (!group) return;
+    const items = [...group.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled)")].filter((node) => node.closest(".list, .chips") === group);
+    const index = items.indexOf(event.target);
+    if (index < 0) return;
+    event.preventDefault();
+    items[(index + step + items.length) % items.length].focus();
+  });
+}
 
 const TAU = Math.PI * 2;
 const POINTS = 96;
@@ -116,7 +189,7 @@ function outline(from, to, progress, turn) {
 
 function loadingIndicator() {
   const path = svg("path");
-  const node = el("div", { class: "loading-indicator" }, svg("svg", { viewBox: `0 0 ${SIZE} ${SIZE}` }, path));
+  const node = el("div", { class: "loading-indicator", role: "progressbar", ariaLabel: "Loading" }, svg("svg", { viewBox: `0 0 ${SIZE} ${SIZE}` }, path));
   let started = 0;
   const draw = (now) => {
     if (!node.isConnected && started) return;
@@ -139,7 +212,7 @@ export function emptyState(symbol, title, message, action) {
 }
 
 export function switchInput(checked, onChange) {
-  return el("input", { type: "checkbox", class: "switch", checked, onchange: (event) => onChange(event.target.checked) });
+  return el("input", { type: "checkbox", class: "switch", role: "switch", checked, onchange: (event) => onChange(event.target.checked) });
 }
 
 function edgeFade(strip) {
@@ -152,7 +225,7 @@ function edgeFade(strip) {
   return strip;
 }
 
-export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", onclick: onClick }, [selected ? icon("check") : null, label]);
+export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", ariaPressed: String(selected), onclick: onClick }, [selected ? icon("check") : null, label]);
 
 export function chipStrip(chips) {
   const strip = el("div", { class: "chips" }, chips);
@@ -171,6 +244,7 @@ export function snackbar(message) {
   if (host.matches(":popover-open")) host.hidePopover();
   host.replaceChildren(node);
   host.showPopover();
+  announce(message);
   const drop = () => {
     node.remove();
     if (!host.children.length && host.matches(":popover-open")) host.hidePopover();
@@ -201,10 +275,10 @@ function unlockPage(app) {
   scrollTo({ top, behavior: "instant" });
 }
 
-export function openDialog(build, onClose) {
+export function openDialog(build, onClose, role = null) {
   const host = document.getElementById("dialog-host");
   const app = document.getElementById("app");
-  const dialog = el("dialog", { class: "dialog", tabIndex: -1 });
+  const dialog = el("dialog", { class: "dialog", tabIndex: -1, role });
   let closed = false;
   const close = () => {
     if (closed) return;
@@ -233,11 +307,15 @@ export function openDialog(build, onClose) {
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close();
   });
   append(dialog, build(close));
+  const heading = dialog.querySelector("h2");
+  if (heading) {
+    heading.id ||= uid();
+    dialog.setAttribute("aria-labelledby", heading.id);
+  }
   host.append(dialog);
   lockPage(app);
   dialog.showModal();
-  const field = dialog.querySelector("input:not([type=radio])");
-  (field || dialog).focus();
+  (dialog.querySelector("input:not([type=radio])") || dialog.querySelector("input[type=radio]:checked, button:not(:disabled), [href]") || dialog).focus();
   return close;
 }
 
@@ -299,7 +377,8 @@ export function confirmDialog(title, message, action, cancel) {
           })
         ])
       ],
-      () => resolve(answer)
+      () => resolve(answer),
+      "alertdialog"
     );
   });
 }
@@ -307,12 +386,13 @@ export function confirmDialog(title, message, action, cancel) {
 export function chooseDialog(title, options, current) {
   return new Promise((resolve) => {
     let answer = null;
+    const heading = el("h2", { id: uid(), text: title });
     openDialog(
       (close) => [
-        el("h2", { text: title }),
+        heading,
         el(
           "div",
-          { class: "choices" },
+          { class: "choices", role: "radiogroup", "aria-labelledby": heading.id },
           options.map((option) =>
             el("label", { class: "choice" }, [
               el("input", {

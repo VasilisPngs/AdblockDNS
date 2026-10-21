@@ -22,10 +22,10 @@ function timeFormatter() {
   return new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 }
 
-function actionButton(label, variant, onclick) {
+function actionButton(label, host, variant, onclick) {
   return el(
     "button",
-    { class: `btn ${variant} log-action`, type: "button", onclick },
+    { class: `btn ${variant} log-action`, type: "button", ariaLabel: `${label} ${host}`, onclick },
     ACTION_LABELS.map((text) => el("span", text === label ? { text } : { class: "ghost-label", text }))
   );
 }
@@ -44,10 +44,10 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
   };
 
   const action = known
-    ? actionButton("Remove", "text", () => apply(entry.name, "remove"))
+    ? actionButton("Remove", entry.name, "text", () => apply(entry.name, "remove"))
     : blocked
-      ? actionButton("Allow", "tonal", () => apply(entry.name, "allow"))
-      : actionButton("Block", "tonal", () => apply(entry.name, "block"));
+      ? actionButton("Allow", entry.name, "tonal", () => apply(entry.name, "allow"))
+      : actionButton("Block", entry.name, "tonal", () => apply(entry.name, "block"));
 
   const day = dayLabel(entry.at);
   const time = clock.format(new Date(entry.at));
@@ -221,6 +221,7 @@ export function renderLog(container) {
     };
     menu = el("button", {
       type: "button",
+      ariaHasPopup: "dialog",
       onclick: async () => {
         const next = await chooseDialog("Device", options, device);
         if (next === null || next === device) return;
@@ -247,6 +248,7 @@ export function renderLog(container) {
   const searchBox = el("input", {
     type: "search",
     placeholder: "Search domains",
+    ariaLabel: "Search domains",
     maxLength: 253,
     enterKeyHint: "search",
     autocapitalize: "none",
@@ -266,6 +268,7 @@ export function renderLog(container) {
   });
   const clear = iconButton(
     "close",
+    "Clear search",
     () => {
       searchBox.value = "";
       searchBar.classList.remove("filled");

@@ -1,4 +1,4 @@
-import { el, loading, emptyState } from "./dom.js";
+import { el, loading, emptyState, startTooltips, startArrowKeys } from "./dom.js";
 import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { applyTheme } from "./theme.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
@@ -63,7 +63,12 @@ function render(force = false) {
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
   const { restore, animate } = navigation();
-  for (const tab of tabs) tab.classList.toggle("current", tab.getAttribute("href") === route.tab);
+  for (const tab of tabs) {
+    const current = tab.getAttribute("href") === route.tab;
+    tab.classList.toggle("current", current);
+    tab.ariaSelected = String(current);
+    tab.tabIndex = current ? 0 : -1;
+  }
   if (!force && key === lastKey && route.name === "home" && currentStatus() !== "auth" && updateHome(view)) {
     watchBars();
     return;
@@ -84,7 +89,7 @@ function render(force = false) {
     }
     watchBars();
   };
-  if (direction && !document.documentElement.dataset.nav) {
+  if (direction && !document.documentElement.dataset.nav && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.documentElement.dataset.nav = direction;
     const transition = document.startViewTransition(update);
     transition.finished.finally(() => delete document.documentElement.dataset.nav);
@@ -110,6 +115,21 @@ document.addEventListener("pointerdown", () => (pressing = true), true);
 document.addEventListener("pointerup", release, true);
 document.addEventListener("pointercancel", release, true);
 view.addEventListener("focusout", renderDeferred);
+
+const TAB_KEYS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+document.querySelector(".navbar").addEventListener("keydown", (event) => {
+  const index = tabs.indexOf(event.target);
+  if (index < 0) return;
+  if (event.key === " ") {
+    event.preventDefault();
+    return event.target.click();
+  }
+  const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : TAB_KEYS[event.key] ? (index + TAB_KEYS[event.key] + tabs.length) % tabs.length : -1;
+  if (next < 0) return;
+  event.preventDefault();
+  tabs[next].focus();
+});
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") refresh().then(refreshLog).catch(() => {});
@@ -139,6 +159,8 @@ function watchServiceWorker() {
 
 async function boot() {
   startShell();
+  startTooltips();
+  startArrowKeys();
   applyTheme();
   apiEvents.addEventListener("changed", () => render());
   apiEvents.addEventListener("status", () => render());
