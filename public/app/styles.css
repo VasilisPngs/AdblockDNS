@@ -258,10 +258,6 @@ input:focus-visible {
   inset: 4px;
 }
 
-.icon-btn.selected {
-  color: var(--md-primary);
-}
-
 .navbar {
   position: fixed;
   left: 0;
@@ -711,12 +707,6 @@ input:focus-visible {
   fill: currentColor;
 }
 
-.loading-indicator.contained {
-  border-radius: 50%;
-  background: var(--md-primary-container);
-  color: var(--md-on-primary-container);
-}
-
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -1056,12 +1046,6 @@ html.locked {
 .btn.tonal {
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
-}
-
-.btn .icon {
-  width: 20px;
-  height: 20px;
-  margin-inline-start: -4px;
 }
 
 .view > h2 {

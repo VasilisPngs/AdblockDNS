@@ -63,7 +63,6 @@ const ICONS = {
   pause: "M428.5-331.5Q440-343 440-360v-240q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v240q0 17 11.5 28.5T400-320q17 0 28.5-11.5Zm160 0Q600-343 600-360v-240q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v240q0 17 11.5 28.5T560-320q17 0 28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z",
   warning: "M109-120q-11 0-20-5.5T75-140q-5-9-5.5-19.5T75-180l370-640q6-10 15.5-15t19.5-5q10 0 19.5 5t15.5 15l370 640q6 10 5.5 20.5T885-140q-5 9-14 14.5t-20 5.5H109Zm69-80h604L480-720 178-200Zm330.5-51.5Q520-263 520-280t-11.5-28.5Q497-320 480-320t-28.5 11.5Q440-297 440-280t11.5 28.5Q463-240 480-240t28.5-11.5Zm0-120Q520-383 520-400v-120q0-17-11.5-28.5T480-560q-17 0-28.5 11.5T440-520v120q0 17 11.5 28.5T480-360q17 0 28.5-11.5ZM480-460Z",
   device: "M280-40q-33 0-56.5-23.5T200-120v-720q0-33 23.5-56.5T280-920h400q33 0 56.5 23.5T760-840v124q18 7 29 22t11 34v80q0 19-11 34t-29 22v404q0 33-23.5 56.5T680-40H280Zm0-80h400v-720H280v720Zm0 0v-720 720Zm228.5-611.5Q520-743 520-760t-11.5-28.5Q497-800 480-800t-28.5 11.5Q440-777 440-760t11.5 28.5Q463-720 480-720t28.5-11.5Z",
-  list: "m680-264-76 76q-11 11-28 11t-28-11q-11-11-11-28t11-28l76-76-76-76q-11-11-11-28t11-28q11-11 28-11t28 11l76 76 76-76q11-11 28-11t28 11q11 11 11 28t-11 28l-76 76 76 76q11 11 11 28t-11 28q-11 11-28 11t-28-11l-76-76Zm-26-369 142-142q12-12 28-11.5t28 12.5q11 12 11 28t-11 28L683-548q-12 12-28 12t-28-12l-86-86q-11-11-11-28t11-28q11-11 28-11t28 11l57 57ZM120-360h280q17 0 28.5 11.5T440-320q0 17-11.5 28.5T400-280H120q-17 0-28.5-11.5T80-320q0-17 11.5-28.5T120-360Zm0-320h280q17 0 28.5 11.5T440-640q0 17-11.5 28.5T400-600H120q-17 0-28.5-11.5T80-640q0-17 11.5-28.5T120-680Z",
   shield: "M467-85q-6-1-12-3-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1q-7 0-13-1Zm13-79q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z",
   download: "M465-339.5q-7-2.5-13-8.5L308-492q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T365-549l75 75v-286q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v286l75-75q12-12 28.5-11.5T652-548q11 12 11.5 28T652-492L508-348q-6 6-13 8.5t-15 2.5q-8 0-15-2.5ZM240-160q-33 0-56.5-23.5T160-240v-80q0-17 11.5-28.5T200-360q17 0 28.5 11.5T240-320v80h480v-80q0-17 11.5-28.5T760-360q17 0 28.5 11.5T800-320v80q0 33-23.5 56.5T720-160H240Z",
   pencil: "M200-200h57l391-391-57-57-391 391v57Zm-40 80q-17 0-28.5-11.5T120-160v-97q0-16 6-30.5t17-25.5l505-504q12-11 26.5-17t30.5-6q16 0 31 6t26 18l55 56q12 11 17.5 26t5.5 30q0 16-5.5 30.5T817-647L313-143q-11 11-25.5 17t-30.5 6h-97Zm600-584-56-56 56 56Zm-141 85-28-29 57 57-29-28Z"
@@ -94,8 +93,6 @@ const oval = (ratio, power, tilt) => (angle) => {
   const y = Math.abs(Math.sin(angle - tilt)) / ratio;
   return (x ** power + y ** power) ** (-1 / power);
 };
-const circle = () => 1;
-
 const SEQUENCE = [wave(10, 0.3, 0.6), wave(9, 0.12, 1.6), polygon(5, 0.2), oval(0.58, 3.2, Math.PI / 4), wave(8, 0.14, 0.7), wave(4, 0.2, 1.8), oval(0.72, 2, -Math.PI / 4)];
 
 function settle(seconds) {
@@ -117,13 +114,11 @@ function outline(from, to, progress, turn) {
   return `${d}Z`;
 }
 
-function loadingIndicator({ contained = false, determinate = false } = {}) {
+function loadingIndicator() {
   const path = svg("path");
-  const node = el("div", { class: contained ? "loading-indicator contained" : "loading-indicator" }, svg("svg", { viewBox: `0 0 ${SIZE} ${SIZE}` }, path));
-  let frame = 0;
+  const node = el("div", { class: "loading-indicator" }, svg("svg", { viewBox: `0 0 ${SIZE} ${SIZE}` }, path));
   let started = 0;
   const draw = (now) => {
-    frame = 0;
     if (!node.isConnected && started) return;
     if (!started) started = now;
     const elapsed = now - started;
@@ -131,23 +126,9 @@ function loadingIndicator({ contained = false, determinate = false } = {}) {
     const progress = settle((elapsed % MORPH_MS) / 1000);
     const turn = ((step + progress) * TAU) / 4 + (elapsed / TURN_MS) * TAU;
     path.setAttribute("d", outline(SEQUENCE[step % SEQUENCE.length], SEQUENCE[(step + 1) % SEQUENCE.length], progress, turn));
-    frame = requestAnimationFrame(draw);
+    requestAnimationFrame(draw);
   };
-  node.progress = (value) => {
-    const amount = Math.min(1, Math.max(0, value));
-    path.setAttribute("d", outline(circle, SEQUENCE[0], amount, (-amount * Math.PI) + Math.PI / 10));
-  };
-  node.spin = () => {
-    if (frame) return;
-    started = 0;
-    frame = requestAnimationFrame(draw);
-  };
-  node.stop = () => {
-    cancelAnimationFrame(frame);
-    frame = 0;
-  };
-  if (determinate) node.progress(0);
-  else node.spin();
+  requestAnimationFrame(draw);
   return node;
 }
 
