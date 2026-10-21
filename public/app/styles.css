@@ -156,7 +156,7 @@ a {
   fill: currentColor;
 }
 
-:where(.icon-btn, .btn, .chip, .nav-indicator, .list-item.action)::after {
+:where(.icon-btn, .btn, .chip, .nav-indicator, .list-item.action, label.list-item, .main-switch)::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -168,13 +168,13 @@ a {
 }
 
 @media (hover: hover) {
-  :is(.icon-btn, .btn, .chip, .list-item.action):not(:disabled):hover::after,
+  :is(.icon-btn, .btn, .chip, .list-item.action, label.list-item, .main-switch):not(:disabled):hover::after,
   .nav-item:hover .nav-indicator::after {
     opacity: 0.08;
   }
 }
 
-:is(.icon-btn, .btn, .chip, .list-item.action):not(:disabled):active::after,
+:is(.icon-btn, .btn, .chip, .list-item.action, label.list-item, .main-switch):not(:disabled):active::after,
 .nav-item:active .nav-indicator::after {
   opacity: 0.1;
 }
@@ -423,11 +423,12 @@ input:focus-visible {
   width: 100%;
 }
 
-.list-item.action {
+.list-item.action,
+label.list-item {
   cursor: pointer;
 }
 
-.list-item.action::after {
+:is(.list-item.action, label.list-item)::after {
   background: var(--md-on-surface);
 }
 
@@ -456,12 +457,14 @@ input:focus-visible {
 }
 
 @media (hover: hover) {
-  .list > .list-item.action:not(:disabled):hover {
+  .list > .list-item.action:not(:disabled):hover,
+  .list > label.list-item:hover {
     border-radius: 12px;
   }
 }
 
-.list > .list-item.action:not(:disabled):active {
+.list > .list-item.action:not(:disabled):active,
+.list > label.list-item:active {
   border-radius: 16px;
 }
 
@@ -813,6 +816,12 @@ html.locked {
   box-shadow: inset 0 0 0 1px var(--md-primary);
 }
 
+@media (hover: hover) {
+  .field input:hover:not(:focus) {
+    border-color: var(--md-on-surface);
+  }
+}
+
 .field input::placeholder {
   color: var(--md-on-surface-variant);
   opacity: 0;
@@ -909,7 +918,6 @@ html.locked {
   overflow: visible;
   display: flex;
   flex-direction: column;
-  gap: 8px;
   pointer-events: none;
 }
 
@@ -949,7 +957,7 @@ html.locked {
   }
 }
 
-:root[data-nav] .topbar {
+:root:is([data-nav="push"], [data-nav="pop"]) .topbar {
   view-transition-name: topbar;
 }
 
@@ -971,6 +979,22 @@ html.locked {
 
 :root[data-nav="pop"]::view-transition-new(root) {
   animation-name: shared-axis-back-in, fade-in;
+}
+
+:root[data-nav="tab"]::view-transition-old(root) {
+  animation: fade-out var(--md-fast-effects) both;
+}
+
+:root[data-nav="tab"]::view-transition-new(root) {
+  animation: fade-in var(--md-default-effects) 149ms both;
+}
+
+:root[data-nav="tab"]::view-transition-old(navbar) {
+  display: none;
+}
+
+:root[data-nav="tab"]::view-transition-new(navbar) {
+  animation: none;
 }
 
 @keyframes shared-axis-out {
@@ -1032,6 +1056,7 @@ html.locked {
 }
 
 .main-switch {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 16px;
@@ -1040,6 +1065,8 @@ html.locked {
   border-radius: 42px;
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
+  font: 700 1rem/1.5rem var(--md-font);
+  letter-spacing: 0;
   cursor: pointer;
 }
 
@@ -1084,6 +1111,7 @@ html.locked {
 
 .search-bar > .icon {
   margin-inline-end: 12px;
+  color: var(--md-on-surface);
 }
 
 .search-bar input {
