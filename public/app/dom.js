@@ -293,6 +293,7 @@ function unlockPage(app) {
 
 export function openDialog(build, onClose, role = null) {
   const host = document.getElementById("dialog-host");
+  const keyboard = document.activeElement.matches(":focus-visible:not(input, textarea)");
   const app = document.getElementById("app");
   const dialog = el("dialog", { class: "dialog", tabIndex: -1, role });
   let closed = false;
@@ -331,7 +332,7 @@ export function openDialog(build, onClose, role = null) {
   host.append(dialog);
   lockPage(app);
   dialog.showModal();
-  (dialog.querySelector("input:not([type=radio])") || dialog.querySelector("input[type=radio]:checked, button:not(:disabled), [href]") || dialog).focus();
+  (dialog.querySelector("input:not([type=radio])") || (keyboard && dialog.querySelector("input[type=radio]:checked, button:not(:disabled), [href]")) || dialog).focus();
   return close;
 }
 
