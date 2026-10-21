@@ -1,4 +1,4 @@
-import { el, loading, emptyState, startTooltips, startArrowKeys } from "./dom.js";
+import { el, loading, emptyState, startTooltips, startArrowKeys, keepFocus } from "./dom.js";
 import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { applyTheme } from "./theme.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
@@ -8,6 +8,7 @@ import { refreshLog } from "./views/log.js";
 import { renderProtection } from "./views/protection.js";
 import { renderSettings, renderDevice } from "./views/settings.js";
 
+const app = document.getElementById("app");
 const view = document.getElementById("view");
 const barLead = document.getElementById("bar-lead");
 const barActions = document.getElementById("bar-actions");
@@ -80,7 +81,8 @@ function render(force = false) {
   const direction = animate && changed && lastTab ? (route.tab === lastTab ? lateral : "tab") : null;
   if (changed) positions.set(lastKey, scrollY);
   const update = () => {
-    paint(route);
+    if (changed) paint(route);
+    else keepFocus(app, () => paint(route));
     if (changed) {
       lastKey = key;
       lastTab = route.tab;
