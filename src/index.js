@@ -233,9 +233,9 @@ async function readMessage(request, url) {
 
 function logQuery(env, entry) {
   return env.DB.prepare(
-    "INSERT INTO queries (at, token, name, type, action, source, rule, ms) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
+    "INSERT INTO queries (at, token, name, type, action, source, rule) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"
   )
-    .bind(entry.at, entry.token, entry.name, entry.type, entry.action, entry.source, entry.rule, entry.ms)
+    .bind(entry.at, entry.token, entry.name, entry.type, entry.action, entry.source, entry.rule)
     .run()
     .catch(() => {});
 }
@@ -332,7 +332,7 @@ async function handleDns(request, env, ctx, url, token) {
 
   if (!failure) {
     const key = `${token}|${question.name}|${type}|${action}`;
-    const entry = { at: started, token, name: question.name, type, action, source: verdict.source, rule: verdict.rule, ms: Date.now() - started };
+    const entry = { at: started, token, name: question.name, type, action, source: verdict.source, rule: verdict.rule };
     if (settings.logEnabled && firstThisHour(key, hour)) ctx.waitUntil(logQuery(env, entry));
   }
   if (started - (seen.get(token) || 0) >= SEEN_INTERVAL_MS) {
