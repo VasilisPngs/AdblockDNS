@@ -69,7 +69,7 @@ test("adds, renames and removes devices", async () => {
 test("searches the last day of the log literally, by action, device and page", async () => {
   const now = Date.now();
   env.DB.sqlite.exec("DELETE FROM queries");
-  const insert = env.DB.sqlite.prepare("INSERT INTO queries (id, at, token, name, type, action, source, rule, ms) VALUES (?1, ?2, ?3, ?4, 'A', ?5, 'list', NULL, 1)");
+  const insert = env.DB.sqlite.prepare("INSERT INTO queries (id, at, token, name, type, action, source, rule) VALUES (?1, ?2, ?3, ?4, 'A', ?5, 'list', NULL)");
   insert.run(1, now - 2 * 86400000, TOKEN, "old_one.test", "block");
   insert.run(2, now - 1000, TOKEN, "a_b.test", "block");
   insert.run(3, now - 900, TOKEN, "axb.test", "allow");
