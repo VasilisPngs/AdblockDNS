@@ -1,11 +1,11 @@
 import { glide } from "./dom.js";
 
 const ROUTES = [
-  { pattern: /^\/$/, name: "home", tab: "/", params: () => ({}) },
-  { pattern: /^\/protection$/, name: "protection", tab: "/protection", params: () => ({}) },
-  { pattern: /^\/settings$/, name: "settings", tab: "/settings", params: () => ({}) },
-  { pattern: /^\/settings\/devices\/(\d+)$/, name: "device", tab: "/settings", params: (match) => ({ id: match[1] }) }
-];
+  ["/", "home", "/"],
+  ["/protection", "protection", "/protection"],
+  ["/settings", "settings", "/settings"],
+  ["/settings/devices/:id(\\d+)", "device", "/settings"]
+].map(([pathname, name, tab]) => ({ pattern: new URLPattern({ pathname }), name, tab }));
 
 const lastPaths = new Map();
 let renderer = null;
@@ -14,15 +14,15 @@ let motion = { restore: false, animate: true };
 export function currentRoute() {
   const path = location.pathname;
   for (const route of ROUTES) {
-    const match = path.match(route.pattern);
-    if (match) return { name: route.name, tab: route.tab, params: route.params(match) };
+    const match = route.pattern.exec({ pathname: path });
+    if (match) return { name: route.name, tab: route.tab, params: match.pathname.groups };
   }
   return { name: "home", tab: "/", params: {} };
 }
 
 export const navigation = () => motion;
 
-const known = (path) => ROUTES.some((route) => route.pattern.test(path));
+const known = (path) => ROUTES.some((route) => route.pattern.test({ pathname: path }));
 
 function previousEntry() {
   const index = window.navigation.currentEntry.index;
