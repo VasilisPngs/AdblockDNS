@@ -8,7 +8,6 @@ const listFile = new URL("../src/blocklist.txt", import.meta.url);
 const metaFile = new URL("../src/blocklist-meta.json", import.meta.url);
 const built = existsSync(listFile) && existsSync(metaFile);
 const ESSENTIAL = [
-  "vasilispngs.cloudflareaccess.com",
   "cloudflare-dns.com",
   "cloudflare.com",
   "apple.com",
