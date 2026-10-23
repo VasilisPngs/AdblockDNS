@@ -246,6 +246,7 @@ export function renderLog(container) {
 
   const searchBox = el("input", {
     type: "search",
+    name: "search",
     placeholder: "Search domains",
     ariaLabel: "Search domains",
     maxLength: 253,
