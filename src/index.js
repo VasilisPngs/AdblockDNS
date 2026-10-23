@@ -117,11 +117,7 @@ const SNAPSHOT = {
   tokens: new Set(snapshot.tokens)
 };
 
-const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" }
-  });
+const json = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
 const dnsResponse = (body, ttl) =>
   new Response(body, {
@@ -217,9 +213,8 @@ function invalidate() {
 
 async function readMessage(request, url) {
   if (request.method === "POST") {
-    const buffer = await request.arrayBuffer();
-    if (buffer.byteLength === 0 || buffer.byteLength > MAX_MESSAGE_BYTES) return null;
-    return new Uint8Array(buffer);
+    const message = await request.bytes();
+    return message.length > 0 && message.length <= MAX_MESSAGE_BYTES ? message : null;
   }
   const encoded = url.searchParams.get("dns");
   if (!encoded) return null;
@@ -442,15 +437,11 @@ const listSources = (env) =>
 async function listHead(url) {
   const response = await fetch(url, { headers: { range: "bytes=0-4095", "user-agent": "adblock-list-builder" }, signal: AbortSignal.timeout(LIST_HEAD_TIMEOUT_MS) });
   if (!response.ok || !response.body) return null;
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
   let text = "";
-  while (text.length < 4096) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    text += decoder.decode(value, { stream: true });
+  for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
+    text += chunk;
+    if (text.length >= 4096) break;
   }
-  await reader.cancel().catch(() => {});
   return { text, headers: response.headers };
 }
 

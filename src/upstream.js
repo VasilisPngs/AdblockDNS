@@ -26,7 +26,7 @@ export async function resolve(resolver, message) {
       signal: AbortSignal.timeout(DOH_TIMEOUT_MS)
     });
     if (!response.ok) throw new Error(`upstream_http_${response.status}`);
-    const body = new Uint8Array(await response.arrayBuffer());
+    const body = await response.bytes();
     if (body.length < 12) throw new Error("upstream_short");
     if (!answersQuery(message, body)) throw new Error("upstream_mismatch");
     return { body, failure: null };

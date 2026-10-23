@@ -96,12 +96,8 @@ export function keepFocus(scope, work) {
 let ids = 0;
 const uid = () => `id-${++ids}`;
 
-const announcer = el("div", { class: "announcer", ariaLive: "polite" });
-
 function announce(message) {
-  ([...document.querySelectorAll("dialog:modal")].pop() || document.body).append(announcer);
-  announcer.textContent = "";
-  setTimeout(() => (announcer.textContent = message), 100);
+  ([...document.querySelectorAll("dialog:modal")].pop() || document).ariaNotify(message);
 }
 
 let tip = null;
@@ -231,16 +227,6 @@ export function switchInput(checked, onChange) {
   return el("input", { type: "checkbox", class: "switch", role: "switch", checked, onchange: (event) => onChange(event.target.checked) });
 }
 
-function edgeFade(strip) {
-  const edges = () => {
-    strip.classList.toggle("more-start", strip.scrollLeft > 1);
-    strip.classList.toggle("more-end", strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 1);
-  };
-  strip.addEventListener("scroll", edges, { passive: true });
-  new ResizeObserver(edges).observe(strip);
-  return strip;
-}
-
 export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", ariaPressed: String(selected), onclick: onClick }, [selected ? icon("check") : null, label]);
 
 export function chipStrip(chips) {
@@ -251,7 +237,7 @@ export function chipStrip(chips) {
     const over = pressed.getBoundingClientRect().right - strip.getBoundingClientRect().right;
     if (over > 0) strip.scrollLeft += over + 32;
   });
-  return edgeFade(strip);
+  return strip;
 }
 
 export function snackbar(message) {
@@ -341,7 +327,7 @@ const dialogActions = (buttons) => el("div", { class: "dialog-actions" }, button
 const textButton = (label, props = {}) => el("button", { class: "btn text", type: "button", text: label, ...props });
 
 export function textField(label, props = {}) {
-  const input = el("input", { type: "text", autocomplete: "off", placeholder: " ", ...props });
+  const input = el("input", { type: "text", name: "value", autocomplete: "off", placeholder: " ", ...props });
   return el("label", { class: "field" }, [input, el("span", { text: label })]);
 }
 
@@ -351,7 +337,7 @@ export function promptDialog(title, value, { label, hint, action, cancel, requir
     openDialog(
       (close) => {
         const done = textButton(action, { type: "submit" });
-        const input = el("input", { type: "text", autocomplete: "off", value: value || "", placeholder: hint || " ", enterKeyHint: "done", ...props });
+        const input = el("input", { type: "text", name: "value", autocomplete: "off", value: value || "", placeholder: hint || " ", enterKeyHint: "done", ...props });
         const initial = (value || "").trim();
         const check = () => {
           const next = input.value.trim();
