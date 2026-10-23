@@ -1,4 +1,4 @@
-const VERSION = "v9";
+const VERSION = "v10";
 const CACHE = `adblock-${VERSION}`;
 
 const SHELL = [
@@ -25,7 +25,7 @@ const SHELL = [
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
-  event.addRoutes?.({ condition: { urlPattern: "/api/*" }, source: "network" });
+  event.addRoutes({ condition: { urlPattern: "/api/*" }, source: "network" });
   event.waitUntil(
     caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: "reload" }))))
   );
@@ -56,7 +56,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/dns-query") || url.pathname === "/profile.mobileconfig") return;
+  if (url.pathname.startsWith("/dns-query") || url.pathname === "/profile.mobileconfig") return;
   if (url.searchParams.has("signin")) return;
   event.respondWith(shellFirst(request, request.mode === "navigate" ? "/" : request));
 });
