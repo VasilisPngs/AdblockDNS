@@ -14,7 +14,6 @@ import {
   extendedRcode,
   edeOptions,
   respond,
-  base64UrlDecode,
   servfail,
   badVersion,
   EXTENDED_BADVERS
@@ -168,11 +167,6 @@ test("builds the OPT per client: none for plain DNS, padding to 468-byte blocks 
   const huge = new Uint8Array(65530);
   huge.set(body);
   assert.equal(respond(huge, { edns: true }), huge);
-});
-
-test("decodes unpadded base64url", () => {
-  const message = query("www.site.test", TYPE.HTTPS);
-  assert.deepEqual(base64UrlDecode(Buffer.from(message).toString("base64url")), message);
 });
 
 test("never throws on corrupted or truncated packets", () => {

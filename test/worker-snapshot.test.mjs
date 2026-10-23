@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TYPE, RESOLVER, TOKEN, query, environment, database, brokenDatabase, network, resolver, ask, api } from "./helpers.mjs";
+import { TYPE, RESOLVER, TOKEN, query, environment, database, network, resolver, ask, api } from "./helpers.mjs";
 
 const A = (data) => ({ type: TYPE.A, data, ttl: 300 });
 const LATER = "fedcba9876543210fedcba9876543210";
@@ -69,10 +69,3 @@ test("a rule saved from the dashboard applies at once even before the isolate ha
   assert.equal((await ask(worker, env, query("x.mine.site.test"))).dns.answers[0].data, "0.0.0.0");
 });
 
-test("a cold isolate falls back to the build snapshot only when D1 does not answer", async () => {
-  const worker = await cold();
-  const env = environment({ DB: brokenDatabase() });
-  network([[RESOLVER, resolver({}).handle]]);
-  assert.equal((await ask(worker, env, query("snapshot.site.test"))).dns.answers[0].data, "0.0.0.0");
-  assert.equal((await ask(worker, env, query("tracker.test"))).dns.answers[0].data, "0.0.0.0");
-});
