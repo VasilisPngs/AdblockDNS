@@ -91,6 +91,7 @@ test("fails closed without Access settings and reports an outage of the key endp
 });
 
 test("picks up rotated keys and refuses a kid that is not published", async () => {
+  published.add("two");
   const { certs } = setup();
   assert.equal((await state(await sign({ kid: "two" }))).status, 200);
   assert.equal(certs.length, 1);
