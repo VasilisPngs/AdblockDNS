@@ -39,7 +39,7 @@ test("changes the resolver only to a reachable HTTPS resolver", async () => {
   const calls = network([
     [RESOLVER, zone.handle],
     [other, zone.handle],
-    [refusing, async (request) => dnsReply(new Uint8Array(await request.arrayBuffer()), { rcode: 5 })]
+    [refusing, async (request) => dnsReply(await request.bytes(), { rcode: 5 })]
   ]);
   for (const resolverUrl of ["http://dns.example/dns-query", "ftp://dns.example", "", "not a url"]) {
     assert.equal((await post("/api/settings", { resolver: resolverUrl })).json.error, "invalid_resolver", resolverUrl);
