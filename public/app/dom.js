@@ -224,7 +224,7 @@ export function emptyState(symbol, title, message, action) {
 }
 
 export function switchInput(checked, onChange) {
-  return el("input", { type: "checkbox", class: "switch", role: "switch", checked, onchange: (event) => onChange(event.target.checked) });
+  return el("input", { type: "checkbox", class: "switch", role: "switch", name: "enabled", checked, onchange: (event) => onChange(event.target.checked) });
 }
 
 export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", ariaPressed: String(selected), onclick: onClick }, [selected ? icon("check") : null, label]);
