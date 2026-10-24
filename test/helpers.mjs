@@ -215,7 +215,7 @@ export function network(routes) {
 export function resolver(zone) {
   const handled = [];
   const handle = async (request) => {
-    const message = new Uint8Array(await request.arrayBuffer());
+    const message = await request.bytes();
     const asked = parse(message);
     handled.push(asked);
     const entry = zone[`${asked.question.name}|${asked.question.type}`] ?? zone[asked.question.name];
@@ -236,7 +236,7 @@ export async function ask(worker, env, message, { token = TOKEN, method = "POST"
       : new Request(url, { method, body: message, headers: { "content-type": "application/dns-message" } });
   const response = await worker.fetch(request, env, ctx);
   await ctx.settle();
-  const body = new Uint8Array(await response.arrayBuffer());
+  const body = await response.bytes();
   const isDns = response.headers.get("content-type") === "application/dns-message";
   return { response, body, dns: isDns ? parse(body) : null, json: isDns ? null : JSON.parse(new TextDecoder().decode(body)) };
 }
