@@ -29,7 +29,7 @@ function isEditing() {
 }
 
 function signIn() {
-  location.href = `/?signin=${Date.now()}`;
+  location.href = "/api/signin";
 }
 
 function signInCard() {

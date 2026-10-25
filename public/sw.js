@@ -1,4 +1,4 @@
-const VERSION = "v14";
+const VERSION = "v15";
 const CACHE = `adblock-${VERSION}`;
 
 const SHELL = [
@@ -60,7 +60,6 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/dns-query") || url.pathname === "/profile.mobileconfig") return;
-  if (url.searchParams.has("signin")) return;
   event.respondWith(shellFirst(request, request.mode === "navigate" ? "/" : request));
 });
 

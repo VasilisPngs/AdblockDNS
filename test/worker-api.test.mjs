@@ -113,6 +113,12 @@ test("adds and removes list sources and asks for a rebuild each time", async () 
   assert.equal(rows("SELECT url FROM sources WHERE url LIKE 'https://lists.example/%'").length, 0);
 });
 
+test("sends a finished sign-in back to the dashboard", async () => {
+  const signin = await api(worker, env, "/api/signin");
+  assert.equal(signin.status, 302);
+  assert.equal(signin.headers.get("location"), "https://localhost/");
+});
+
 test("records client errors with a per-minute cap and answers unknown routes and methods", async () => {
   assert.equal((await post("/api/report", { message: "  " })).status, 200);
   for (let index = 0; index < 25; index += 1) await post("/api/report", { message: `boom ${index}`, route: "/" });
