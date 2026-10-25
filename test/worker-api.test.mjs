@@ -113,6 +113,13 @@ test("adds and removes list sources and asks for a rebuild each time", async () 
   assert.equal(rows("SELECT url FROM sources WHERE url LIKE 'https://lists.example/%'").length, 0);
 });
 
+test("refuses changes sent from another site but still answers reads", async () => {
+  const site = { "sec-fetch-site": "cross-site" };
+  assert.equal((await api(worker, env, "/api/settings", { method: "POST", body: { enabled: false }, headers: site })).status, 403);
+  assert.equal((await api(worker, env, "/api/rules", { method: "POST", body: { host: "example.com", action: "allow" }, headers: site })).status, 403);
+  assert.equal((await api(worker, env, "/api/state", { headers: site })).status, 200);
+});
+
 test("sends a finished sign-in back to the dashboard", async () => {
   const signin = await api(worker, env, "/api/signin");
   assert.equal(signin.status, 302);
