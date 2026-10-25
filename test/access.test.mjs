@@ -19,10 +19,10 @@ async function jwks() {
   return Response.json({ keys: list });
 }
 
-async function sign({ kid = "one", key = kid, alg = "RS256", ...overrides } = {}) {
+async function sign({ kid = "one", key = kid, ...overrides } = {}) {
   const now = Math.floor(Date.now() / 1000);
   const claims = { iss: "https://team.example", aud: ["aud-1"], exp: now + 600, iat: now, nbf: now, ...overrides };
-  const unsigned = `${encode({ alg, kid, typ: "JWT" })}.${encode(claims)}`;
+  const unsigned = `${encode({ alg: "RS256", kid, typ: "JWT" })}.${encode(claims)}`;
   const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", keys[key].privateKey, new TextEncoder().encode(unsigned));
   return `${unsigned}.${Buffer.from(signature).toString("base64url")}`;
 }
