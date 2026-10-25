@@ -674,6 +674,8 @@ export default {
     if (url.pathname === "/api/signin") return Response.redirect(new URL("/", url));
     const route = API[url.pathname];
     if (route || url.pathname === "/profile.mobileconfig") {
+      const site = request.headers.get("sec-fetch-site");
+      if (request.method !== "GET" && site && site !== "same-origin") return json({ error: "cross_site" }, 403);
       const access = await checkAccess(request, url, env);
       if (access === "unavailable") return json({ error: "access_unavailable" }, 503);
       if (access !== "ok") return json({ error: "forbidden" }, 403);
