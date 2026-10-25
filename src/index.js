@@ -671,6 +671,7 @@ export default {
     }
     if (url.pathname === "/dns-query" || url.pathname.startsWith("/dns-query/")) return json({ error: "unknown_device" }, 403);
 
+    if (url.pathname === "/api/signin") return Response.redirect(new URL("/", url));
     const route = API[url.pathname];
     if (route || url.pathname === "/profile.mobileconfig") {
       const access = await checkAccess(request, url, env);
