@@ -331,7 +331,7 @@ export function textField(label, props = {}) {
   return el("label", { class: "field" }, [input, el("span", { text: label })]);
 }
 
-export function promptDialog(title, value, { label, hint, action, cancel, required, invalid, input: props } = {}) {
+export function promptDialog(title, value, { label, hint, action, cancel, required, input: props } = {}) {
   return new Promise((resolve) => {
     let answer = null;
     openDialog(
@@ -341,7 +341,7 @@ export function promptDialog(title, value, { label, hint, action, cancel, requir
         const initial = (value || "").trim();
         const check = () => {
           const next = input.value.trim();
-          done.disabled = next === initial || (required && !next) || Boolean(invalid && invalid(next));
+          done.disabled = next === initial || (required && !next);
         };
         input.addEventListener("input", check);
         check();
