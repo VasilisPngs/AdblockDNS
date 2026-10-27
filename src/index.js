@@ -238,6 +238,7 @@ function logQuery(env, entry) {
 async function handleDns(request, env, ctx, url, token) {
   const started = Date.now();
   const { settings, rules, tokens } = await dnsState(env, ctx);
+  const stateMs = Date.now() - started;
   if (!tokens.has(token)) return json({ error: "unknown_device" }, 403);
 
   const message = await readMessage(request, url);
@@ -256,6 +257,7 @@ async function handleDns(request, env, ctx, url, token) {
   let failure = null;
   let extended = 0;
   let options = [];
+  let upstreamMs = null;
 
   if (verdict.action === "block") {
     body = blockedResponse(message, question, BLOCK_TTL);
@@ -290,7 +292,9 @@ async function handleDns(request, env, ctx, url, token) {
         );
       }
     } else {
+      const asked = Date.now();
       const fresh = await resolve(settings.resolver, forward);
+      upstreamMs = Date.now() - asked;
       failure = fresh.failure;
       if (!fresh.body) {
         body = servfail(message, question);
@@ -337,6 +341,7 @@ async function handleDns(request, env, ctx, url, token) {
     );
   }
 
+  console.log(JSON.stringify({ dns_timing: { ms: Date.now() - started, state: stateMs, upstream: upstreamMs, source: verdict.source, colo: request.cf?.colo || null } }));
   return dnsResponse(respond(body, client, extended, options), ttl);
 }
 
