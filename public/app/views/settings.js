@@ -99,7 +99,7 @@ function devicesGroup(state) {
 }
 
 function themeRow() {
-  const label = (mode) => mode[0].toUpperCase() + mode.slice(1);
+  const label = (mode) => ({ system: "System default", light: "Light", dark: "Dark" })[mode];
   const options = themeModes().map((mode) => ({ value: mode, label: label(mode) }));
   const value = el("div", { class: "supporting", text: label(themeMode()) });
   return el(
