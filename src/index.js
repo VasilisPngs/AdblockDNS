@@ -544,7 +544,7 @@ async function handleDevices(request, env) {
     invalidate();
     return json({ ok: true });
   }
-  const token = crypto.randomUUID().replace(/-/g, "");
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => byte.toString(16).padStart(2, "0")).join("");
   await env.DB.prepare("INSERT INTO devices (token, name, created_at) VALUES (?1, ?2, ?3)")
     .bind(token, name, Date.now())
     .run();

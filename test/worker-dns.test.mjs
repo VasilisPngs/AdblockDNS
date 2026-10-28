@@ -177,7 +177,7 @@ test("only known devices resolve", async () => {
     assert.equal((await worker.fetch(new Request(`https://adblock.example${path}`, { method: "POST", body: query("a.test") }), env, {})).status, 403);
   }
   const created = await api(worker, env, "/api/devices", { method: "POST", body: { name: "Laptop" } });
-  assert.match(created.json.token, /^[0-9a-f]{32}$/);
+  assert.match(created.json.token, /^[0-9a-f]{12}$/);
   assert.equal((await ask(worker, env, query("device.site.test"), { token: created.json.token })).dns.answers[0].data, "192.0.2.30");
   await api(worker, env, "/api/devices", { method: "POST", body: { action: "remove", token: created.json.token } });
   assert.equal((await ask(worker, env, query("device.site.test"), { token: created.json.token })).response.status, 403);
