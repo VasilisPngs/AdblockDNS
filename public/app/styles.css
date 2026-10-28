@@ -1101,7 +1101,7 @@ html.locked {
   background: var(--md-primary-container);
   color: var(--md-on-primary-container);
   font: 700 1rem/1.5rem var(--md-font);
-  letter-spacing: 0;
+  letter-spacing: 0.0094rem;
   cursor: pointer;
 }
 
