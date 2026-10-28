@@ -268,7 +268,7 @@ export function renderLog(container) {
   });
   const clear = iconButton(
     "close",
-    "Clear search",
+    "Clear query",
     () => {
       searchBox.value = "";
       searchBar.classList.remove("filled");
