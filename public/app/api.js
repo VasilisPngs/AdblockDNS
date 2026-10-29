@@ -99,6 +99,8 @@ export async function setRule(host, action) {
   await call("/api/rules", { method: "POST", body: JSON.stringify({ host, action }) });
 }
 
+export const diagnose = (device) => call("/api/diagnose", { method: "POST", body: JSON.stringify({ device }) });
+
 export async function addDevice(name) {
   await call("/api/devices", { method: "POST", body: JSON.stringify({ name }) });
   await refresh();
