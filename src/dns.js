@@ -136,13 +136,7 @@ export function normalizeQuery(message, question) {
   return { forward, client };
 }
 
-export function base64UrlDecode(value) {
-  const padded = value.replace(/-/g, "+").replace(/_/g, "/");
-  const binary = atob(padded + "=".repeat((4 - (padded.length % 4)) % 4));
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
-  return bytes;
-}
+export const base64UrlDecode = (value) => Uint8Array.fromBase64(value, { alphabet: "base64url" });
 
 function readName(message, start) {
   const labels = [];

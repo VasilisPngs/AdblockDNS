@@ -544,7 +544,7 @@ async function handleDevices(request, env) {
     invalidate();
     return json({ ok: true });
   }
-  const token = Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  const token = crypto.getRandomValues(new Uint8Array(6)).toHex();
   await env.DB.prepare("INSERT INTO devices (token, name, created_at) VALUES (?1, ?2, ?3)")
     .bind(token, name, Date.now())
     .run();
@@ -574,7 +574,7 @@ function mobileconfig(host, token, name) {
       }
     }
   ];
-  const encode = (value) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(value))));
+  const encode = (value) => new TextEncoder().encode(JSON.stringify(value)).toBase64();
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
