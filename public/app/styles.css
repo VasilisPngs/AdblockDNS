@@ -1118,10 +1118,6 @@ html.locked {
   min-height: 240px;
 }
 
-.diagnosis .loading {
-  min-height: 96px;
-}
-
 .log-bar {
   display: flex;
   flex-direction: column;
