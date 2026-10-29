@@ -22,7 +22,6 @@ import {
 import { decide } from "./blocklist.js";
 import { parseResolver, probe, resolve } from "./upstream.js";
 import { checkAccess } from "./access.js";
-import { handleDiagnose } from "./diagnose.js";
 import { HOST, listVersion } from "./listmeta.js";
 import meta from "./blocklist-meta.json";
 import snapshot from "./state-snapshot.json";
@@ -653,7 +652,6 @@ const API = {
   "/api/rules": { method: "ANY", handler: handleRules },
   "/api/log": { method: "GET", handler: handleLog },
   "/api/devices": { method: "POST", handler: handleDevices },
-  "/api/diagnose": { method: "POST", handler: handleDiagnose },
   "/api/sources": { method: "POST", handler: handleSources },
   "/api/report": { method: "POST", handler: handleReport }
 };
