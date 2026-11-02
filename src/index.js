@@ -123,8 +123,7 @@ const dnsResponse = (body, ttl) =>
   new Response(body, {
     headers: {
       "content-type": "application/dns-message",
-      "cache-control": ttl > 0 ? `max-age=${ttl}` : "no-store",
-      "content-length": String(body.length)
+      "cache-control": ttl > 0 ? `max-age=${ttl}` : "no-store"
     }
   });
 
