@@ -1,4 +1,4 @@
-const VERSION = "v30";
+const VERSION = "v31";
 const CACHE = `adblock-${VERSION}`;
 
 const SHELL = [
@@ -32,7 +32,7 @@ self.addEventListener("install", (event) => {
     { condition: { urlPattern: "/?" }, source: { cacheName: CACHE } }
   ]);
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: "reload" }))))
+    caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: "no-cache" }))))
   );
 });
 
