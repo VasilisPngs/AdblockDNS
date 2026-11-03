@@ -1,4 +1,4 @@
-const VERSION = "v29";
+const VERSION = "v30";
 const CACHE = `adblock-${VERSION}`;
 
 const SHELL = [
@@ -7,6 +7,7 @@ const SHELL = [
   "/app/styles.css",
   "/app/main.js",
   "/app/dom.js",
+  "/app/shapes.js",
   "/app/shell.js",
   "/app/format.js",
   "/app/theme.js",
