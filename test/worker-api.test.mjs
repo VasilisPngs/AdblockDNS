@@ -126,10 +126,12 @@ test("sends a finished sign-in back to the dashboard", async () => {
   assert.equal(signin.headers.get("location"), "https://localhost/");
 });
 
-test("records client errors with a per-minute cap and answers unknown routes and methods", async () => {
+test("logs client errors with a per-minute cap and answers unknown routes and methods", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
   assert.equal((await post("/api/report", { message: "  " })).status, 200);
   for (let index = 0; index < 25; index += 1) await post("/api/report", { message: `boom ${index}`, route: "/" });
-  assert.equal(rows("SELECT COUNT(*) AS n FROM errors")[0].n, 19);
+  assert.equal(logged.mock.callCount(), 19);
+  assert.deepEqual(JSON.parse(logged.mock.calls[0].arguments[0]).error.message, "boom 0");
   assert.equal((await api(worker, env, "/api/nothing")).status, 404);
   assert.equal((await api(worker, env, "/api/settings")).status, 405);
   assert.equal((await api(worker, env, "/api/state", { method: "POST", body: {} })).status, 405);

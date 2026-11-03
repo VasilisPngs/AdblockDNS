@@ -21,16 +21,14 @@ async function run(env, head) {
   return { hooks, heads, now };
 }
 
-test("prunes the log after a day and errors after 30 days", async () => {
+test("prunes the log after a day", async () => {
   const env = environment();
   const db = env.DB.sqlite;
   const now = Date.now();
   db.prepare("INSERT INTO queries (id, at, token, name, type, action, source) VALUES (1, ?1, 't', 'old.test', 'A', 'allow', 'none'), (2, ?2, 't', 'new.test', 'A', 'allow', 'none')").run(now - 25 * HOUR, now - HOUR);
-  db.prepare("INSERT INTO errors (at, kind, message) VALUES (?1, 'x', 'old'), (?2, 'x', 'new')").run(now - 31 * 24 * HOUR, now - 24 * HOUR);
   await run(env, () => new Response("! Version: v1\n"));
   const names = (sql) => db.prepare(sql).all().map((row) => Object.values(row)[0]);
   assert.deepEqual(names("SELECT name FROM queries"), ["new.test"]);
-  assert.deepEqual(names("SELECT message FROM errors"), ["new"]);
 });
 
 test("asks for a rebuild only when a source publishes a new version", async () => {

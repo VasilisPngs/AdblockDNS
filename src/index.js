@@ -38,7 +38,6 @@ const LOG_LIMIT = 200;
 const LOG_RETENTION_MS = 86400000;
 const HOUR_MS = 3600000;
 const SEEN_INTERVAL_MS = 60000;
-const ERROR_RETENTION_MS = 30 * 86400000;
 
 const ANSWER_CACHE_MAX = 4000;
 const STALE_GRACE_MS = 6 * 3600000;
@@ -344,21 +343,21 @@ const REPORT_LIMIT = 20;
 let reportWindow = 0;
 let reportCount = 0;
 
-function recordError(env, entry) {
-  return env.DB.prepare("INSERT INTO errors (at, kind, message, stack, route, agent) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")
-    .bind(
-      Date.now(),
-      String(entry.kind || "error").slice(0, 20),
-      String(entry.message || "").slice(0, 300),
-      String(entry.stack || "").slice(0, 1000) || null,
-      String(entry.route || "").slice(0, 120) || null,
-      String(entry.agent || "").slice(0, 200) || null
-    )
-    .run()
-    .catch(() => {});
+function logError(entry) {
+  console.error(
+    JSON.stringify({
+      error: {
+        kind: String(entry.kind || "error").slice(0, 20),
+        message: String(entry.message || "").slice(0, 300),
+        stack: String(entry.stack || "").slice(0, 1000) || null,
+        route: String(entry.route || "").slice(0, 120) || null,
+        agent: String(entry.agent || "").slice(0, 200) || null
+      }
+    })
+  );
 }
 
-async function handleReport(request, env) {
+async function handleReport(request) {
   const now = Date.now();
   if (now - reportWindow > REPORT_WINDOW_MS) {
     reportWindow = now;
@@ -369,7 +368,7 @@ async function handleReport(request, env) {
   const payload = await request.json().catch(() => null);
   const message = payload && typeof payload.message === "string" ? payload.message.trim() : "";
   if (!message) return json({ ok: true });
-  await recordError(env, { ...payload, message, agent: request.headers.get("user-agent") });
+  logError({ ...payload, message, agent: request.headers.get("user-agent") });
   return json({ ok: true });
 }
 
@@ -637,12 +636,11 @@ async function handleProfile(env, url) {
 
 async function runScheduled(env, ctx, now) {
   await refreshList(env, ctx);
-  await env.DB.batch([
-    env.DB.prepare(
-      "DELETE FROM queries WHERE id < COALESCE((SELECT id FROM queries WHERE at >= ?1 ORDER BY id LIMIT 1), (SELECT MAX(id) + 1 FROM queries))"
-    ).bind(now - LOG_RETENTION_MS),
-    env.DB.prepare("DELETE FROM errors WHERE at < ?1").bind(now - ERROR_RETENTION_MS)
-  ]);
+  await env.DB.prepare(
+    "DELETE FROM queries WHERE id < COALESCE((SELECT id FROM queries WHERE at >= ?1 ORDER BY id LIMIT 1), (SELECT MAX(id) + 1 FROM queries))"
+  )
+    .bind(now - LOG_RETENTION_MS)
+    .run();
 }
 
 const API = {
@@ -698,7 +696,7 @@ export default {
   async scheduled(controller, env, ctx) {
     ctx.waitUntil(
       runScheduled(env, ctx, controller.scheduledTime).catch((error) =>
-        recordError(env, {
+        logError({
           kind: "cron",
           message: String(error && error.message ? error.message : error),
           stack: error && error.stack,
