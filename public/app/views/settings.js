@@ -7,7 +7,7 @@ import { currentState, saveSettings, addDevice, renameDevice, removeDevice } fro
 const installsProfiles = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
 const barLead = document.getElementById("bar-lead");
 
-const section = (title, content, note) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content, note]);
+const section = (title, content) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content]);
 
 const lines = (label, detail) => el("span", { class: "grow" }, [el("div", { text: label }), detail ? el("div", { class: "supporting", text: detail }) : null]);
 
@@ -83,7 +83,7 @@ function devicesGroup(state) {
   const list = el("div", { class: "list" });
   if (state.devices.length === 0) list.append(emptyState("device", "No devices yet", "Each device gets its own DNS address."));
   for (const device of state.devices) {
-    list.append(el("a", { class: "list-item action", href: `/settings/devices/${device.created_at}`, "data-link": "" }, [lines(device.name, lastQuery(device)), icon("chevron")]));
+    list.append(el("a", { class: "list-item action", href: `/settings/devices/${device.created_at}`, "data-link": "" }, [lines(device.name, lastQuery(device))]));
   }
   const add = guarded(async () => {
     const name = await promptDialog("Add device", "", { label: "Name", action: "Add", cancel: "Cancel", required: true });

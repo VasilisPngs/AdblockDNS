@@ -4,7 +4,7 @@ import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource,
 
 const URL_INPUT = { inputMode: "url", autocapitalize: "none", spellcheck: false, autocorrect: false };
 
-const section = (title, content, note) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content, note]);
+const section = (title, content) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content]);
 
 function addBlocklist() {
   openDialog((close) => {
@@ -53,7 +53,7 @@ function blocklistsGroup(state) {
           el("div", { class: "supporting" }, el("a", { class: "link", href: source.url, target: "_blank", rel: "noopener noreferrer" }, breakable(source.url))),
           el("div", {
             class: "supporting",
-            text: built ? `${built.domains.toLocaleString(LOCALE)} domains` : state.settings.deployHookSet ? "Updating now" : "Applies on the next update"
+            text: built ? `${built.domains.toLocaleString(LOCALE)} domains · Updated ${relativeTime(Date.parse(state.list.builtAt))}` : state.settings.deployHookSet ? "Updating now" : "Applies on the next update"
           })
         ]),
         iconButton("trash", `Remove ${source.name || source.url}`, remove)
@@ -61,7 +61,7 @@ function blocklistsGroup(state) {
     );
   }
   list.append(el("button", { class: "list-item action add", type: "button", onclick: addBlocklist }, [icon("add"), el("span", { class: "grow", text: "Add blocklist" })]));
-  return section("Blocklists", list, el("p", { class: "note", text: `Updated ${relativeTime(Date.parse(state.list.builtAt))}.` }));
+  return section("Blocklists", list);
 }
 
 function addRule(onAdded) {

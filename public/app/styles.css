@@ -1061,14 +1061,6 @@ html.locked {
   }
 }
 
-.note {
-  margin: 0;
-  padding: 0 16px;
-  color: var(--md-on-surface-variant);
-  font: 400 0.875rem/1.25rem var(--md-font);
-  letter-spacing: 0.0125rem;
-}
-
 .list-item > .icon:first-child {
   color: var(--md-on-surface-variant);
 }
