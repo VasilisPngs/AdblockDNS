@@ -142,3 +142,11 @@ test("every route the worker serves runs before the static dashboard", () => {
   assert.deepEqual([...config.assets.run_worker_first].sort(), ["/api/*", "/dns-query", "/dns-query/*", "/profile.mobileconfig"]);
   assert.equal(config.assets.directory, "./public");
 });
+
+test("the page applies the stored theme before the stylesheet loads, under the key theme.js uses", () => {
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const key = readFileSync(new URL("../public/app/theme.js", import.meta.url), "utf8").match(/const STORAGE_KEY = "([^"]+)"/)[1];
+  const head = html.slice(0, html.indexOf('<link rel="stylesheet"'));
+  assert.ok(head.includes(`localStorage.getItem("${key}")`));
+  assert.ok(head.includes("document.documentElement.dataset.theme = theme"));
+});
