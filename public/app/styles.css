@@ -35,6 +35,7 @@
   --md-secondary-container: light-dark(#e2e2e9, #3a3b41);
   --md-on-secondary-container: light-dark(#505157, #bebfc5);
   --md-error: light-dark(#9f403d, #ee7d77);
+  --md-on-error-container: light-dark(#752121, #ff9993);
   --md-surface: light-dark(#fcf8f9, #0e0e0f);
   --md-on-surface: light-dark(#323235, #e7e5e8);
   --md-on-surface-variant: light-dark(#5f5f61, #acaaad);
@@ -68,6 +69,7 @@
     --md-secondary-container: light-dark(#73747a, #73747a);
     --md-on-secondary-container: light-dark(#ffffff, #ffffff);
     --md-error: light-dark(#7a2524, #ff9f99);
+    --md-on-error-container: light-dark(#ffffff, #ffffff);
     --md-on-surface: light-dark(#232426, #ffffff);
     --md-on-surface-variant: light-dark(#434345, #bab8bb);
     --md-outline: light-dark(#5f5f61, #949396);
@@ -879,6 +881,49 @@ html.locked {
 
 .field input:focus + span {
   color: var(--md-primary);
+}
+
+.field.error input {
+  padding-right: 47px;
+  border-color: var(--md-error);
+  caret-color: var(--md-error);
+}
+
+.field.error input:focus {
+  box-shadow: inset 0 0 0 1px var(--md-error);
+}
+
+.field.error > span,
+.field.error input:focus + span,
+.field.error > .icon {
+  color: var(--md-error);
+}
+
+@media (hover: hover) {
+  .field.error input:hover:not(:focus) {
+    border-color: var(--md-on-error-container);
+  }
+
+  .field.error:hover > span,
+  .field.error:hover > .icon {
+    color: var(--md-on-error-container);
+  }
+}
+
+.field > .icon {
+  position: absolute;
+  top: 16px;
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+
+.field-error {
+  padding: 4px 16px 0;
+  color: var(--md-error);
+  font: 400 0.75rem/1rem var(--md-font);
+  letter-spacing: 0.025rem;
 }
 
 .choices {

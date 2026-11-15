@@ -1,4 +1,4 @@
-const VERSION = "v38";
+const VERSION = "v39";
 const CACHE = `adblock-${VERSION}`;
 
 const SHELL = [
