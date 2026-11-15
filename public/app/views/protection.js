@@ -1,4 +1,4 @@
-import { el, icon, iconButton, snackbar, openDialog, confirmDialog, promptDialog, textField, guarded, breakable, loading, emptyState, keepFocus } from "../dom.js";
+import { el, icon, iconButton, snackbar, openDialog, confirmDialog, promptDialog, textField, fieldError, guarded, breakable, loading, emptyState, keepFocus } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
 
@@ -19,8 +19,11 @@ function addBlocklist() {
         await setSource(value, name.querySelector("input").value.trim());
         close();
       } catch (error) {
-        add.disabled = false;
-        snackbar(error.code === "invalid_url" ? "That is not an https URL." : "Something went wrong.");
+        if (error.code !== "invalid_url") {
+          add.disabled = false;
+          return snackbar("Something went wrong.");
+        }
+        fieldError(url, "That is not an https URL.");
       }
     });
     return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
@@ -80,8 +83,11 @@ function addRule(onAdded) {
         close();
         onAdded();
       } catch (error) {
-        add.disabled = false;
-        snackbar(error.code === "invalid_host" ? "That is not a valid domain." : "Something went wrong.");
+        if (error.code !== "invalid_host") {
+          add.disabled = false;
+          return snackbar("Something went wrong.");
+        }
+        fieldError(domain, "That is not a valid domain.");
       }
     });
     return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
