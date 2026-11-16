@@ -18,10 +18,6 @@ let device = "";
 let live = null;
 let memo = null;
 
-function timeFormatter() {
-  return new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
-}
-
 function actionButton(label, host, variant, onclick) {
   return el(
     "button",
@@ -78,7 +74,7 @@ export function renderLog(container) {
   const deviceNames = new Map(devices.map((item) => [item.token, item.name]));
   const listNode = el("div", { class: "list log-list" });
   const sentinel = el("div", { class: "log-sentinel" });
-  const clock = timeFormatter();
+  const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
   let generation = 0;
   let typing = 0;
   let timer = 0;
