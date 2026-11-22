@@ -47,7 +47,7 @@ test("skips comments, headers, exceptions, modifiers, rewrites, wildcards and si
 test("collapses subdomains of listed parents and keeps the output sorted", () => {
   const kept = collapse(new Set(["b.example.test", "a.b.example.test", "example.test", "zzz.test", "ad.test", "x.ad.test", "ads.test", "sub.parentless.test"]));
   assert.deepEqual(kept, ["ad.test", "ads.test", "example.test", "sub.parentless.test", "zzz.test"]);
-  assert.deepEqual(kept, [...kept].sort());
+  assert.deepEqual(kept, kept.toSorted());
 });
 
 test("reads the list version from the header, falling back to HTTP validators", () => {
