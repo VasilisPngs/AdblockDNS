@@ -1175,6 +1175,7 @@ html.locked {
   display: flex;
   align-items: center;
   gap: 4px;
+  max-width: 720px;
   height: 56px;
   padding: 0 4px 0 16px;
   border-radius: 28px;
