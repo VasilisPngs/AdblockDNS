@@ -140,7 +140,7 @@ test("logs client errors with a per-minute cap and answers unknown routes and me
 
 test("every route the worker serves runs before the static dashboard", () => {
   const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
-  assert.deepEqual([...config.assets.run_worker_first].sort(), ["/api/*", "/dns-query", "/dns-query/*", "/profile.mobileconfig"]);
+  assert.deepEqual(config.assets.run_worker_first.toSorted(), ["/api/*", "/dns-query", "/dns-query/*", "/profile.mobileconfig"]);
   assert.equal(config.assets.directory, "./public");
 });
 
