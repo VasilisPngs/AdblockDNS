@@ -21,9 +21,9 @@ function addBlocklist() {
       } catch (error) {
         if (error.code !== "invalid_url") {
           add.disabled = false;
-          return snackbar("Something went wrong.");
+          return snackbar("Something went wrong");
         }
-        fieldError(url, "That is not an https URL.");
+        fieldError(url, "That is not an https URL");
       }
     });
     return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
@@ -42,11 +42,11 @@ function blocklistsGroup(state) {
   for (const source of sources) {
     const built = compiled.get(source.url);
     const remove = guarded(async () => {
-      if (!(await confirmDialog("Remove blocklist", "Its domains stop being blocked after the next update.", "Remove", "Cancel"))) return;
+      if (!(await confirmDialog("Remove blocklist", "Its domains stop being blocked after the next update", "Remove", "Cancel"))) return;
       try {
         await removeSource(source.url);
       } catch {
-        snackbar("Something went wrong.");
+        snackbar("Something went wrong");
       }
     });
     list.append(
@@ -85,9 +85,9 @@ function addRule(onAdded) {
       } catch (error) {
         if (error.code !== "invalid_host") {
           add.disabled = false;
-          return snackbar("Something went wrong.");
+          return snackbar("Something went wrong");
         }
-        fieldError(domain, "That is not a valid domain.");
+        fieldError(domain, "That is not a valid domain");
       }
     });
     return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
@@ -109,7 +109,7 @@ function rulesGroup() {
         await setRule(host, "remove");
         paint();
       } catch {
-        snackbar("Something went wrong.");
+        snackbar("Something went wrong");
       }
     });
 
@@ -137,7 +137,7 @@ function rulesGroup() {
       show(rules);
     } catch {
       if (run !== generation) return;
-      list.replaceChildren(emptyState("warning", "Couldn't load rules", "Check your connection and try again.", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
+      list.replaceChildren(emptyState("warning", "Couldn't load rules", "Check your connection and try again", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
     }
   };
 
@@ -159,9 +159,9 @@ function resolverGroup(settings) {
     } catch (error) {
       const message = {
         invalid_resolver: "Not a DoH URL. It must start with https://",
-        resolver_unreachable: "That DNS server did not answer a test query, so it was not saved."
+        resolver_unreachable: "That DNS server did not answer a test query, so it was not saved"
       }[error.code];
-      snackbar(message || "Something went wrong.");
+      snackbar(message || "Something went wrong");
     }
   });
   return section("Upstream DNS", el("div", { class: "list" }, el("button", { class: "list-item action", type: "button", onclick: edit }, el("span", { class: "grow" }, [el("div", { text: "DoH URL" }), value]))));

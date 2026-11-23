@@ -35,7 +35,7 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
       await setRule(host, action);
       repaint();
     } catch {
-      snackbar("Something went wrong.");
+      snackbar("Something went wrong");
     }
   };
 
@@ -92,10 +92,10 @@ export function renderLog(container) {
   const rows = (log) => log.map((entry) => rowNode(entry, ruleMap, deviceNames, paint, clock));
   const emptyNode = () =>
     filter || search || device
-      ? emptyState("search", "No results", "Try another filter or search.")
+      ? emptyState("search", "No results", "Try another filter or search")
       : currentState().settings.logEnabled
-        ? emptyState("clock", "No queries yet", "Queries from your devices appear here.")
-        : emptyState("pause", "Query logging is off", "Turn it on in Settings.");
+        ? emptyState("clock", "No queries yet", "Queries from your devices appear here")
+        : emptyState("pause", "Query logging is off", "Turn it on in Settings");
 
   const schedule = () => {
     clearTimeout(timer);
@@ -128,7 +128,7 @@ export function renderLog(container) {
       if (run !== generation) return;
       newest = null;
       more = false;
-      listNode.replaceChildren(emptyState("warning", "Couldn't load the log", "Check your connection and try again.", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
+      listNode.replaceChildren(emptyState("warning", "Couldn't load the log", "Check your connection and try again", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
     }
     listNode.classList.remove("busy");
     schedule();

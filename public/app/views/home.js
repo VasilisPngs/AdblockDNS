@@ -18,7 +18,7 @@ export function renderHome(container) {
       await saveSettings({ enabled: next });
     } catch {
       paint(label, input, currentState().settings.enabled);
-      snackbar("Something went wrong.");
+      snackbar("Something went wrong");
     }
   });
   paint(label, input, settings.enabled);

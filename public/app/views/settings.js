@@ -23,7 +23,7 @@ export function renderDevice(container, params) {
   if (!state) return;
   const device = state.devices.find((item) => String(item.created_at) === params.id);
   if (!device) {
-    const missing = emptyState("device", "Device not found", "It may have been removed on another device.");
+    const missing = emptyState("device", "Device not found", "It may have been removed on another device");
     missing.classList.add("page");
     container.append(missing);
     return;
@@ -51,7 +51,7 @@ export function renderDevice(container, params) {
     try {
       await renameDevice(device.token, name);
     } catch {
-      snackbar("Something went wrong.");
+      snackbar("Something went wrong");
     }
   });
   const remove = guarded(async () => {
@@ -60,7 +60,7 @@ export function renderDevice(container, params) {
     try {
       await removeDevice(device.token);
     } catch {
-      snackbar("Something went wrong.");
+      snackbar("Something went wrong");
     }
   });
 
@@ -81,7 +81,7 @@ export function renderDevice(container, params) {
 
 function devicesGroup(state) {
   const list = el("div", { class: "list" });
-  if (state.devices.length === 0) list.append(emptyState("device", "No devices yet", "Each device gets its own DNS address."));
+  if (state.devices.length === 0) list.append(emptyState("device", "No devices yet", "Each device gets its own DNS address"));
   for (const device of state.devices) {
     list.append(el("a", { class: "list-item action", href: `/settings/devices/${device.created_at}`, "data-link": "" }, [lines(device.name, lastQuery(device))]));
   }
@@ -91,7 +91,7 @@ function devicesGroup(state) {
     try {
       await addDevice(name);
     } catch {
-      snackbar("Something went wrong.");
+      snackbar("Something went wrong");
     }
   });
   list.append(el("button", { class: "list-item action", type: "button", onclick: add }, [icon("add"), el("span", { class: "grow", text: "Add device" })]));
@@ -126,13 +126,13 @@ export function renderSettings(container) {
       await saveSettings({ logEnabled: next }, true);
     } catch {
       logging.checked = currentState().settings.logEnabled;
-      snackbar("Something went wrong.");
+      snackbar("Something went wrong");
     }
   });
   container.dataset.title = "Settings";
   container.append(
     section("Appearance", el("div", { class: "list" }, themeRow())),
-    section("Privacy", el("div", { class: "list" }, el("label", { class: "list-item" }, [lines("Log DNS queries", "Kept for 24 hours, then deleted automatically."), logging]))),
+    section("Privacy", el("div", { class: "list" }, el("label", { class: "list-item" }, [lines("Log DNS queries", "Kept for 24 hours, then deleted automatically"), logging]))),
     devicesGroup(state)
   );
 }
