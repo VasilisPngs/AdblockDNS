@@ -70,7 +70,7 @@ function blocklistsGroup(state) {
 function addRule(onAdded) {
   openDialog((close) => {
     const add = el("button", { class: "btn text", type: "submit", text: "Add", disabled: true });
-    const domain = textField("Domain", { ...URL_INPUT, placeholder: "example.com", enterKeyHint: "done", oninput: (event) => (add.disabled = !event.target.value.trim()) });
+    const domain = textField("Domain", { ...URL_INPUT, enterKeyHint: "done", oninput: (event) => (add.disabled = !event.target.value.trim()) });
     let action = "block";
     const choice = (value, label) =>
       el("label", { class: "choice" }, [el("input", { type: "radio", class: "radio", name: "rule", checked: value === action, onchange: () => (action = value) }), el("span", { text: label })]);
@@ -150,7 +150,7 @@ function rulesGroup() {
 function resolverGroup(settings) {
   const value = el("div", { class: "supporting" }, breakable(settings.resolver));
   const edit = guarded(async () => {
-    const next = await promptDialog("Upstream DNS", currentState().settings.resolver, { label: "DoH URL", hint: "https://example.com/dns-query", action: "Save", cancel: "Cancel", required: true, input: { ...URL_INPUT, onfocus: (event) => { event.target.setSelectionRange(0, 0); event.target.scrollLeft = 0; } } });
+    const next = await promptDialog("Upstream DNS", currentState().settings.resolver, { label: "DoH URL", action: "Save", cancel: "Cancel", required: true, input: { ...URL_INPUT, onfocus: (event) => { event.target.setSelectionRange(0, 0); event.target.scrollLeft = 0; } } });
     if (!next) return;
     try {
       const saved = await saveSettings({ resolver: next });
