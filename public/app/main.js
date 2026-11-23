@@ -39,7 +39,7 @@ function signInCard() {
 }
 
 function offlineCard() {
-  const state = emptyState("warning", "Offline", "The dashboard could not load.", el("button", { class: "btn", type: "button", text: "Try again", onclick: () => refresh().catch(() => {}) }));
+  const state = emptyState("warning", "Offline", "The dashboard could not load", el("button", { class: "btn", type: "button", text: "Try again", onclick: () => refresh().catch(() => {}) }));
   state.classList.add("page");
   return state;
 }
