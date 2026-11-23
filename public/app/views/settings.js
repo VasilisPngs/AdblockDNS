@@ -94,7 +94,7 @@ function devicesGroup(state) {
       snackbar("Something went wrong.");
     }
   });
-  list.append(el("button", { class: "list-item action add", type: "button", onclick: add }, [icon("add"), el("span", { class: "grow", text: "Add device" })]));
+  list.append(el("button", { class: "list-item action", type: "button", onclick: add }, [icon("add"), el("span", { class: "grow", text: "Add device" })]));
   return section("Devices", list);
 }
 

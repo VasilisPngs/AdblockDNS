@@ -1112,14 +1112,6 @@ html.locked {
   color: var(--md-on-surface-variant);
 }
 
-.list-item.action.add {
-  color: var(--md-primary);
-}
-
-.list-item.action.add > .icon:first-child {
-  color: inherit;
-}
-
 .link {
   color: var(--md-primary);
   text-decoration: underline;

@@ -63,7 +63,7 @@ function blocklistsGroup(state) {
       ])
     );
   }
-  list.append(el("button", { class: "list-item action add", type: "button", onclick: addBlocklist }, [icon("add"), el("span", { class: "grow", text: "Add blocklist" })]));
+  list.append(el("button", { class: "list-item action", type: "button", onclick: addBlocklist }, [icon("add"), el("span", { class: "grow", text: "Add blocklist" })]));
   return section("Blocklists", list);
 }
 
@@ -113,7 +113,7 @@ function rulesGroup() {
       }
     });
 
-  const addRow = () => el("button", { class: "list-item action add", type: "button", onclick: () => addRule(paint) }, [icon("add"), el("span", { class: "grow", text: "Add rule" })]);
+  const addRow = () => el("button", { class: "list-item action", type: "button", onclick: () => addRule(paint) }, [icon("add"), el("span", { class: "grow", text: "Add rule" })]);
 
   const show = (rules) => {
     keepFocus(list, () =>
