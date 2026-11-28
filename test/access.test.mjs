@@ -73,6 +73,9 @@ test("rejects expired, early, foreign, unsigned or tampered tokens", async () =>
     "alg none": `${encode({ alg: "none", kid: "one" })}.${body}.`,
     "HS256 header": `${encode({ alg: "HS256", kid: "one" })}.${body}.${good.split(".")[2]}`,
     tampered: `${head}.${encode({ iss: "https://team.example", aud: ["aud-1"], exp: now + 600, sub: "admin" })}.${good.split(".")[2]}`,
+    "null header": `bnVsbA.${body}.${good.split(".")[2]}`,
+    "null claims": `${head}.bnVsbA.${good.split(".")[2]}`,
+    "invalid base64url signature": `${head}.${body}.===`,
     "two parts": `${head}.${body}`,
     garbage: "not-a-token"
   };
@@ -97,6 +100,9 @@ test("picks up rotated keys and refuses a kid that is not published", async () =
   assert.equal(certs.length, 1);
   published.delete("two");
   assert.equal((await state(await sign({ kid: "three", key: "two" }))).status, 403);
+  const afterMiss = certs.length;
+  assert.equal((await state(await sign({ kid: "three", key: "two" }))).status, 403);
+  assert.equal(certs.length, afterMiss);
 });
 
 test("the profile carries the device's own DNS endpoint and escapes its name", async () => {
@@ -111,6 +117,9 @@ test("the profile carries the device's own DNS endpoint and escapes its name", a
   const declarations = [...profile.text.matchAll(/<data>([^<]+)<\/data>/g)].map((match) => JSON.parse(Buffer.from(match[1], "base64").toString("utf8")));
   const dns = declarations.find((item) => item.Type === "com.apple.configuration.network.dns-settings");
   assert.deepEqual(dns.Payload.DNSSettings, { DNSProtocol: "HTTPS", ServerURL: `https://${HOST}/dns-query/${TOKEN}` });
+  env.DB.sqlite.prepare("UPDATE devices SET name = ?1 WHERE token = ?2").run("Κινητό", TOKEN);
+  const greekProfile = await api(worker, env, "/profile.mobileconfig?device=0", { host: HOST, headers });
+  assert.equal(greekProfile.headers.get("content-disposition"), `attachment; filename="adblock.mobileconfig"; filename*=UTF-8''${encodeURIComponent("Κινητό.mobileconfig")}`);
   assert.equal((await api(worker, env, "/profile.mobileconfig?device=99", { host: HOST, headers })).status, 404);
   assert.equal((await api(worker, env, `/profile.mobileconfig?token=${TOKEN}`, { host: HOST, headers })).status, 404);
 });

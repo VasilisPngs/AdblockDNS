@@ -497,7 +497,10 @@ async function handleLog(request, env) {
   const action = url.searchParams.get("action");
   const query = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 253);
   const device = url.searchParams.get("device") || "";
-  const clauses = ["at >= ?1"];
+  const clauses = [
+    "at >= ?1",
+    "id >= COALESCE((SELECT id FROM queries WHERE at >= ?1 ORDER BY at, id LIMIT 1), (SELECT MAX(id) + 1 FROM queries))"
+  ];
   const binds = [Date.now() - LOG_RETENTION_MS];
   if (action === "block" || action === "allow") {
     clauses.push(`action = ?${binds.length + 1}`);
@@ -508,7 +511,7 @@ async function handleLog(request, env) {
     binds.push(`%${query.replace(/[\\%_]/g, "\\$&")}%`);
   }
   if (/^\d+$/.test(device)) {
-    clauses.push(`token = (SELECT token FROM devices WHERE created_at = ?${binds.length + 1})`);
+    clauses.push(`token = (SELECT token FROM devices WHERE created_at = ?${binds.length + 1} LIMIT 1)`);
     binds.push(Number(device));
   }
   for (const [param, operator] of [["after", ">"], ["before", "<"]]) {
@@ -543,8 +546,10 @@ async function handleDevices(request, env) {
     return json({ ok: true });
   }
   const token = crypto.getRandomValues(new Uint8Array(6)).toHex();
+  const last = await env.DB.prepare("SELECT MAX(created_at) AS at FROM devices").first("at");
+  const createdAt = Math.max(Date.now(), (last ?? -1) + 1);
   await env.DB.prepare("INSERT INTO devices (token, name, created_at) VALUES (?1, ?2, ?3)")
-    .bind(token, name, Date.now())
+    .bind(token, name, createdAt)
     .run();
   invalidate();
   return json({ ok: true, token });
@@ -621,14 +626,21 @@ ${declarations.map((declaration) => `        <data>${encode(declaration)}</data>
 `;
 }
 
+function profileDisposition(name) {
+  const ascii = name.replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "") || "adblock";
+  if (!/\P{ASCII}/u.test(name)) return `attachment; filename="${ascii}.mobileconfig"`;
+  const unicode = name.replace(/[^\p{L}\p{N}.-]+/gu, "-").replace(/^-+|-+$/g, "") || "adblock";
+  return `attachment; filename="${ascii}.mobileconfig"; filename*=UTF-8''${encodeURIComponent(`${unicode}.mobileconfig`)}`;
+}
+
 async function handleProfile(env, url) {
   const id = url.searchParams.get("device") || "";
-  const device = /^\d+$/.test(id) ? await env.DB.prepare("SELECT token, name FROM devices WHERE created_at = ?1").bind(Number(id)).first() : null;
+  const device = /^\d+$/.test(id) ? await env.DB.prepare("SELECT token, name FROM devices WHERE created_at = ?1 LIMIT 1").bind(Number(id)).first() : null;
   if (!device) return json({ error: "unknown_device" }, 404);
   return new Response(mobileconfig(url.host, device.token, device.name), {
     headers: {
       "content-type": "application/x-apple-aspen-config",
-      "content-disposition": `attachment; filename="${device.name.replace(/[^\w.-]+/g, "-")}.mobileconfig"`,
+      "content-disposition": profileDisposition(device.name),
       "cache-control": "no-store"
     }
   });
@@ -637,7 +649,7 @@ async function handleProfile(env, url) {
 async function runScheduled(env, ctx, now) {
   await refreshList(env, ctx);
   await env.DB.prepare(
-    "DELETE FROM queries WHERE id < COALESCE((SELECT id FROM queries WHERE at >= ?1 ORDER BY id LIMIT 1), (SELECT MAX(id) + 1 FROM queries))"
+    "DELETE FROM queries WHERE id < COALESCE((SELECT id FROM queries WHERE at >= ?1 ORDER BY at, id LIMIT 1), (SELECT MAX(id) + 1 FROM queries))"
   )
     .bind(now - LOG_RETENTION_MS)
     .run();
@@ -669,7 +681,7 @@ export default {
     if (url.pathname === "/dns-query" || url.pathname.startsWith("/dns-query/")) return json({ error: "unknown_device" }, 403);
 
     if (url.pathname === "/api/signin") return Response.redirect(new URL("/", url));
-    const route = API[url.pathname];
+    const route = Object.hasOwn(API, url.pathname) ? API[url.pathname] : null;
     if (route || url.pathname === "/profile.mobileconfig") {
       const site = request.headers.get("sec-fetch-site");
       if (request.method !== "GET" && site && site !== "same-origin") return json({ error: "cross_site" }, 403);

@@ -81,7 +81,6 @@ export function renderDevice(container, params) {
 
 function devicesGroup(state) {
   const list = el("div", { class: "list" });
-  if (state.devices.length === 0) list.append(emptyState("device", "No devices yet", "Each device gets its own DNS address"));
   for (const device of state.devices) {
     list.append(el("a", { class: "list-item action", href: `/settings/devices/${device.created_at}`, "data-link": "" }, [lines(device.name, lastQuery(device))]));
   }

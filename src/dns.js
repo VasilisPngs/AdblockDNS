@@ -166,27 +166,32 @@ function walkRecords(message, visit, sections) {
   const question = readQuestion(message);
   if (!question) return;
   const view = new DataView(message.buffer, message.byteOffset, message.byteLength);
-  const records = view.getUint16(6) + (sections > 1 ? view.getUint16(8) : 0) + (sections > 2 ? view.getUint16(10) : 0);
+  const counts = [view.getUint16(6), sections > 1 ? view.getUint16(8) : 0, sections > 2 ? view.getUint16(10) : 0];
   let offset = question.end;
-  for (let index = 0; index < records && offset + 11 <= message.length; index += 1) {
-    while (offset < message.length) {
-      const length = message[offset];
-      if (length === 0) {
-        offset += 1;
-        break;
+  for (let section = 0; section < counts.length; section += 1) {
+    for (let index = 0; index < counts[section]; index += 1) {
+      if (offset + 11 > message.length) return;
+      while (offset < message.length) {
+        const length = message[offset];
+        if (length === 0) {
+          offset += 1;
+          break;
+        }
+        if ((length & 0xc0) === 0xc0) {
+          if (offset + 2 > message.length) return;
+          offset += 2;
+          break;
+        }
+        if (length > 63 || offset + length + 1 > message.length) return;
+        offset += length + 1;
       }
-      if ((length & 0xc0) === 0xc0) {
-        offset += 2;
-        break;
-      }
-      offset += length + 1;
+      if (offset + 10 > message.length) return;
+      const type = view.getUint16(offset);
+      const length = view.getUint16(offset + 8);
+      if (offset + 10 + length > message.length) return;
+      visit(type, offset, view, length, section);
+      offset += 10 + length;
     }
-    if (offset + 10 > message.length) return;
-    const type = view.getUint16(offset);
-    const length = view.getUint16(offset + 8);
-    if (offset + 10 + length > message.length) return;
-    visit(type, offset, view, length);
-    offset += 10 + length;
   }
 }
 
@@ -270,8 +275,8 @@ function optTypeOffset(message) {
   let found = -1;
   walkRecords(
     message,
-    (type, offset) => {
-      if (type === TYPE_OPT && found < 0) found = offset;
+    (type, offset, _view, _length, section) => {
+      if (section === 2 && type === TYPE_OPT && found < 0) found = offset;
     },
     ALL_RECORDS
   );

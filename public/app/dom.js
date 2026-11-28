@@ -132,7 +132,7 @@ export function keepFocus(scope, work) {
   if (spot < 0 || (document.activeElement !== document.body && document.activeElement.isConnected)) return;
   const twin = row && scope.querySelector(`[data-key="${CSS.escape(row.dataset.key)}"]`);
   const items = focusables(twin || scope);
-  items[twin ? inner : Math.min(spot, items.length - 1)]?.focus({ preventScroll: true });
+  items[Math.min(twin ? inner : spot, items.length - 1)]?.focus({ preventScroll: true });
 }
 
 let ids = 0;
@@ -259,17 +259,6 @@ export function switchInput(checked, onChange) {
 
 export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", ariaPressed: String(selected), onclick: onClick }, [selected ? icon("check") : null, label]);
 
-export function chipStrip(chips) {
-  const strip = el("div", { class: "chips" }, chips);
-  requestAnimationFrame(() => {
-    const pressed = strip.querySelector(".chip.on");
-    if (!pressed) return;
-    const over = pressed.getBoundingClientRect().right - strip.getBoundingClientRect().right;
-    if (over > 0) strip.scrollLeft += over + 32;
-  });
-  return strip;
-}
-
 export function snackbar(message) {
   const host = document.getElementById("snackbar-host");
   const node = el("div", { class: "snackbar", text: message });
@@ -307,6 +296,16 @@ function unlockPage(app) {
   scrollTo({ top, behavior: "instant" });
 }
 
+export function closeDialogs() {
+  const host = document.getElementById("dialog-host");
+  const app = document.getElementById("app");
+  for (const dialog of host.querySelectorAll("dialog")) {
+    if (dialog.open) dialog.close();
+    dialog.remove();
+  }
+  unlockPage(app);
+}
+
 export function openDialog(build, onClose, role = null) {
   const host = document.getElementById("dialog-host");
   const keyboard = document.activeElement.matches(":focus-visible:not(input, textarea)");
@@ -319,13 +318,18 @@ export function openDialog(build, onClose, role = null) {
     dialog.classList.add("closing");
     const finish = () => {
       if (!dialog.isConnected) return;
-      dialog.close();
+      if (dialog.open) dialog.close();
       dialog.remove();
+      if (!document.querySelector("dialog[open]")) dispatchEvent(new Event("dialogclosed"));
     };
-    dialog.addEventListener("transitionend", (event) => {
-      if (event.target === dialog && !event.pseudoElement) finish();
-    });
-    setTimeout(finish, 400);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      finish();
+    } else {
+      dialog.addEventListener("transitionend", (event) => {
+        if (event.target === dialog && !event.pseudoElement) finish();
+      });
+      setTimeout(finish, 400);
+    }
     if (!host.querySelector(".dialog:not(.closing)")) unlockPage(app);
     if (onClose) onClose();
   };
@@ -441,31 +445,68 @@ export function confirmDialog(title, message, action, cancel) {
 export function chooseDialog(title, options, current) {
   return new Promise((resolve) => {
     let answer = null;
+    let timer = 0;
+    let arrowing = false;
     const heading = el("h2", { id: uid(), text: title });
     openDialog(
-      (close) => [
-        heading,
-        el(
-          "div",
-          { class: "choices", role: "radiogroup", "aria-labelledby": heading.id },
-          options.map((option) =>
-            el("label", { class: "choice" }, [
-              el("input", {
+      (close) => {
+        const pick = (value) => {
+          clearTimeout(timer);
+          answer = value;
+          timer = setTimeout(close, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 150);
+        };
+        return [
+          heading,
+          el(
+            "div",
+            {
+              class: "choices",
+              role: "radiogroup",
+              "aria-labelledby": heading.id,
+              onkeydown: (event) => {
+                if (event.key === "Escape") {
+                  clearTimeout(timer);
+                  answer = null;
+                } else if (ARROWS[event.key]) {
+                  arrowing = true;
+                  queueMicrotask(() => (arrowing = false));
+                }
+              }
+            },
+            options.map((option) => {
+              const input = el("input", {
                 type: "radio",
                 class: "radio",
                 name: "choice",
                 checked: option.value === current,
-                onchange: () => {
-                  answer = option.value;
-                  setTimeout(close, 150);
+                onkeydown: (event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    input.checked = true;
+                    pick(option.value);
+                  }
                 }
-              }),
-              el("span", { text: option.label })
-            ])
+              });
+              return el(
+                "label",
+                {
+                  class: "choice",
+                  onclick: () => {
+                    if (arrowing) return;
+                    input.checked = true;
+                    pick(option.value);
+                  }
+                },
+                [input, el("span", { text: option.label })]
+              );
+            })
           )
-        )
-      ],
-      () => resolve(answer)
+        ];
+      },
+      () => {
+        clearTimeout(timer);
+        resolve(answer);
+      }
     );
   });
 }

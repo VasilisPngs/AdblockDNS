@@ -1,4 +1,4 @@
 /*
-  Content-Security-Policy: script-src 'self' 'sha256-j3kl9HYPB37g2SNVWYawj5uP4tPUZb7tENTO0YXwBdg=' 'sha256-0waTVOUX4lM1e0pL3pZ1t/jP1Gy9ieNPKsVM9bcLXbM='; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'
+  Content-Security-Policy: script-src 'self' 'sha256-j3kl9HYPB37g2SNVWYawj5uP4tPUZb7tENTO0YXwBdg=' 'sha256-0waTVOUX4lM1e0pL3pZ1t/jP1Gy9ieNPKsVM9bcLXbM='; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; trusted-types sw; require-trusted-types-for 'script'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

@@ -203,4 +203,10 @@ test("never throws on corrupted or truncated packets", () => {
       servfail(packet, read);
     }
   }
+  const q = query("example.com", TYPE.A);
+  const misplacedOpt = Uint8Array.from([...q.subarray(0, 6), 0, 1, 0, 0, 0, 0, ...q.subarray(12), 0, 0, 41, 4, 208, 0, 0, 0, 0, 0, 0]);
+  const kept = withoutOpt(misplacedOpt);
+  assert.equal(new DataView(kept.buffer).getUint16(10), 0);
+  const badOwner = Uint8Array.from([...q.subarray(0, 6), 0, 2, 0, 0, 0, 0, ...q.subarray(12), 0x80, ...new Array(20).fill(0)]);
+  assert.deepEqual(cnameTargets(badOwner), []);
 });

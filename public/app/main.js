@@ -1,4 +1,4 @@
-import { el, loading, emptyState, startTooltips, startArrowKeys, keepFocus } from "./dom.js";
+import { el, loading, emptyState, startTooltips, startArrowKeys, keepFocus, closeDialogs } from "./dom.js";
 import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { applyTheme } from "./theme.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
@@ -22,6 +22,7 @@ let lastKey = "";
 let lastTab = "";
 let deferredRender = false;
 let pressing = false;
+let activeTransition = null;
 
 function isEditing() {
   const active = document.activeElement;
@@ -79,7 +80,15 @@ function render(force = false) {
   const to = DEPTH[route.name] || 0;
   const lateral = from !== to ? (to > from ? "push" : "pop") : null;
   const direction = animate && changed && lastTab ? (route.tab === lastTab ? lateral : "tab") : null;
-  if (changed) positions.set(lastKey, scrollY);
+  if (changed) {
+    closeDialogs();
+    positions.set(lastKey, scrollY);
+  }
+  if (activeTransition) {
+    activeTransition.skipTransition();
+    activeTransition = null;
+    delete document.documentElement.dataset.nav;
+  }
   const update = () => {
     if (changed) paint(route);
     else keepFocus(app, () => paint(route));
@@ -91,10 +100,17 @@ function render(force = false) {
     }
     watchBars();
   };
-  if (direction && !document.documentElement.dataset.nav && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (direction && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.documentElement.dataset.nav = direction;
     const transition = document.startViewTransition(update);
-    transition.finished.finally(() => delete document.documentElement.dataset.nav);
+    activeTransition = transition;
+    transition.ready.catch(() => {});
+    transition.finished.catch(() => {}).finally(() => {
+      if (activeTransition === transition) {
+        activeTransition = null;
+        delete document.documentElement.dataset.nav;
+      }
+    });
   } else {
     update();
   }
@@ -113,9 +129,13 @@ function release() {
   }, 0);
 }
 
-document.addEventListener("pointerdown", () => (pressing = true), true);
+document.addEventListener("pointerdown", (event) => {
+  if (event.button === 0) pressing = true;
+}, true);
 document.addEventListener("pointerup", release, true);
 document.addEventListener("pointercancel", release, true);
+document.addEventListener("contextmenu", release, true);
+addEventListener("blur", release);
 view.addEventListener("focusout", renderDeferred);
 
 const TAB_KEYS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
@@ -139,24 +159,39 @@ document.addEventListener("visibilitychange", () => {
 
 const UPDATE_CHECK_MS = 60000;
 
+function swScriptUrl() {
+  if (!window.trustedTypes) return "/sw.js";
+  return trustedTypes
+    .createPolicy("sw", {
+      createScriptURL: (url) => {
+        if (url !== "/sw.js") throw new TypeError(url);
+        return url;
+      }
+    })
+    .createScriptURL("/sw.js");
+}
+
 function watchServiceWorker() {
   const replacing = Boolean(navigator.serviceWorker.controller);
   let updated = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (replacing) updated = true;
   });
-  navigator.serviceWorker.register("/sw.js").then((registration) => {
-    let checkedAt = Date.now();
-    addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") {
-        if (updated && !isEditing() && !document.querySelector("dialog[open]")) location.reload();
-        return;
-      }
-      if (Date.now() - checkedAt < UPDATE_CHECK_MS) return;
-      checkedAt = Date.now();
-      registration.update().catch(() => {});
-    });
-  });
+  navigator.serviceWorker
+    .register(swScriptUrl())
+    .then((registration) => {
+      let checkedAt = Date.now();
+      addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+          if (updated && !isEditing() && !document.querySelector("dialog[open]")) location.reload();
+          return;
+        }
+        if (Date.now() - checkedAt < UPDATE_CHECK_MS) return;
+        checkedAt = Date.now();
+        registration.update().catch(() => {});
+      });
+    })
+    .catch(() => {});
 }
 
 async function boot() {
@@ -169,7 +204,7 @@ async function boot() {
   startRouter(() => render(true));
   await refresh().catch(() => {});
   setInterval(() => {
-    if (document.visibilityState === "visible" && currentRoute().name === "home") refresh().catch(() => {});
+    if (document.visibilityState === "visible" && currentRoute().name === "home") refresh().then(refreshLog).catch(() => {});
   }, 60000);
   watchServiceWorker();
 }
