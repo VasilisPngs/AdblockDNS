@@ -616,7 +616,7 @@ label.list-item {
 
 .btn:disabled {
   background: color-mix(in srgb, var(--md-on-surface) 10%, transparent);
-  color: color-mix(in srgb, var(--md-on-surface) 38%, transparent);
+  color: color-mix(in srgb, var(--md-on-surface-variant) 38%, transparent);
   cursor: default;
 }
 
