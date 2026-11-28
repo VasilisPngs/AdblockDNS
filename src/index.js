@@ -497,10 +497,7 @@ async function handleLog(request, env) {
   const action = url.searchParams.get("action");
   const query = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 253);
   const device = url.searchParams.get("device") || "";
-  const clauses = [
-    "at >= ?1",
-    "id >= COALESCE((SELECT id FROM queries WHERE at >= ?1 ORDER BY at, id LIMIT 1), (SELECT MAX(id) + 1 FROM queries))"
-  ];
+  const clauses = ["at >= ?1"];
   const binds = [Date.now() - LOG_RETENTION_MS];
   if (action === "block" || action === "allow") {
     clauses.push(`action = ?${binds.length + 1}`);
@@ -649,7 +646,7 @@ async function handleProfile(env, url) {
 async function runScheduled(env, ctx, now) {
   await refreshList(env, ctx);
   await env.DB.prepare(
-    "DELETE FROM queries WHERE id < COALESCE((SELECT id FROM queries WHERE at >= ?1 ORDER BY at, id LIMIT 1), (SELECT MAX(id) + 1 FROM queries))"
+    "DELETE FROM queries WHERE id < COALESCE((SELECT id FROM queries WHERE at >= ?1 ORDER BY id LIMIT 1), (SELECT MAX(id) + 1 FROM queries))"
   )
     .bind(now - LOG_RETENTION_MS)
     .run();
