@@ -56,6 +56,7 @@
   --topbar: calc(64px + env(safe-area-inset-top));
   --navbar: calc(64px + env(safe-area-inset-bottom));
   --rail: 0px;
+  --inset-left: env(safe-area-inset-left);
   --column: 840px;
 }
 
@@ -91,6 +92,7 @@
     --margin: 24px;
     --navbar: 0px;
     --rail: calc(96px + env(safe-area-inset-left));
+    --inset-left: 0px;
   }
 }
 
@@ -229,7 +231,7 @@ input:focus-visible {
   display: flex;
   align-items: center;
   height: var(--topbar);
-  padding: env(safe-area-inset-top) max(calc(var(--margin) - 12px), env(safe-area-inset-right), calc((100% - var(--rail) - var(--column)) / 2 - 12px)) 0 max(calc(var(--margin) - 12px), calc((100% - var(--rail) - var(--column)) / 2 - 12px));
+  padding: env(safe-area-inset-top) max(calc(var(--margin) - 12px), env(safe-area-inset-right), calc((100% - var(--rail) - var(--column)) / 2 - 12px)) 0 max(calc(var(--margin) - 12px), calc(var(--inset-left) - 12px), calc((100% - var(--rail) - var(--column)) / 2 - 12px));
   background: var(--md-surface);
   transition: background-color var(--md-default-effects);
 }
@@ -391,7 +393,7 @@ input:focus-visible {
   flex: 1;
   margin-left: var(--rail);
   width: calc(100% - var(--rail));
-  padding: calc(var(--topbar) + 8px) max(var(--margin), env(safe-area-inset-right), calc((100% - var(--rail) - var(--column)) / 2)) calc(var(--navbar) + 24px) max(var(--margin), env(safe-area-inset-left), calc((100% - var(--rail) - var(--column)) / 2));
+  padding: calc(var(--topbar) + 8px) max(var(--margin), env(safe-area-inset-right), calc((100% - var(--rail) - var(--column)) / 2)) calc(var(--navbar) + 24px) max(var(--margin), var(--inset-left), calc((100% - var(--rail) - var(--column)) / 2));
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -973,6 +975,11 @@ html.locked {
   transform: none;
 }
 
+.radio:focus-visible {
+  outline: 3px solid var(--md-secondary);
+  outline-offset: 2px;
+}
+
 .snackbar-host {
   position: fixed;
   inset: auto 0 calc(var(--navbar) + 16px);
@@ -1305,7 +1312,12 @@ html.locked {
   .dialog,
   .dialog::backdrop,
   .snackbar,
-  .tooltip {
+  .tooltip,
+  .nav-indicator::before,
+  .list > :where(.list-item),
+  .btn,
+  .switch::before,
+  .radio::before {
     animation: none;
     transition: none;
   }

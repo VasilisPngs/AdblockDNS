@@ -30,7 +30,10 @@ export function applyTheme() {
     document.head.append(meta);
   }
   meta.content = COLORS[resolvedTheme()];
-  if (applied || current !== "system") window.retint();
+  if (applied || current !== "system") {
+    if (document.querySelector("dialog[open]")) addEventListener("dialogclosed", () => window.retint(), { once: true });
+    else window.retint();
+  }
   applied = true;
 }
 

@@ -59,6 +59,9 @@ function readToken(request) {
   return readCookie(request.headers.get("cookie"), COOKIE);
 }
 
+const unknownKids = new Map();
+const UNKNOWN_KID_TTL_MS = 60000;
+
 export async function checkAccess(request, url, env) {
   if (LOCAL_HOSTS.has(url.hostname)) return "ok";
 
@@ -79,7 +82,8 @@ export async function checkAccess(request, url, env) {
   } catch {
     return "denied";
   }
-  if (header.alg !== "RS256" || typeof header.kid !== "string") return "denied";
+  if (!header || typeof header !== "object" || !claims || typeof claims !== "object") return "denied";
+  if (header.alg !== "RS256" || typeof header.kid !== "string" || !header.kid || header.kid.length > 128) return "denied";
 
   const seconds = Math.floor(Date.now() / 1000);
   if (!Number.isFinite(claims.exp) || claims.exp <= seconds) return "denied";
@@ -89,6 +93,10 @@ export async function checkAccess(request, url, env) {
   const audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];
   if (!audiences.includes(audience)) return "denied";
 
+  const missKey = `${team}|${header.kid}`;
+  const missedAt = unknownKids.get(missKey) || 0;
+  if (missedAt && Date.now() - missedAt < UNKNOWN_KID_TTL_MS) return "denied";
+
   let keys;
   try {
     keys = await loadKeys(team, false);
@@ -97,14 +105,23 @@ export async function checkAccess(request, url, env) {
     return "unavailable";
   }
   const key = keys.get(header.kid);
-  if (!key) return "denied";
+  if (!key) {
+    if (unknownKids.size >= 256) unknownKids.clear();
+    unknownKids.set(missKey, Date.now());
+    return "denied";
+  }
+  unknownKids.delete(missKey);
 
-  const signed = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
-  const valid = await crypto.subtle.verify(
-    "RSASSA-PKCS1-v1_5",
-    key,
-    base64UrlDecode(parts[2]),
-    signed
-  );
-  return valid ? "ok" : "denied";
+  try {
+    const signed = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
+    const valid = await crypto.subtle.verify(
+      "RSASSA-PKCS1-v1_5",
+      key,
+      base64UrlDecode(parts[2]),
+      signed
+    );
+    return valid ? "ok" : "denied";
+  } catch {
+    return "denied";
+  }
 }

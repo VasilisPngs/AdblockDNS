@@ -1,4 +1,4 @@
-import { el, snackbar, breakable, icon, iconButton, loading, emptyState, filterChip, chipStrip, chooseDialog, keepFocus } from "../dom.js";
+import { el, snackbar, breakable, icon, iconButton, loading, emptyState, filterChip, chooseDialog, keepFocus } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
 import { currentState, cachedRules, loadLog, loadRules, setRule } from "../api.js";
 
@@ -66,15 +66,13 @@ export function refreshLog() {
 }
 
 export function renderLog(container) {
-  const state = currentState();
-  if (!state) return;
-  const devices = state.devices || [];
-  if (device && !devices.some((item) => String(item.created_at) === device)) device = "";
+  if (!currentState()) return;
   const ruleMap = new Map();
-  const deviceNames = new Map(devices.map((item) => [item.token, item.name]));
+  const deviceNames = new Map();
   const listNode = el("div", { class: "list log-list" });
   const sentinel = el("div", { class: "log-sentinel" });
   const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  const chips = el("div", { class: "chips" });
   let generation = 0;
   let typing = 0;
   let timer = 0;
@@ -84,8 +82,49 @@ export function renderLog(container) {
   let loadingMore = false;
   let shown = [];
 
+  const syncDevices = () => {
+    const devices = currentState()?.devices || [];
+    if (device && !devices.some((item) => String(item.created_at) === device)) device = "";
+    deviceNames.clear();
+    for (const item of devices) deviceNames.set(item.token, item.name);
+    let menu = null;
+    if (devices.length > 0) {
+      const options = [{ value: "", label: "All devices" }, ...devices.map((item) => ({ value: String(item.created_at), label: item.name }))];
+      const active = device ? options.find((option) => option.value === device) : null;
+      menu = el(
+        "button",
+        {
+          type: "button",
+          class: active ? "chip menu on" : "chip menu",
+          ariaHasPopup: "dialog",
+          onclick: async () => {
+            const next = await chooseDialog("Device", options, device);
+            if (next === null || next === device) return;
+            device = next;
+            syncDevices();
+            paint();
+          }
+        },
+        [el("span", { text: active ? active.label : "Device" }), icon("dropdown")]
+      );
+    }
+    const items = [
+      ...FILTERS.map(([value, label]) =>
+        filterChip(label, value === filter, () => {
+          if (value === filter) return;
+          filter = value;
+          syncDevices();
+          paint();
+        })
+      ),
+      menu
+    ].filter(Boolean);
+    if (chips.firstChild) keepFocus(chips, () => chips.replaceChildren(...items));
+    else chips.replaceChildren(...items);
+  };
+
   const query = (extra) => ({ action: filter, q: search, device, ...extra });
-  const memoKey = () => JSON.stringify([query(), currentState().settings.logEnabled]);
+  const memoKey = () => JSON.stringify([query(), currentState().settings.logEnabled, currentState().devices]);
   const remember = () => {
     memo = { key: memoKey(), log: shown, more };
   };
@@ -109,6 +148,7 @@ export function renderLog(container) {
   };
 
   const paint = async () => {
+    syncDevices();
     const run = ++generation;
     clearTimeout(timer);
     if (!listNode.firstChild) listNode.append(loading());
@@ -189,6 +229,13 @@ export function renderLog(container) {
   };
 
   const restore = () => {
+    syncDevices();
+    requestAnimationFrame(() => {
+      const pressed = chips.querySelector(".chip.on");
+      if (!pressed) return;
+      const over = pressed.getBoundingClientRect().right - chips.getBoundingClientRect().right;
+      if (over > 0) chips.scrollLeft += over + 32;
+    });
     const rules = cachedRules();
     if (!memo || !rules || memo.key !== memoKey()) return paint();
     for (const rule of rules) ruleMap.set(rule.host, rule.action);
@@ -205,40 +252,6 @@ export function renderLog(container) {
     if (entries.some((entry) => entry.isIntersecting)) loadMore();
   }, { rootMargin: "100% 0px" });
   observer.observe(sentinel);
-
-  let menu = null;
-  if (devices.length > 0) {
-    const options = [{ value: "", label: "All devices" }, ...devices.map((item) => ({ value: String(item.created_at), label: item.name }))];
-    const name = el("span");
-    const paintMenu = () => {
-      name.textContent = device ? options.find((option) => option.value === device).label : "Device";
-      menu.className = device ? "chip menu on" : "chip menu";
-    };
-    menu = el("button", {
-      type: "button",
-      ariaHasPopup: "dialog",
-      onclick: async () => {
-        const next = await chooseDialog("Device", options, device);
-        if (next === null || next === device) return;
-        device = next;
-        paintMenu();
-        paint();
-      }
-    }, [name, icon("dropdown")]);
-    paintMenu();
-  }
-  const filterChips = () => [
-    ...FILTERS.map(([value, label]) =>
-      filterChip(label, value === filter, () => {
-        if (value === filter) return;
-        filter = value;
-        keepFocus(chips, () => chips.replaceChildren(...filterChips()));
-        paint();
-      })
-    ),
-    menu
-  ].filter(Boolean);
-  const chips = chipStrip(filterChips());
 
   const searchBox = el("input", {
     type: "search",
@@ -266,11 +279,11 @@ export function renderLog(container) {
     "close",
     "Clear query",
     () => {
+      clearTimeout(typing);
       searchBox.value = "";
       searchBar.classList.remove("filled");
       if (!search) return;
       search = "";
-      clearTimeout(typing);
       paint();
     },
     { onpointerdown: (event) => event.preventDefault() }

@@ -152,9 +152,19 @@ test("the page applies the stored theme before the stylesheet loads, under the k
   assert.ok(head.includes(`document.querySelector('meta[name="color-scheme"]').content = theme`));
 });
 
+test("the service worker shell lists every app file exactly once", () => {
+  const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+  const shell = [...sw.matchAll(/^\s+"(\/[^"]+)",?$/gm)].map((match) => match[1]);
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const modules = [...html.matchAll(/href="(\/app\/[^"]+\.js)"/g)].map((match) => match[1]);
+  assert.equal(new Set(shell).size, shell.length);
+  for (const module of modules) assert.ok(shell.includes(module), module);
+  for (const path of shell) assert.doesNotThrow(() => readFileSync(new URL(`../public${path === "/" ? "/index.html" : path}`, import.meta.url)), path);
+});
+
 test("the Content-Security-Policy allows the page's own inline scripts and no others", () => {
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const policy = readFileSync(new URL("../public/_headers", import.meta.url), "utf8").match(/Content-Security-Policy: (.+)/)[1];
   const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => `'sha256-${createHash("sha256").update(match[1]).digest("base64")}'`);
-  assert.equal(policy, `script-src 'self' ${hashes.join(" ")}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'`);
+  assert.equal(policy, `script-src 'self' ${hashes.join(" ")}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; trusted-types sw; require-trusted-types-for 'script'`);
 });

@@ -19,7 +19,7 @@ let viewport = "";
 function syncViewport() {
   const host = document.getElementById("dialog-host");
   const view = visualViewport;
-  const cover = Math.max(innerHeight, matchMedia("(pointer: coarse)").matches ? screenHeight() : 0);
+  const cover = Math.max(innerHeight, installed() ? screenHeight() : 0);
   const lift = Math.max(0, Math.round(cover - view.offsetTop - view.height));
   const next = `${cover}|${lift}`;
   if (next === viewport) return;
