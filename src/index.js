@@ -47,16 +47,7 @@ const LIST_HEAD_TIMEOUT_MS = 5000;
 
 const answers = new Map();
 
-function ttlOf(body) {
-  const ttl = minimumTtl(body) || 0;
-  const minimum = soaMinimum(body);
-  return minimum === null ? Math.min(Math.max(ttl, TTL_FLOOR), TTL_CEILING) : Math.min(ttl, minimum, TTL_CEILING);
-}
-
-const staleTtlOf = (body) => {
-  const minimum = soaMinimum(body);
-  return minimum === null ? STALE_TTL : Math.min(STALE_TTL, minimum);
-};
+const ttlOf = (body) => Math.min(Math.max(minimumTtl(body), TTL_FLOOR), TTL_CEILING);
 const rcodeOf = (body) => body[3] & 0x0f;
 const cacheable = (body) => (rcodeOf(body) === 0 || rcodeOf(body) === 3) && extendedRcode(body) === 0;
 
@@ -89,7 +80,7 @@ function adopt(source, message, question) {
 
 function replay(entry, message, question, age) {
   const body = adopt(entry.body, message, question);
-  return age === null ? setTtl(body, staleTtlOf(entry.body)) : decrementTtl(body, age);
+  return age === null ? setTtl(body, STALE_TTL) : decrementTtl(body, age);
 }
 
 const LOG_MEMORY = 20000;
@@ -265,7 +256,7 @@ async function handleDns(request, env, ctx, url, token) {
     const accept = (fresh) => {
       const raw = withoutOpt(new Uint8Array(fresh));
       const minimum = soaMinimum(raw);
-      const answer = minimum === null ? boostTtl(raw, TTL_FLOOR) : capTtl(raw, minimum);
+      const answer = boostTtl(minimum === null ? raw : capTtl(raw, minimum), TTL_FLOOR);
       const life = ttlOf(answer);
       remember(key, answer, life);
       return { answer, life };
@@ -275,9 +266,9 @@ async function handleDns(request, env, ctx, url, token) {
       body = replay(entry, message, question, Math.floor((started - entry.storedAt) / 1000));
       ttl = Math.max(1, Math.ceil((entry.expires - started) / 1000));
       verdict.source = "cache";
-    } else if (usable && started < entry.expires + STALE_GRACE_MS && staleTtlOf(entry.body) > 0) {
+    } else if (usable && started < entry.expires + STALE_GRACE_MS) {
       body = replay(entry, message, question, null);
-      ttl = staleTtlOf(entry.body);
+      ttl = STALE_TTL;
       verdict.source = "stale";
       if (started - (entry.refreshedAt || 0) >= REFRESH_GAP_MS) {
         entry.refreshedAt = started;

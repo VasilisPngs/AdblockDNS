@@ -8,19 +8,27 @@ const A = (data, ttl = 300) => ({ type: TYPE.A, data, ttl });
 const maxAge = (result) => Number(/max-age=(\d+)/.exec(result.response.headers.get("cache-control"))?.[1] ?? 0);
 const negative = (minimum) => ({ rcode: 3, authority: [{ type: TYPE.SOA, ttl: 300, minimum, name: "site.test" }] });
 
-test("a negative answer is never fresher than its SOA minimum, even under the floor", async () => {
+test("a negative answer keeps the TTL floor and its SOA minimum above the floor", async () => {
   const worker = await cold();
   const env = environment();
-  network([[RESOLVER, resolver({ "gone.site.test|1": negative(20), "long.site.test|1": negative(900) }).handle]]);
+  const upstream = resolver({ "gone.site.test|1": negative(20), "zero.site.test|1": negative(0), "long.site.test|1": negative(900) });
+  network([[RESOLVER, upstream.handle]]);
   const short = await ask(worker, env, query("gone.site.test"));
   assert.equal(short.dns.rcode, 3);
-  assert.equal(maxAge(short), 20);
-  assert.ok(short.dns.authority[0].ttl <= 20);
+  assert.equal(maxAge(short), 60);
+  assert.equal(short.dns.authority[0].ttl, 60);
+  const zero = await ask(worker, env, query("zero.site.test"));
+  assert.equal(maxAge(zero), 60);
+  const before = upstream.handled.length;
+  const again = await ask(worker, env, query("zero.site.test"));
+  assert.equal(again.dns.rcode, 3);
+  assert.equal(upstream.handled.length, before);
   const long = await ask(worker, env, query("long.site.test"));
   assert.equal(maxAge(long), 300);
+  assert.equal(long.dns.authority[0].ttl, 300);
 });
 
-test("a stale negative answer stays within its SOA minimum and one with a zero minimum is asked again", async (t) => {
+test("a stale negative answer is served with the stale TTL and refreshed in the background", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
   const worker = await cold();
   const env = environment();
@@ -30,12 +38,13 @@ test("a stale negative answer stays within its SOA minimum and one with a zero m
   await ask(worker, env, query("zero.site.test"));
   t.mock.timers.tick(60000);
   const before = upstream.handled.length;
-  const stale = await ask(worker, env, query("gone.site.test"));
-  assert.equal(maxAge(stale), 20);
-  assert.ok(stale.dns.authority[0].ttl <= 20);
-  const zero = await ask(worker, env, query("zero.site.test"));
-  assert.equal(zero.response.headers.get("cache-control"), "no-store");
-  assert.ok(upstream.handled.slice(before).some((asked) => asked.question.name === "zero.site.test"));
+  for (const name of ["gone.site.test", "zero.site.test"]) {
+    const stale = await ask(worker, env, query(name));
+    assert.equal(stale.dns.rcode, 3);
+    assert.equal(maxAge(stale), 30);
+    assert.equal(stale.dns.authority[0].ttl, 30);
+  }
+  assert.deepEqual(upstream.handled.slice(before).map((asked) => asked.question.name).sort(), ["gone.site.test", "zero.site.test"]);
 });
 
 test("a replayed answer ages the TTLs of its additional records too", async (t) => {
