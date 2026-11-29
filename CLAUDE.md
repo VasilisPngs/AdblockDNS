@@ -48,13 +48,12 @@
 - Choices such as theme, language or a category open a dialog with radio buttons, never the platform's native select.
 - A setting that holds a value is a list row showing that value and opens a dialog to change it, as Android Settings' Private DNS does; a list the user adds to ends with an add row that opens a dialog, never an inline form; an empty section shows only its add row, and a full empty state is kept for a screen whose main content is empty.
 - Lists are edited in place, never through an edit mode: a leading drag handle reorders, a trailing icon button removes, and a destructive removal asks first in a dialog.
-- Layout uses Google's measurements, read from the current Compose Material 3 tokens and sources rather than fixed here, and is checked in the browser on phone and desktop before every push: list item heights by line count, side padding and the spacing between leading, content and trailing; the top app bar title inset with and without the navigation icon, with its action icons side by side; text inside a container aligns with the section headings, and a trailing control's visible edge with the content edge; on wider windows the top app bar lines up with the content column.
+- Layout uses Google's measurements, read from the current Compose Material 3 tokens and sources rather than fixed here: list item heights by line count, side padding and the spacing between leading, content and trailing; the top app bar title inset with and without the navigation icon, with its action icons side by side; text inside a container aligns with the section headings, and a trailing control's visible edge with the content edge; on wider windows the top app bar lines up with the content column.
 - A swipe acts as Compose's `SwipeToDismissBox`, with its positional and velocity thresholds: one gesture, never a half swipe that reveals a button to tap; past a threshold the action completes, anything less springs back, and the row's background turns from surface container highest to error container with the action's icon once the threshold is passed.
 - The app icon is a Material Symbols Rounded symbol, unfilled, sized by Google's adaptive icon guidance.
 
 ## Cloudflare
 - Every recurring D1 query reads through an index, a partial index when it only looks for rows waiting for work. D1 counts every row read, rows of temporary sort tables included, against the free daily limit of 5,000,000 that all databases of the account share.
-- Check every new or changed query with `EXPLAIN QUERY PLAN` and measure the `rows_read` of the D1 query API before it ships, and read the day's D1 analytics after the deploy.
 - Cache values that change slowly, such as a percentile threshold, instead of recomputing them on every run.
 
 ## Verification
