@@ -83,7 +83,8 @@ const failures = (t) => {
   return () => error.mock.calls.map((call) => JSON.parse(call.arguments[0]).servfail).map(({ name, failure }) => `${name} ${failure}`);
 };
 
-test("never caches upstream failures and passes the upstream error through", async (t) => {
+test("keeps each upstream failure for one second, as RFC 9520 asks, and passes the upstream error through", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() - 3600000 });
   const logged = failures(t);
   let refused = 0;
   const { handled } = serve({
@@ -95,26 +96,33 @@ test("never caches upstream failures and passes the upstream error through", asy
       return dnsReply(message, { rcode: 5 });
     }
   });
-  for (let round = 0; round < 2; round += 1) {
-    const down = await ask(worker, env, query("down.site.test"));
+  for (const id of [0x1111, 0x2222]) {
+    const down = await ask(worker, env, query("down.site.test", TYPE.A, { id }));
     assert.equal(down.dns.rcode, 2);
+    assert.equal(down.dns.id, id);
     assert.equal(down.response.headers.get("cache-control"), "no-store");
   }
-  assert.equal(handled.filter((item) => item.question.name === "down.site.test").length, 2);
+  assert.equal(handled.filter((item) => item.question.name === "down.site.test").length, 1);
   assert.equal((await ask(worker, env, query("wrong.site.test"))).dns.rcode, 2);
-  const broken = await ask(worker, env, query("broken.site.test", TYPE.A, { edns: true }));
-  assert.equal(broken.dns.rcode, 2);
-  assert.ok(broken.dns.opt.options.some((option) => option.code === 15));
+  for (let round = 0; round < 2; round += 1) {
+    const broken = await ask(worker, env, query("broken.site.test", TYPE.A, { edns: true }));
+    assert.equal(broken.dns.rcode, 2);
+    assert.ok(broken.dns.opt.options.some((option) => option.code === 15));
+  }
   await ask(worker, env, query("refused.site.test"));
-  const again = await ask(worker, env, query("refused.site.test"));
-  assert.equal(again.dns.rcode, 5);
+  assert.equal((await ask(worker, env, query("refused.site.test"))).dns.rcode, 5);
+  assert.equal(refused, 1);
+  t.mock.timers.tick(1000);
+  assert.equal((await ask(worker, env, query("down.site.test"))).dns.rcode, 2);
+  assert.equal((await ask(worker, env, query("refused.site.test"))).dns.rcode, 5);
+  assert.equal(handled.filter((item) => item.question.name === "down.site.test").length, 2);
   assert.equal(refused, 2);
   assert.deepEqual(logged(), [
-    "down.site.test upstream_http_503",
     "down.site.test upstream_http_503",
     "wrong.site.test upstream_mismatch",
     "broken.site.test upstream_rcode_2",
     "refused.site.test upstream_rcode_5",
+    "down.site.test upstream_http_503",
     "refused.site.test upstream_rcode_5"
   ]);
 });

@@ -40,12 +40,14 @@ const HOUR_MS = 3600000;
 const SEEN_INTERVAL_MS = 60000;
 
 const ANSWER_CACHE_MAX = 4000;
+const FAILURE_TTL_MS = 1000;
 const STALE_GRACE_MS = 6 * 3600000;
 const STALE_TTL = 30;
 const REFRESH_GAP_MS = 5000;
 const LIST_HEAD_TIMEOUT_MS = 5000;
 
 const answers = new Map();
+const failures = new Map();
 
 const ttlOf = (body) => Math.min(Math.max(minimumTtl(body), TTL_FLOOR), TTL_CEILING);
 const rcodeOf = (body) => body[3] & 0x0f;
@@ -59,6 +61,12 @@ function remember(key, body, ttl) {
   if (answers.size >= ANSWER_CACHE_MAX) answers.delete(answers.keys().next().value);
   answers.delete(key);
   answers.set(key, { body, storedAt: Date.now(), expires: Date.now() + ttl * 1000 });
+}
+
+function rememberFailure(key, outcome) {
+  if (failures.size >= ANSWER_CACHE_MAX) failures.delete(failures.keys().next().value);
+  failures.delete(key);
+  failures.set(key, { ...outcome, expires: Date.now() + FAILURE_TTL_MS });
 }
 
 function cloakedBy(body, settings, rules) {
@@ -279,19 +287,22 @@ async function handleDns(request, env, ctx, url, token) {
         );
       }
     } else {
-      const fresh = await resolve(settings.resolver, forward);
+      const known = failures.get(key);
+      const replayed = Boolean(known && started < known.expires);
+      const fresh = replayed ? known : await resolve(settings.resolver, forward);
+      if (!replayed && !(fresh.body && cacheable(fresh.body))) rememberFailure(key, fresh);
       failure = fresh.failure;
       if (!fresh.body) {
         body = servfail(message, question);
         ttl = 0;
-        console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
+        if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
       } else if (!cacheable(fresh.body)) {
         extended = extendedRcode(fresh.body);
         options = edeOptions(fresh.body);
         const stripped = withoutOpt(fresh.body);
         body = stripped.length >= question.end ? adopt(stripped, message, question) : stripped;
         ttl = 0;
-        console.error(JSON.stringify({ servfail: { name: question.name, type, failure: `upstream_rcode_${rcodeOf(fresh.body)}`, ms: Date.now() - started } }));
+        if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure: `upstream_rcode_${rcodeOf(fresh.body)}`, ms: Date.now() - started } }));
       } else {
         const outcome = accept(fresh.body);
         ttl = outcome.life;
