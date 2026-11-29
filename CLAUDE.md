@@ -24,7 +24,7 @@
 - Do not add a numeric product version to the visible product identity, release name, APK filename, release tag, or API User-Agent unless explicitly requested.
 
 ## Android
-- Android always means the newest finished release in Google's documentation, named by its version number and API level: the apps compile against it, target it and are tested on it, and every statement about Android behavior refers to it, never to an older release.
+- Android always means the newest finished release in Google's documentation, named by its version number and API level: the apps compile against it and target it, and every statement about Android behavior refers to it, never to an older release.
 - The product design is strictly Google's latest Material 3 Expressive, never Material 2 or earlier Material 3: the official Compose Material 3 components inside `MaterialExpressiveTheme` with `MotionScheme.expressive()`, always the Expressive overload or variant where one exists, keeping the components' defaults, Google's rounded shapes included. The framework has no Material 3 Expressive window theme, so the platform theme is `Theme.DeviceDefault.DayNight`, never the Material Design 1 `Theme.Material`.
 - On Android TV the design is Google's TV design instead, because Google's Android TV documentation asks TV apps for Compose for TV and calls the mobile Compose Material 3 not optimized for TV: Compose for TV's official components (`androidx.tv.material3`) inside its `MaterialTheme`, keeping their defaults, laid out, navigated and focused as Google's TV design guides and TV samples show, and never mixed with Compose Material 3 on one screen. An app that runs only on TV uses only this design; an app that also runs on phones shows its TV screens on devices with the leanback feature and its Material 3 Expressive screens everywhere else. The color roles, the Theme setting's three choices, the icons and the text of this file apply on TV too; what this file says about `TopAppBar`, `SegmentedListItem`, window margins and dialogs applies to the Material 3 Expressive screens.
 - The colors are the web apps' near-grays: the Material 3 color roles that Material Color Utilities generates with `SchemeNeutral` at the newest spec version it defines, from the seed `#4285F4`, every role in light and dark, written as the generated values into `lightColorScheme()` and `darkColorScheme()` inside `MaterialExpressiveTheme`; like the web apps, the Android apps use no dynamic color, and they move to `SchemeMonochrome` once a published Material Color Utilities release gives it a spec version newer than 2021. Settings has Theme, a dialog with the radio buttons System default, Light and Dark, set to System default. No color is hand-picked; every value comes from Material Color Utilities.
@@ -55,9 +55,6 @@
 ## Cloudflare
 - Every recurring D1 query reads through an index, a partial index when it only looks for rows waiting for work. D1 counts every row read, rows of temporary sort tables included, against the free daily limit of 5,000,000 that all databases of the account share.
 - Cache values that change slowly, such as a percentile threshold, instead of recomputing them on every run.
-
-## Verification
-- While the Java target is newer than the ASM bundled with lint, the build adds `androidLintTool(platform(...))` with the newest `org.ow2.asm:asm-bom` from the version catalog; without it lint still passes but skips every class with "Unsupported class file major version".
 
 ## Sources
 - Never take Google's guidance, APIs, versions or values from memory, earlier notes or saved links: read the current official source at the time of the work, and find a moved or renamed page again from these entry points.
