@@ -9,7 +9,7 @@
     "test": "node --import ./test/setup.mjs --test test/*.test.mjs"
   },
   "devDependencies": {
-    "wrangler": "4.169.0"
+    "wrangler": "4.169.1"
   },
   "packageManager": "npm@12.2.3",
   "allowScripts": {
