@@ -62,20 +62,20 @@
 
 @media (prefers-contrast: more) {
   :root {
-    --md-primary: light-dark(#3e434f, #c2c6d6);
-    --md-on-primary: light-dark(#d5d9e9, #313642);
-    --md-primary-container: light-dark(#6f7482, #6f7482);
-    --md-on-primary-container: light-dark(#ffffff, #ffffff);
-    --md-secondary: light-dark(#414348, #b8b8bf);
-    --md-secondary-container: light-dark(#73747a, #73747a);
-    --md-on-secondary-container: light-dark(#ffffff, #ffffff);
-    --md-error: light-dark(#7a2524, #ff9f99);
-    --md-on-error-container: light-dark(#ffffff, #ffffff);
-    --md-on-surface: light-dark(#232426, #ffffff);
-    --md-on-surface-variant: light-dark(#434345, #bab8bb);
-    --md-outline: light-dark(#5f5f61, #949396);
-    --md-outline-variant: light-dark(#7b7a7d, #767578);
-    --md-inverse-on-surface: light-dark(#c7c4c5, #383839);
+    --md-primary: light-dark(#1f242f, #e1e5f5);
+    --md-on-primary: light-dark(#d5daea, #272c38);
+    --md-primary-container: light-dark(#4d525f, #9fa3b2);
+    --md-on-primary-container: light-dark(#ffffff, #000000);
+    --md-secondary: light-dark(#222429, #e5e5ec);
+    --md-secondary-container: light-dark(#505258, #a3a3aa);
+    --md-on-secondary-container: light-dark(#ffffff, #000000);
+    --md-error: light-dark(#4f0409, #ffdedb);
+    --md-on-error-container: light-dark(#ffffff, #000000);
+    --md-on-surface: light-dark(#000000, #ffffff);
+    --md-on-surface-variant: light-dark(#232426, #e7e5e8);
+    --md-outline: light-dark(#434345, #bab8bb);
+    --md-outline-variant: light-dark(#525254, #a4a3a6);
+    --md-inverse-on-surface: light-dark(#ffffff, #000000);
   }
 }
 
@@ -231,7 +231,7 @@ input:focus-visible {
   display: flex;
   align-items: center;
   height: var(--topbar);
-  padding: env(safe-area-inset-top) max(calc(var(--margin) - 12px), env(safe-area-inset-right), calc((100% - var(--rail) - var(--column)) / 2 - 12px)) 0 max(calc(var(--margin) - 12px), calc(var(--inset-left) - 12px), calc((100% - var(--rail) - var(--column)) / 2 - 12px));
+  padding: env(safe-area-inset-top) max(calc(var(--margin) - 12px), calc(env(safe-area-inset-right) - 12px), calc((100% - var(--rail) - var(--column)) / 2 - 12px)) 0 max(calc(var(--margin) - 12px), calc(var(--inset-left) - 12px), calc((100% - var(--rail) - var(--column)) / 2 - 12px));
   background: var(--md-surface);
   transition: background-color var(--md-default-effects);
 }
@@ -318,6 +318,7 @@ input:focus-visible {
   align-items: center;
   justify-content: center;
   gap: 4px;
+  padding-inline: 2px;
   color: var(--md-on-surface-variant);
   font: 500 0.75rem/1rem var(--md-font);
   letter-spacing: 0.031rem;
@@ -390,7 +391,7 @@ input:focus-visible {
 
   .nav-item {
     flex: none;
-    padding-block: 6px;
+    padding: 6px 4px;
   }
 }
 
@@ -419,6 +420,13 @@ input:focus-visible {
   box-shadow: 0 0 0 100vmax var(--bar);
   clip-path: inset(0 -100vmax);
   transition: background-color var(--md-default-effects), box-shadow var(--md-default-effects);
+}
+
+@media (min-width: 984px) {
+  .list-bar {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
 }
 
 .group {
@@ -607,6 +615,7 @@ label.list-item {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  min-width: 48px;
   height: 40px;
   padding: 0 16px;
   border: 0;
@@ -615,9 +624,16 @@ label.list-item {
   color: var(--md-on-primary);
   font: 500 0.875rem/1.25rem var(--md-font);
   letter-spacing: 0.006rem;
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   transition: border-radius var(--md-fast-spatial);
+}
+
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
 }
 
 .btn:not(:disabled):active {
@@ -771,7 +787,7 @@ label.list-item {
   letter-spacing: 0.0156rem;
 }
 
-.empty .btn {
+.empty > .btn {
   margin-top: 16px;
 }
 
@@ -816,9 +832,9 @@ html.locked {
 .dialog {
   position: fixed;
   inset: 0 0 var(--keyboard, 0px);
-  width: min(560px, calc(100% - 48px));
+  width: fit-content;
   min-width: min(280px, calc(100% - 48px));
-  max-width: none;
+  max-width: min(560px, calc(100% - 48px));
   max-height: calc(100% - 48px - var(--keyboard, 0px));
   margin: auto;
   padding: 24px;
@@ -833,6 +849,10 @@ html.locked {
   overscroll-behavior: contain;
   animation: dialog-in 220ms cubic-bezier(0.2, 0, 0, 1);
   transition: opacity 150ms cubic-bezier(0.3, 0, 1, 1), transform 150ms cubic-bezier(0.3, 0, 1, 1);
+}
+
+.dialog:has(.field) {
+  min-width: min(328px, calc(100% - 48px));
 }
 
 .dialog:not([open]) {
@@ -1095,7 +1115,7 @@ html.locked {
 .snackbar-host {
   position: fixed;
   inset: auto 0 calc(var(--navbar) + 16px);
-  width: min(100%, 632px);
+  width: min(calc(100% - var(--rail)), 632px);
   margin: 0 auto;
   padding: 0 16px;
   border: 0;
@@ -1273,19 +1293,18 @@ html.locked {
   gap: 12px;
 }
 
-.chip.menu .icon {
-  margin: 0 -8px 0 0;
-}
-
 .chip.menu {
   padding-inline-end: 8px;
+}
+
+.chip.menu .icon {
+  margin: 0;
 }
 
 .search-bar {
   display: flex;
   align-items: center;
   gap: 4px;
-  max-width: 720px;
   height: 56px;
   padding: 0 4px 0 16px;
   border-radius: 28px;
@@ -1379,6 +1398,10 @@ html.locked {
   place-items: center;
   height: 32px;
   padding: 0 12px;
+}
+
+.btn.log-action::before {
+  inset: -8px 0;
 }
 
 .log-action > span {
