@@ -87,7 +87,6 @@ function render(force = false) {
   if (activeTransition) {
     activeTransition.skipTransition();
     activeTransition = null;
-    delete document.documentElement.dataset.nav;
   }
   const update = () => {
     if (changed) paint(route);
@@ -101,15 +100,11 @@ function render(force = false) {
     watchBars();
   };
   if (direction && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    document.documentElement.dataset.nav = direction;
-    const transition = document.startViewTransition(update);
+    const transition = document.startViewTransition({ update, types: [direction] });
     activeTransition = transition;
     transition.ready.catch(() => {});
     transition.finished.catch(() => {}).finally(() => {
-      if (activeTransition === transition) {
-        activeTransition = null;
-        delete document.documentElement.dataset.nav;
-      }
+      if (activeTransition === transition) activeTransition = null;
     });
   } else {
     update();
