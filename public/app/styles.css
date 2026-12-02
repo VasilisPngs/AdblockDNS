@@ -588,7 +588,6 @@ label.list-item {
   width: 18px;
   height: 18px;
   margin-inline-start: -8px;
-  color: var(--md-on-surface-variant);
 }
 
 .chip.on {
@@ -596,10 +595,6 @@ label.list-item {
   border-radius: 16px;
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
-}
-
-.chip.on .icon {
-  color: inherit;
 }
 
 .chip:not(:disabled):active {
@@ -1280,7 +1275,6 @@ html.locked {
 
 .chip.menu .icon {
   margin: 0 -8px 0 0;
-  color: inherit;
 }
 
 .chip.menu {
@@ -1440,6 +1434,7 @@ html.locked {
   .switch,
   .switch::before,
   .switch::after,
+  .radio,
   .radio::before,
   .radio::after {
     animation: none;
