@@ -197,11 +197,11 @@ async function boot() {
   apiEvents.addEventListener("changed", () => render());
   apiEvents.addEventListener("status", () => render());
   startRouter(() => render(true));
+  watchServiceWorker();
   await refresh().catch(() => {});
   setInterval(() => {
     if (document.visibilityState === "visible" && currentRoute().name === "home") refresh().then(refreshLog).catch(() => {});
   }, 60000);
-  watchServiceWorker();
 }
 
 boot();
