@@ -282,10 +282,15 @@ input:focus-visible {
   height: 48px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: 24px;
   background: none;
   color: var(--md-on-surface-variant);
   cursor: pointer;
+  transition: border-radius var(--md-fast-spatial);
+}
+
+.icon-btn:not(:disabled):active {
+  border-radius: 8px;
 }
 
 .icon-btn::after,
@@ -499,7 +504,9 @@ label.list-item {
 }
 
 .list > .list-item.action:not(:disabled):active,
-.list > label.list-item:active {
+.list > label.list-item:active,
+.list > .list-item.action:not(:disabled):focus-visible,
+.list > label.list-item:has(:focus-visible) {
   border-radius: 16px;
 }
 
@@ -510,6 +517,15 @@ label.list-item {
 .list-item:has(.supporting) {
   min-height: 72px;
   padding-block: 12px;
+}
+
+.list-item:has(.supporting ~ .supporting) {
+  min-height: 88px;
+  align-items: flex-start;
+}
+
+.list-item:has(.supporting ~ .supporting) > .icon-btn {
+  margin-top: -12px;
 }
 
 .grow {
@@ -552,14 +568,14 @@ label.list-item {
   height: 32px;
   padding: 0 16px;
   border: 1px solid var(--md-outline-variant);
-  border-radius: 8px;
+  border-radius: 12px;
   background: none;
   color: var(--md-on-surface-variant);
   font: 500 0.875rem/1.25rem var(--md-font);
   letter-spacing: 0.006rem;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--md-fast-effects), border-color var(--md-fast-effects), color var(--md-fast-effects);
+  transition: border-radius var(--md-fast-spatial), background-color var(--md-fast-effects), border-color var(--md-fast-effects), color var(--md-fast-effects);
 }
 
 .chip::before {
@@ -572,17 +588,22 @@ label.list-item {
   width: 18px;
   height: 18px;
   margin-inline-start: -8px;
-  color: var(--md-primary);
+  color: var(--md-on-surface-variant);
 }
 
 .chip.on {
   border-color: transparent;
+  border-radius: 16px;
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);
 }
 
 .chip.on .icon {
   color: inherit;
+}
+
+.chip:not(:disabled):active {
+  border-radius: 8px;
 }
 
 .btn {
@@ -652,6 +673,21 @@ label.list-item {
   transition: transform var(--md-fast-spatial), background-color var(--md-fast-effects);
 }
 
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: var(--md-on-surface);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--md-fast-spatial), background-color var(--md-fast-effects), opacity 15ms linear;
+}
+
 .switch:checked {
   border-color: var(--md-primary);
   background: var(--md-primary);
@@ -660,6 +696,43 @@ label.list-item {
 .switch:checked::before {
   background: var(--md-on-primary);
   transform: translateX(20px) scale(0.8571);
+}
+
+.switch:checked::after {
+  background: var(--md-primary);
+  transform: translateX(20px);
+}
+
+@media (hover: hover) {
+  .switch:not(:disabled):hover::before,
+  label:hover > .switch:not(:disabled)::before {
+    background: var(--md-on-surface-variant);
+  }
+
+  .switch:not(:disabled):checked:hover::before,
+  label:hover > .switch:not(:disabled):checked::before {
+    background: var(--md-primary-container);
+  }
+
+  .switch:not(:disabled):hover::after,
+  label:hover > .switch:not(:disabled)::after {
+    opacity: 0.08;
+  }
+}
+
+.switch:not(:disabled):focus-visible::before,
+.switch:not(:disabled):active::before {
+  background: var(--md-on-surface-variant);
+}
+
+.switch:not(:disabled):checked:focus-visible::before,
+.switch:not(:disabled):checked:active::before {
+  background: var(--md-primary-container);
+}
+
+.switch:not(:disabled):focus-visible::after,
+.switch:not(:disabled):active::after {
+  opacity: 0.1;
 }
 
 .switch:active::before {
@@ -846,6 +919,10 @@ html.locked {
   .field input:hover:not(:focus) {
     border-color: var(--md-on-surface);
   }
+
+  .field:not(.error) input:hover:not(:focus) + span {
+    color: var(--md-on-surface);
+  }
 }
 
 .field input::placeholder {
@@ -945,6 +1022,7 @@ html.locked {
 
 .radio {
   appearance: none;
+  position: relative;
   flex: none;
   display: grid;
   place-items: center;
@@ -967,12 +1045,51 @@ html.locked {
   transition: transform var(--md-fast-spatial);
 }
 
+.radio::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: var(--md-on-surface);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 15ms linear;
+}
+
 .radio:checked {
   border-color: var(--md-primary);
 }
 
 .radio:checked::before {
   transform: none;
+}
+
+.radio:checked::after {
+  background: var(--md-primary);
+}
+
+@media (hover: hover) {
+  .choice:hover > .radio:not(:checked) {
+    border-color: var(--md-on-surface);
+  }
+
+  .choice:hover > .radio::after {
+    opacity: 0.08;
+  }
+}
+
+.radio:focus-visible:not(:checked),
+.choice:active > .radio:not(:checked) {
+  border-color: var(--md-on-surface);
+}
+
+.radio:focus-visible::after,
+.choice:active > .radio::after {
+  opacity: 0.1;
 }
 
 .radio:focus-visible {
@@ -1032,44 +1149,44 @@ html.locked {
   }
 }
 
-:root:is([data-nav="push"], [data-nav="pop"]) .topbar {
+:root:active-view-transition-type(push, pop) .topbar {
   view-transition-name: topbar;
 }
 
-:root[data-nav] .navbar {
+:root:active-view-transition .navbar {
   view-transition-name: navbar;
 }
 
-:root[data-nav]::view-transition-old(root) {
+:root:active-view-transition-type(push, pop)::view-transition-old(root) {
   animation: shared-axis-out var(--spring-medium-low) both, fade-out 90ms linear 50ms both;
 }
 
-:root[data-nav]::view-transition-new(root) {
+:root:active-view-transition-type(push, pop)::view-transition-new(root) {
   animation: shared-axis-in var(--spring-medium-low) both, fade-in 90ms linear 50ms both;
 }
 
-:root[data-nav="pop"]::view-transition-old(root) {
+:root:active-view-transition-type(pop)::view-transition-old(root) {
   z-index: 1;
   animation-name: shared-axis-back-out, fade-out;
 }
 
-:root[data-nav="pop"]::view-transition-new(root) {
+:root:active-view-transition-type(pop)::view-transition-new(root) {
   animation-name: shared-axis-back-in, fade-in;
 }
 
-:root[data-nav="tab"]::view-transition-old(root) {
+:root:active-view-transition-type(tab)::view-transition-old(root) {
   animation: fade-out 90ms linear both, scale-out var(--spring-medium-low) both;
 }
 
-:root[data-nav="tab"]::view-transition-new(root) {
+:root:active-view-transition-type(tab)::view-transition-new(root) {
   animation: fade-in 210ms linear 90ms both, scale-in var(--spring-medium-low) both;
 }
 
-:root[data-nav="tab"]::view-transition-old(navbar) {
+:root:active-view-transition-type(tab)::view-transition-old(navbar) {
   display: none;
 }
 
-:root[data-nav="tab"]::view-transition-new(navbar) {
+:root:active-view-transition-type(tab)::view-transition-new(navbar) {
   animation: none;
 }
 
@@ -1292,10 +1409,12 @@ html.locked {
 .tooltip {
   position: fixed;
   inset: auto;
+  position-area: block-start;
+  position-try-fallbacks: flip-block;
   min-width: 40px;
   max-width: 200px;
   min-height: 24px;
-  margin: 0;
+  margin: 4px 8px;
   padding: 4px 8px;
   border: 0;
   border-radius: 4px;
@@ -1315,9 +1434,14 @@ html.locked {
   .tooltip,
   .nav-indicator::before,
   .list > :where(.list-item),
+  .icon-btn,
+  .chip,
   .btn,
+  .switch,
   .switch::before,
-  .radio::before {
+  .switch::after,
+  .radio::before,
+  .radio::after {
     animation: none;
     transition: none;
   }

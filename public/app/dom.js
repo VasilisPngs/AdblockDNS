@@ -156,11 +156,7 @@ function showTip(target) {
   if (!target.isConnected) return;
   tip = el("div", { class: "tooltip", popover: "manual", ariaHidden: "true", text: target.ariaLabel });
   document.body.append(tip);
-  tip.showPopover();
-  const box = target.getBoundingClientRect();
-  const above = box.top - tip.offsetHeight - 4;
-  tip.style.left = `${Math.min(Math.max(8, box.left + box.width / 2 - tip.offsetWidth / 2), innerWidth - tip.offsetWidth - 8)}px`;
-  tip.style.top = `${above >= 8 ? above : box.bottom + 4}px`;
+  tip.showPopover({ source: target });
 }
 
 export function startTooltips() {
