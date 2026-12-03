@@ -131,11 +131,12 @@ let loading = null;
 
 async function fetchState(env) {
   const current = generation;
-  const [settings, rules, devices] = await Promise.all([
-    env.DB.prepare("SELECT enabled, resolver, log_enabled FROM settings WHERE id = 1").first(),
-    env.DB.prepare("SELECT host, action FROM rules").all(),
-    env.DB.prepare("SELECT token FROM devices").all()
+  const [settingsRows, rules, devices] = await env.DB.batch([
+    env.DB.prepare("SELECT enabled, resolver, log_enabled FROM settings WHERE id = 1"),
+    env.DB.prepare("SELECT host, action FROM rules"),
+    env.DB.prepare("SELECT token FROM devices")
   ]);
+  const settings = settingsRows.results?.[0];
   const allow = new Set();
   const block = new Set();
   for (const row of rules.results || []) (row.action === "allow" ? allow : block).add(row.host);
@@ -376,9 +377,9 @@ async function handleReport(request) {
 
 async function handleState(request, env, ctx) {
   const { settings } = await loadState(env, ctx);
-  const [devices, sources] = await Promise.all([
-    env.DB.prepare("SELECT token, name, created_at, last_seen_at FROM devices ORDER BY created_at").all(),
-    listSources(env)
+  const [devices, sources] = await env.DB.batch([
+    env.DB.prepare("SELECT token, name, created_at, last_seen_at FROM devices ORDER BY created_at"),
+    env.DB.prepare("SELECT url, name FROM sources ORDER BY created_at, url")
   ]);
   return json({
     settings,
