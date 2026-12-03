@@ -20,6 +20,7 @@ function stallable(db) {
   gate.reached = new Promise((resolve) => (gate.hit = resolve));
   const hold = (call) => (...args) => (gate.stall ? (gate.hit(), never()) : call(...args));
   const wrap = (statement) => ({
+    ...statement,
     bind: (...values) => wrap(statement.bind(...values)),
     first: hold(statement.first),
     all: hold(statement.all),

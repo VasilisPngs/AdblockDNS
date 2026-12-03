@@ -143,14 +143,17 @@ export function database() {
   const db = new DatabaseSync(":memory:");
   const dir = new URL("../migrations/", import.meta.url);
   for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), "utf8"));
+  const runAll = (sql, params) => ({ success: true, results: db.prepare(sql).all(...params).map((row) => ({ ...row })) });
   const statement = (sql, params = []) => ({
+    sql,
+    params,
     bind: (...values) => statement(sql, values),
     first: async (column) => {
       const row = db.prepare(sql).get(...params);
       if (row === undefined) return null;
       return column ? row[column] : { ...row };
     },
-    all: async () => ({ success: true, results: db.prepare(sql).all(...params).map((row) => ({ ...row })) }),
+    all: async () => runAll(sql, params),
     run: async () => {
       const info = db.prepare(sql).run(...params);
       return { success: true, meta: { changes: info.changes } };
@@ -162,8 +165,7 @@ export function database() {
     batch: async (statements) => {
       db.exec("BEGIN");
       try {
-        const results = [];
-        for (const item of statements) results.push(await item.all());
+        const results = statements.map((item) => runAll(item.sql, item.params));
         db.exec("COMMIT");
         return results;
       } catch (error) {
