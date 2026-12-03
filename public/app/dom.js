@@ -250,7 +250,62 @@ export function emptyState(symbol, title, message, action) {
 }
 
 export function switchInput(checked, onChange) {
-  return el("input", { type: "checkbox", class: "switch", role: "switch", name: "enabled", checked, onchange: (event) => onChange(event.target.checked) });
+  let drag = null;
+  let swallow = false;
+  const finish = (commit) => {
+    if (!drag) return;
+    const { id, moved, offset } = drag;
+    drag = null;
+    if (input.hasPointerCapture(id)) input.releasePointerCapture(id);
+    if (!moved) return;
+    input.classList.remove("dragging");
+    input.style.removeProperty("--switch-x");
+    swallow = true;
+    setTimeout(() => {
+      swallow = false;
+    }, 0);
+    if (!commit) return;
+    const next = offset >= 10;
+    if (next === input.checked) return;
+    input.checked = next;
+    onChange(next);
+  };
+  const input = el("input", {
+    type: "checkbox",
+    class: "switch",
+    role: "switch",
+    name: "enabled",
+    checked,
+    onclick: (event) => {
+      if (!swallow) return;
+      swallow = false;
+      event.preventDefault();
+    },
+    onchange: (event) => onChange(event.target.checked),
+    onpointerdown: (event) => {
+      if (event.button !== 0 || input.disabled) return;
+      drag = { id: event.pointerId, startX: event.clientX, base: input.checked ? 20 : 0, offset: input.checked ? 20 : 0, moved: false };
+    },
+    onpointermove: (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.startX;
+      if (!drag.moved) {
+        if (Math.abs(dx) <= 4) return;
+        drag.moved = true;
+        input.setPointerCapture(drag.id);
+        input.classList.add("dragging");
+      }
+      drag.offset = Math.min(20, Math.max(0, drag.base + dx));
+      input.style.setProperty("--switch-x", `${drag.offset}px`);
+    },
+    onpointerup: (event) => {
+      if (drag && event.pointerId === drag.id) finish(true);
+    },
+    onpointercancel: (event) => {
+      if (drag && event.pointerId === drag.id) finish(false);
+    }
+  });
+  return input;
 }
 
 export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", ariaPressed: String(selected), onclick: onClick }, [selected ? icon("check") : null, label]);

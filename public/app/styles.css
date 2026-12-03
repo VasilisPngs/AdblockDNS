@@ -667,6 +667,7 @@ label.list-item {
   border-radius: 16px;
   background: var(--md-surface-container-highest);
   cursor: pointer;
+  touch-action: pan-y;
   transition: background-color var(--md-fast-effects), border-color var(--md-fast-effects);
 }
 
@@ -752,6 +753,17 @@ label.list-item {
 
 .switch:checked:active::before {
   transform: translateX(20px) scale(1);
+}
+
+.switch.dragging::before {
+  transform: translateX(var(--switch-x)) scale(1);
+  transition: background-color var(--md-fast-effects);
+}
+
+.switch.dragging::after {
+  transform: translateX(var(--switch-x));
+  opacity: 0.1;
+  transition: background-color var(--md-fast-effects), opacity 15ms linear;
 }
 
 .switch:focus-visible {
