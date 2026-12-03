@@ -65,13 +65,14 @@ export function refreshLog() {
   if (live && live.node.isConnected) live.paint();
 }
 
+const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+
 export function renderLog(container) {
   if (!currentState()) return;
   const ruleMap = new Map();
   const deviceNames = new Map();
   const listNode = el("div", { class: "list log-list" });
   const sentinel = el("div", { class: "log-sentinel" });
-  const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
   const chips = el("div", { class: "chips" });
   let generation = 0;
   let typing = 0;
