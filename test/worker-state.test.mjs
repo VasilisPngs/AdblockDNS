@@ -19,20 +19,25 @@ const LATER = "fedcba9876543210fedcba9876543210";
 
 function instrumented(db) {
   const probe = { reads: 0, failNext: 0, hold: null };
-  const wrap = (sql, statement) => {
+  const stateOf = new WeakSet();
+  const mark = (sql, statement) => {
     if (!STATE.has(sql)) return statement;
-    const gated = (call) => async (...args) => {
+    const tagged = { ...statement, bind: (...values) => mark(sql, statement.bind(...values)) };
+    stateOf.add(tagged);
+    return tagged;
+  };
+  const batch = async (statements) => {
+    if (statements.some((statement) => stateOf.has(statement))) {
       probe.reads += 1;
       if (probe.hold) await probe.hold;
       if (probe.failNext > 0) {
         probe.failNext -= 1;
         throw new Error("D1_ERROR: unavailable");
       }
-      return call(...args);
-    };
-    return { ...statement, bind: (...values) => wrap(sql, statement.bind(...values)), first: gated(statement.first), all: gated(statement.all) };
+    }
+    return db.batch(statements);
   };
-  return { probe, DB: { ...db, prepare: (sql) => wrap(sql, db.prepare(sql)) } };
+  return { probe, DB: { ...db, prepare: (sql) => mark(sql, db.prepare(sql)), batch } };
 }
 
 test("a burst on a cold isolate reads the state from D1 once", async () => {
@@ -45,7 +50,7 @@ test("a burst on a cold isolate reads the state from D1 once", async () => {
   probe.hold = null;
   release();
   const answers = (await Promise.all(burst)).map((result) => result.dns.answers[0].data);
-  assert.equal(probe.reads, 3);
+  assert.equal(probe.reads, 1);
   assert.deepEqual([...new Set(answers)].sort(), ["0.0.0.0", "192.0.2.10"]);
 });
 
@@ -57,7 +62,7 @@ test("requests waiting on a state read that fails read the state themselves", as
   await api(worker, env, "/api/rules", { method: "POST", body: { host: "noop.site.test", action: "remove" } });
   let release;
   probe.hold = new Promise((resolve) => (release = resolve));
-  probe.failNext = 3;
+  probe.failNext = 1;
   env.DB.sqlite.prepare("INSERT INTO devices (token, name, created_at) VALUES (?1, 'Laptop', 0)").run(LATER);
   const owner = ask(worker, env, query("tracker.test"), { token: LATER });
   const waiting = [1, 2, 3].map(() => ask(worker, env, query("tracker.test"), { token: LATER }));

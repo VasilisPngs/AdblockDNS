@@ -11,14 +11,17 @@ const detached = { waitUntil: () => {}, passThroughOnException: () => {}, settle
 function held(db) {
   let release;
   const gate = new Promise((resolve) => (release = resolve));
-  const wrap = (statement) => {
-    const wait = (call) => async (...args) => {
-      await gate;
-      return call(...args);
-    };
-    return { ...statement, bind: (...values) => wrap(statement.bind(...values)), first: wait(statement.first), all: wait(statement.all) };
+  const wait = (call) => async (...args) => {
+    await gate;
+    return call(...args);
   };
-  return { release, DB: { ...db, prepare: (sql) => wrap(db.prepare(sql)) } };
+  const wrap = (statement) => ({
+    ...statement,
+    bind: (...values) => wrap(statement.bind(...values)),
+    first: wait(statement.first),
+    all: wait(statement.all)
+  });
+  return { release, DB: { ...db, prepare: (sql) => wrap(db.prepare(sql)), batch: wait(db.batch) } };
 }
 
 const within = (promise, ms) => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("waited for D1")), ms))]);
