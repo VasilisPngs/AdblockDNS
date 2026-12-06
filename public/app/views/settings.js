@@ -5,7 +5,120 @@ import { themeMode, themeModes, setTheme } from "../theme.js";
 import { currentState, saveSettings, addDevice, renameDevice, removeDevice } from "../api.js";
 
 const installsProfiles = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
+const isWindows = /Windows/.test(navigator.userAgent);
 const barLead = document.getElementById("bar-lead");
+
+function windowsScript(host, endpoint) {
+  return [
+    "@echo off",
+    "setlocal",
+    'set "SELF=%~f0"',
+    "net session >nul 2>&1",
+    "if %errorlevel% neq 0 (",
+    '  powershell -NoProfile -Command "Start-Process -FilePath $env:SELF -Verb RunAs"',
+    "  exit /b",
+    ")",
+    'powershell -NoProfile -ExecutionPolicy Bypass -Command "$c = Get-Content -LiteralPath $env:SELF -Raw; $m = \'===P\' + \'S===\'; Invoke-Expression $c.Substring($c.IndexOf($m) + $m.Length)"',
+    "pause",
+    "exit /b",
+    "===PS===",
+    "$ErrorActionPreference = 'Stop'",
+    `$hostName = '${host}'`,
+    `$url = '${endpoint}'`,
+    "$v4 = @('104.21.67.43', '172.67.211.250')",
+    "$v6 = @('2606:4700:3037::6815:432b', '2606:4700:3037::ac43:d3fa')",
+    "Write-Host '=== AdblockDNS Windows 11 Setup ==='",
+    "Write-Host '[1] Enable AdblockDNS (DoH IPv4 + IPv6)'",
+    "Write-Host '[2] Reset DNS to Automatic (DHCP)'",
+    "$choice = Read-Host 'Select 1 or 2'",
+    "if ($choice -eq '2') {",
+    '  $existing = @(Get-DnsClientDohServerAddress -ErrorAction SilentlyContinue | Where-Object { $_.DohTemplate -like "*$hostName*" } | ForEach-Object { $_.ServerAddress })',
+    "  $allIps = @($v4 + $v6 + $existing | Sort-Object -Unique)",
+    "  $adapters = Get-NetAdapter -Physical | Where-Object { $_.InterfaceGuid }",
+    "  foreach ($a in $adapters) {",
+    "    Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses -ErrorAction SilentlyContinue",
+    "    $guid = $a.InterfaceGuid.ToLower()",
+    '    $base = "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Dnscache\\InterfaceSpecificParameters\\$guid\\DohInterfaceSettings"',
+    "    foreach ($ip in $allIps) {",
+    '      Remove-Item -Path "$base\\Doh\\$ip" -Recurse -Force -ErrorAction SilentlyContinue',
+    '      Remove-Item -Path "$base\\Doh6\\$ip" -Recurse -Force -ErrorAction SilentlyContinue',
+    "    }",
+    '    Write-Host "Reset adapter: $($a.Name)"',
+    "  }",
+    "  foreach ($ip in $allIps) { netsh dnsclient delete encryption server=$ip > $null 2>&1 }",
+    "  ipconfig /flushdns > $null",
+    "  Write-Host ''",
+    "  Write-Host 'Done! DNS restored to Automatic (DHCP).'",
+    "  return",
+    "}",
+    "if ($choice -ne '1') { Write-Host 'Cancelled.'; return }",
+    "Write-Host 'Testing device URL...'",
+    "try {",
+    '  $probe = Invoke-WebRequest -UseBasicParsing -Uri "$($url)?dns=AAABAAABAAAAAAAAB2V4YW1wbGUDY29tAAABAAE" -TimeoutSec 10',
+    '  if ($probe.StatusCode -ne 200) { throw "HTTP $($probe.StatusCode)" }',
+    "} catch {",
+    '  Write-Host "Device URL rejected or unreachable: $($_.Exception.Message)"',
+    "  Write-Host 'No Windows DNS settings were changed.'",
+    "  return",
+    "}",
+    "try {",
+    "  $live = [System.Net.Dns]::GetHostAddresses($hostName)",
+    "  $live4 = @($live | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | ForEach-Object { $_.IPAddressToString } | Sort-Object -Unique)",
+    "  $live6 = @($live | Where-Object { $_.AddressFamily -eq 'InterNetworkV6' } | ForEach-Object { $_.IPAddressToString } | Sort-Object -Unique)",
+    "  if ($live4.Count -ge 1) { $v4 = $live4 }",
+    "  if ($live6.Count -ge 1) { $v6 = $live6 }",
+    "} catch {}",
+    "$adapters = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })",
+    "if ($adapters.Count -eq 0) { Write-Host 'No active Ethernet or Wi-Fi adapter found.'; return }",
+    "foreach ($ip in ($v4 + $v6)) {",
+    "  netsh dnsclient delete encryption server=$ip > $null 2>&1",
+    "  netsh dnsclient add encryption server=$ip dohtemplate=$url autoupgrade=yes udpfallback=no | Out-Null",
+    "}",
+    "foreach ($a in $adapters) {",
+    "  $guid = $a.InterfaceGuid.ToLower()",
+    '  $base = "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Dnscache\\InterfaceSpecificParameters\\$guid\\DohInterfaceSettings"',
+    "  $hasV6 = [bool](Get-NetAdapterBinding -Name $a.Name -ComponentID ms_tcpip6 -ErrorAction SilentlyContinue | Where-Object { $_.Enabled })",
+    "  Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $v4",
+    "  if ($hasV6) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $v6 }",
+    "  foreach ($ip in $v4) {",
+    '    $p = "$base\\Doh\\$ip"',
+    "    New-Item -Path $p -Force | Out-Null",
+    "    New-ItemProperty -Path $p -Name 'DohFlags' -Value 1 -PropertyType QWord -Force | Out-Null",
+    "  }",
+    "  if ($hasV6) {",
+    "    foreach ($ip in $v6) {",
+    '      $p = "$base\\Doh6\\$ip"',
+    "      New-Item -Path $p -Force | Out-Null",
+    "      New-ItemProperty -Path $p -Name 'DohFlags' -Value 1 -PropertyType QWord -Force | Out-Null",
+    "    }",
+    "  }",
+    "  Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $v4",
+    "  if ($hasV6) { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $v6 }",
+    '  Write-Host "Configured adapter: $($a.Name)"',
+    "}",
+    "ipconfig /flushdns > $null",
+    "Write-Host ''",
+    "Write-Host 'Verifying encrypted DNS...'",
+    "$ok = (Resolve-DnsName example.com -Type A -DnsOnly -ErrorAction SilentlyContinue | Select-Object -First 1).IPAddress",
+    "$blk = (Resolve-DnsName doubleclick.net -Type A -DnsOnly -ErrorAction SilentlyContinue | Select-Object -First 1).IPAddress",
+    'Write-Host "example.com     -> $ok"',
+    'Write-Host "doubleclick.net -> $blk (expected 0.0.0.0)"',
+    "Write-Host ''",
+    "Write-Host 'Done! AdblockDNS (DoH) is active.'",
+    ""
+  ].join("\r\n");
+}
+
+function downloadWindowsScript(host, device) {
+  const safe = device.name.replace(/[^\p{L}\p{N}.-]+/gu, "-").replace(/^-+|-+$/g, "") || "adblock";
+  const file = new File([windowsScript(host, `https://${host}/dns-query/${device.token}`)], `${safe}.bat`, { type: "text/plain" });
+  const blobUrl = URL.createObjectURL(file);
+  const anchor = el("a", { href: blobUrl, download: file.name });
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+}
 
 const section = (title, content) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content]);
 
@@ -72,7 +185,8 @@ export function renderDevice(container, params) {
         el("div", { class: "list-item" }, value),
         toggle,
         copy,
-        installsProfiles && el("a", { class: "list-item action", href: `/profile.mobileconfig?device=${device.created_at}` }, [icon("download"), el("span", { class: "grow", text: "Install Apple profile" })])
+        installsProfiles && el("a", { class: "list-item action", href: `/profile.mobileconfig?device=${device.created_at}` }, [icon("download"), el("span", { class: "grow", text: "Install Apple profile" })]),
+        isWindows && action("download", "Download Windows script", () => downloadWindowsScript(state.host, device))
       ])
     ),
     section("Device", el("div", { class: "list" }, [action("pencil", "Rename", rename), action("trash", "Remove device", remove)]))
