@@ -62,7 +62,7 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
 }
 
 export function refreshLog() {
-  if (live && live.node.isConnected) live.paint();
+  if (live && live.node.isConnected) live.paint(true);
 }
 
 const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -77,7 +77,9 @@ export function renderLog(container) {
   let generation = 0;
   let typing = 0;
   let timer = 0;
+  let controller = null;
   let newest = null;
+  let latest = 0;
   let oldest = 0;
   let more = false;
   let loadingMore = false;
@@ -127,7 +129,7 @@ export function renderLog(container) {
   const query = (extra) => ({ action: filter, q: search, device, ...extra });
   const memoKey = () => JSON.stringify([query(), currentState().settings.logEnabled, currentState().devices]);
   const remember = () => {
-    memo = { key: memoKey(), log: shown, more };
+    memo = { key: memoKey(), log: shown, more, latest };
   };
   const rows = (log) => log.map((entry) => rowNode(entry, ruleMap, deviceNames, paint, clock));
   const emptyNode = () =>
@@ -140,6 +142,7 @@ export function renderLog(container) {
   const schedule = () => {
     clearTimeout(timer);
     if (!listNode.isConnected) {
+      controller?.abort();
       observer.disconnect();
       return;
     }
@@ -148,18 +151,23 @@ export function renderLog(container) {
     timer = setTimeout(poll, Math.min(POLL_MAX_MS, Math.max(POLL_MIN_MS, age)));
   };
 
-  const paint = async () => {
+  const paint = async (refreshRules = false) => {
     syncDevices();
     const run = ++generation;
     clearTimeout(timer);
+    controller?.abort();
+    controller = new AbortController();
+    const signal = controller.signal;
     if (!listNode.firstChild) listNode.append(loading());
     listNode.classList.add("busy");
     try {
-      const [page, { rules }] = await Promise.all([loadLog(query()), loadRules()]);
+      const existingRules = !refreshRules && cachedRules();
+      const [page, rulesPayload] = await Promise.all([loadLog(query(), signal), existingRules ? Promise.resolve({ rules: existingRules }) : loadRules()]);
       if (run !== generation) return;
       ruleMap.clear();
-      for (const rule of rules) ruleMap.set(rule.host, rule.action);
+      for (const rule of rulesPayload.rules) ruleMap.set(rule.host, rule.action);
       newest = page.log[0] || null;
+      latest = page.log[0]?.id || page.latest || 0;
       oldest = page.log.length > 0 ? page.log[page.log.length - 1].id : 0;
       more = page.more;
       shown = page.log;
@@ -168,8 +176,9 @@ export function renderLog(container) {
     } catch {
       if (run !== generation) return;
       newest = null;
+      latest = 0;
       more = false;
-      listNode.replaceChildren(emptyState("warning", "Couldn't load the log", "Check your connection and try again", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
+      listNode.replaceChildren(emptyState("warning", "Couldn't load the log", "Check your connection and try again", el("button", { class: "btn", type: "button", text: "Try again", onclick: () => paint(true) })));
     }
     listNode.classList.remove("busy");
     schedule();
@@ -178,6 +187,10 @@ export function renderLog(container) {
 
   const prepend = (log) => {
     const first = listNode.querySelector(".log-row");
+    if (!first) {
+      keepFocus(listNode, () => listNode.replaceChildren(...rows(log), sentinel));
+      return;
+    }
     const bar = document.querySelector(".list-bar");
     const edge = bar ? bar.getBoundingClientRect().bottom : 0;
     const anchor = first.getBoundingClientRect().top < edge ? [...listNode.children].find((node) => node.getBoundingClientRect().bottom > edge) : null;
@@ -190,16 +203,22 @@ export function renderLog(container) {
 
   const poll = async () => {
     if (!listNode.isConnected || document.visibilityState !== "visible") return schedule();
-    if (!newest) return paint();
+    const after = newest ? newest.id : latest;
+    if (!after) return paint();
     const run = generation;
     try {
-      const page = await loadLog(query({ after: newest.id }));
+      const page = await loadLog(query({ after }));
       if (run !== generation) return;
       if (page.more) return paint();
       if (page.log.length > 0) {
         prepend(page.log);
         newest = page.log[0];
+        latest = page.log[0].id;
+        if (!oldest) oldest = page.log[page.log.length - 1].id;
         shown = page.log.concat(shown);
+        remember();
+      } else if (page.latest) {
+        latest = page.latest;
         remember();
       }
     } catch {}
@@ -243,6 +262,7 @@ export function renderLog(container) {
     shown = memo.log;
     more = memo.more;
     newest = shown[0] || null;
+    latest = memo.latest || shown[0]?.id || 0;
     oldest = shown.length > 0 ? shown[shown.length - 1].id : 0;
     if (shown.length === 0) listNode.append(emptyNode());
     else listNode.append(...rows(shown), sentinel);
@@ -267,13 +287,23 @@ export function renderLog(container) {
     autocorrect: false,
     value: search,
     onkeydown: (event) => {
-      if (event.key === "Enter") searchBox.blur();
+      if (event.key === "Enter") {
+        if (typing) {
+          clearTimeout(typing);
+          typing = 0;
+          paint();
+        }
+        searchBox.blur();
+      }
     },
     oninput: (event) => {
       search = event.target.value.trim();
       searchBar.classList.toggle("filled", Boolean(event.target.value));
       clearTimeout(typing);
-      typing = setTimeout(paint, 250);
+      typing = setTimeout(() => {
+        typing = 0;
+        paint();
+      }, 400);
     }
   });
   const clear = iconButton(
@@ -281,6 +311,7 @@ export function renderLog(container) {
     "Clear query",
     () => {
       clearTimeout(typing);
+      typing = 0;
       searchBox.value = "";
       searchBar.classList.remove("filled");
       if (!search) return;

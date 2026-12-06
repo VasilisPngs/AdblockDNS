@@ -9,6 +9,7 @@ import {
   withoutOpt,
   extendedRcode,
   edeOptions,
+  EDE_BLOCKED,
   respond,
   badVersion,
   EXTENDED_BADVERS,
@@ -257,6 +258,7 @@ async function handleDns(request, env, ctx, url, token) {
 
   if (verdict.action === "block") {
     body = blockedResponse(message, question, BLOCK_TTL);
+    options = [EDE_BLOCKED];
   } else {
     const key = cacheKey(question, client, settings.resolver);
     const entry = answers.get(key);
@@ -319,7 +321,7 @@ async function handleDns(request, env, ctx, url, token) {
       body = blockedResponse(message, question, BLOCK_TTL);
       ttl = BLOCK_TTL;
       extended = 0;
-      options = [];
+      options = [EDE_BLOCKED];
     }
   }
 
@@ -507,8 +509,8 @@ async function handleLog(request, env) {
     binds.push(action);
   }
   if (query) {
-    clauses.push(`name LIKE ?${binds.length + 1} ESCAPE '\\'`);
-    binds.push(`%${query.replace(/[\\%_]/g, "\\$&")}%`);
+    clauses.push(`instr(name, ?${binds.length + 1}) > 0`);
+    binds.push(query);
   }
   if (/^\d+$/.test(device)) {
     clauses.push(`token = (SELECT token FROM devices WHERE created_at = ?${binds.length + 1} LIMIT 1)`);
@@ -527,15 +529,17 @@ async function handleLog(request, env) {
     .bind(...binds)
     .all();
   const log = rows.results || [];
-  return json({ log, more: log.length === LOG_LIMIT });
+  const latest = log.length > 0 ? log[0].id : (await env.DB.prepare("SELECT MAX(id) AS id FROM queries").first("id")) || 0;
+  return json({ log, more: log.length === LOG_LIMIT, latest });
 }
 
-async function handleDevices(request, env) {
+async function handleDevices(request, env, ctx) {
   const payload = await request.json().catch(() => null);
   if (!payload) return json({ error: "invalid_json" }, 400);
   if (payload.action === "remove") {
     await env.DB.prepare("DELETE FROM devices WHERE token = ?1").bind(String(payload.token || "")).run();
     invalidate();
+    rebuild(env, ctx);
     return json({ ok: true });
   }
   const name = String(payload.name || "").trim();
@@ -552,6 +556,7 @@ async function handleDevices(request, env) {
     .bind(token, name, createdAt)
     .run();
   invalidate();
+  rebuild(env, ctx);
   return json({ ok: true, token });
 }
 

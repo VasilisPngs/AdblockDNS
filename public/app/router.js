@@ -44,7 +44,7 @@ function move(path, mode, restore) {
   settle(window.navigation.navigate(path, { history: mode, info: { restore, animate: true } }));
 }
 
-function navigate(path) {
+export function navigate(path) {
   if (path !== location.pathname) move(path, "push", false);
   else go(false, true);
 }

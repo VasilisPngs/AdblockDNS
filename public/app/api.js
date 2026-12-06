@@ -18,17 +18,20 @@ function setStatus(next) {
 
 async function call(path, options = {}) {
   const route = path.split("?")[0];
+  const { signal: callerSignal, ...rest } = options;
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const signal = callerSignal ? AbortSignal.any([timeout, callerSignal]) : timeout;
   let response;
   try {
     response = await fetch(path, {
-      ...options,
-      headers: options.body ? { "content-type": "application/json" } : undefined,
+      ...rest,
+      headers: rest.body ? { "content-type": "application/json" } : undefined,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS)
+      signal
     });
   } catch (error) {
-    report("network", `${route} unreachable`, error.message);
+    if (!callerSignal?.aborted) report("network", `${route} unreachable`, error.message);
     throw error;
   }
   if (response.type === "opaqueredirect" || response.status === 401 || response.status === 403) {
@@ -68,10 +71,10 @@ export async function saveSettings(patch, quiet = false) {
   return result.settings;
 }
 
-export function loadLog(params) {
+export function loadLog(params, signal) {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params || {})) if (value) query.set(key, value);
-  return call(`/api/log?${query.toString()}`);
+  return call(`/api/log?${query.toString()}`, signal ? { signal } : {});
 }
 
 export async function setSource(url, name) {
@@ -100,8 +103,9 @@ export async function setRule(host, action) {
 }
 
 export async function addDevice(name) {
-  await call("/api/devices", { method: "POST", body: JSON.stringify({ name }) });
-  await refresh();
+  const { token } = await call("/api/devices", { method: "POST", body: JSON.stringify({ name }) });
+  const next = await refresh();
+  return next.devices.find((device) => device.token === token) || null;
 }
 
 export async function renameDevice(token, name) {
