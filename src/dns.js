@@ -2,6 +2,8 @@ const TYPE_A = 1;
 const TYPE_AAAA = 28;
 const TYPE_CNAME = 5;
 const TYPE_SOA = 6;
+const TYPE_SVCB = 64;
+const TYPE_HTTPS = 65;
 const SOA_RDLENGTH = 24;
 
 export const QUERY_TYPES = {
@@ -57,6 +59,7 @@ const PADDING_BLOCK = 468;
 const RESPONSE_PAYLOAD = 1232;
 const MAX_MESSAGE = 65535;
 export const EXTENDED_BADVERS = 1;
+export const EDE_BLOCKED = Uint8Array.from([0, OPTION_EDE, 0, 2, 0, 15]);
 
 export function blockedResponse(message, question, ttl) {
   const questionBytes = message.subarray(12, question.end);
@@ -195,13 +198,27 @@ function walkRecords(message, visit, sections) {
   }
 }
 
+function readUncompressedName(message, start, end) {
+  const labels = [];
+  let offset = start;
+  while (offset < end) {
+    const length = message[offset];
+    if (length === 0) return labels.join(".").toLowerCase();
+    if (length > 63 || offset + length + 1 > end) return "";
+    labels.push(String.fromCharCode(...message.subarray(offset + 1, offset + 1 + length)));
+    offset += length + 1;
+  }
+  return "";
+}
+
 export function cnameTargets(message) {
   const targets = [];
   walkRecords(
     message,
-    (type, offset) => {
-      if (type !== TYPE_CNAME) return;
-      const target = readName(message, offset + 10);
+    (type, offset, _view, length) => {
+      let target = "";
+      if (type === TYPE_CNAME) target = readName(message, offset + 10);
+      else if ((type === TYPE_SVCB || type === TYPE_HTTPS) && length >= 3) target = readUncompressedName(message, offset + 12, offset + 10 + length);
       if (target) targets.push(target);
     },
     ANSWERS

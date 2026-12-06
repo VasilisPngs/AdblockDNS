@@ -175,10 +175,8 @@ function watchServiceWorker() {
   navigator.serviceWorker.ready.then((registration) => {
     let checkedAt = Date.now();
     addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") {
-        if (updated && !isEditing() && !document.querySelector("dialog[open]")) location.reload();
-        return;
-      }
+      if (document.visibilityState !== "visible") return;
+      if (updated && !isEditing() && !document.querySelector("dialog[open]")) return location.reload();
       if (Date.now() - checkedAt < UPDATE_CHECK_MS) return;
       checkedAt = Date.now();
       registration.update().catch(() => {});

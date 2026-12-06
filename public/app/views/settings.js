@@ -1,5 +1,5 @@
 import { el, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, guarded, switchInput, breakable, emptyState } from "../dom.js";
-import { goBack } from "../router.js";
+import { goBack, navigate } from "../router.js";
 import { relativeTime } from "../format.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
 import { currentState, saveSettings, addDevice, renameDevice, removeDevice } from "../api.js";
@@ -210,7 +210,8 @@ function devicesGroup(state) {
     const name = await promptDialog("Add device", "", { label: "Name", action: "Add", cancel: "Cancel", required: true });
     if (!name) return;
     try {
-      await addDevice(name);
+      const device = await addDevice(name);
+      if (device) navigate(`/settings/devices/${device.created_at}`);
     } catch {
       snackbar("Something went wrong");
     }
