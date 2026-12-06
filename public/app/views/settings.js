@@ -6,7 +6,14 @@ import { currentState, saveSettings, addDevice, renameDevice, removeDevice } fro
 
 const installsProfiles = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
 const isWindows = /Windows/.test(navigator.userAgent);
+const isAndroid = /Android/.test(navigator.userAgent);
+const ANDROID_PACKAGE = "com.vasilispngs.adblock";
+const ANDROID_APK_URL = "https://github.com/VasilisPngs/Adblock/releases/download/Adblock/Adblock.apk";
 const barLead = document.getElementById("bar-lead");
+
+function androidIntentUrl(endpoint) {
+  return `intent://dns?url=${encodeURIComponent(endpoint)}#Intent;scheme=adblock;action=android.intent.action.VIEW;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(ANDROID_APK_URL)};end`;
+}
 
 function windowsScript(host, endpoint) {
   return [
@@ -186,7 +193,8 @@ export function renderDevice(container, params) {
         toggle,
         copy,
         installsProfiles && el("a", { class: "list-item action", href: `/profile.mobileconfig?device=${device.created_at}` }, [icon("download"), el("span", { class: "grow", text: "Install Apple profile" })]),
-        isWindows && action("download", "Download Windows script", () => downloadWindowsScript(state.host, device))
+        isWindows && action("download", "Download Windows script", () => downloadWindowsScript(state.host, device)),
+        isAndroid && el("a", { class: "list-item action", href: androidIntentUrl(url) }, [icon("open_in_new"), el("span", { class: "grow", text: "Open in Adblock" })])
       ])
     ),
     section("Device", el("div", { class: "list" }, [action("pencil", "Rename", rename), action("trash", "Remove device", remove)]))
