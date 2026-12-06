@@ -9,9 +9,9 @@ const encodeName = (name) => [...name.split(".").filter(Boolean).flatMap((label)
 const u16 = (value) => [(value >> 8) & 0xff, value & 0xff];
 const u32 = (value) => [(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff];
 
-function optRecord({ version = 0, dnssecOk = false, options = [] }) {
+function optRecord({ dnssecOk = false, options = [] }) {
   const data = options.flatMap((option) => [...u16(option.code), ...u16(option.data.length), ...option.data]);
-  return [0, ...u16(TYPE.OPT), ...u16(1232), 0, version, ...u16(dnssecOk ? 0x8000 : 0), ...u16(data.length), ...data];
+  return [0, ...u16(TYPE.OPT), ...u16(1232), 0, 0, ...u16(dnssecOk ? 0x8000 : 0), ...u16(data.length), ...data];
 }
 
 export function query(name, type = TYPE.A, { id = 0x1234, edns = false, dnssecOk = false, questions = 1 } = {}) {
