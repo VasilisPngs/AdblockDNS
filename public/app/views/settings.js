@@ -175,7 +175,7 @@ export function renderDevice(container, params) {
     }
   });
   const remove = guarded(async () => {
-    if (!(await confirmDialog("Remove device", `"${device.name}" stops resolving through this app.`, "Remove", "Cancel"))) return;
+    if (!(await confirmDialog("Remove device", `"${device.name}" stops resolving through this app`, "Remove", "Cancel"))) return;
     goBack("/settings");
     try {
       await removeDevice(device.token);
