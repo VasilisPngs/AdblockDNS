@@ -139,7 +139,7 @@ export function parse(bytes) {
   };
 }
 
-export function database() {
+function database() {
   const db = new DatabaseSync(":memory:");
   const dir = new URL("../migrations/", import.meta.url);
   for (const file of readdirSync(dir).sort()) db.exec(readFileSync(new URL(file, dir), "utf8"));
@@ -184,7 +184,7 @@ export function brokenDatabase() {
   return { prepare: () => statement, batch: fail };
 }
 
-export function context() {
+function context() {
   const pending = [];
   return {
     waitUntil: (promise) => pending.push(promise),
@@ -228,7 +228,7 @@ export function resolver(zone) {
   return { handle, handled };
 }
 
-export const dnsReply = (message, reply) => new Response(answer(message, reply), { headers: { "content-type": "application/dns-message" } });
+const dnsReply = (message, reply) => new Response(answer(message, reply), { headers: { "content-type": "application/dns-message" } });
 
 export async function ask(worker, env, message, { token = TOKEN, method = "POST", ctx = context() } = {}) {
   const url = `https://adblock.example/dns-query/${token}`;

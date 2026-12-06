@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import worker from "../src/index.js";
+import { TYPE, RESOLVER, query, environment, network, resolver, ask, api } from "./helpers.mjs";
+
+const env = environment();
+const A = (data, ttl = 300, name) => ({ type: TYPE.A, data, ttl, ...(name ? { name } : {}) });
+const serve = (zone) => {
+  const upstream = resolver(zone);
+  network([[RESOLVER, upstream.handle]]);
+  return upstream.handled;
+};
+
+test("answers listed names locally and forwards unlisted names once from cache", async () => {
+  const handled = serve({ "www.site.test|1": { answers: [A("192.0.2.10", 30)] } });
+  const blocked = await ask(worker, env, query("X.Ads.Example", TYPE.A, { id: 0xabcd }));
+  assert.equal(blocked.dns.id, 0xabcd);
+  assert.equal(blocked.dns.answers[0].data, "0.0.0.0");
+  assert.equal(handled.length, 0);
+
+  const first = await ask(worker, env, query("www.site.test", TYPE.A, { id: 0x1111 }));
+  assert.equal(first.dns.answers[0].data, "192.0.2.10");
+  const second = await ask(worker, env, query("WWW.site.test", TYPE.A, { id: 0x2222 }));
+  assert.equal(handled.length, 1);
+  assert.equal(second.dns.answers[0].data, "192.0.2.10");
+});
+
+test("blocks CNAME cloaking and lets an allow rule bypass the check", async () => {
+  const handled = serve({
+    "shop.site.test|1": { answers: [{ type: TYPE.CNAME, data: "edge.cdn-tracker.example" }, A("192.0.2.5", 300, "edge.cdn-tracker.example")] },
+    "trusted.site.test|1": { answers: [{ type: TYPE.CNAME, data: "edge.cdn-tracker.example" }, A("192.0.2.5", 300, "edge.cdn-tracker.example")] }
+  });
+  for (let round = 0; round < 2; round += 1) {
+    assert.deepEqual((await ask(worker, env, query("shop.site.test"))).dns.answers.map((record) => record.data), ["0.0.0.0"]);
+  }
+  assert.equal(handled.length, 1);
+
+  await api(worker, env, "/api/rules", { method: "POST", body: { host: "trusted.site.test", action: "allow" } });
+  assert.deepEqual((await ask(worker, env, query("trusted.site.test"))).dns.answers.map((record) => record.data), ["edge.cdn-tracker.example", "192.0.2.5"]);
+  await api(worker, env, "/api/rules", { method: "POST", body: { host: "trusted.site.test", action: "remove" } });
+});
+
+test("only known devices resolve", async () => {
+  serve({ "device.site.test|1": { answers: [A("192.0.2.30")] } });
+  assert.equal((await ask(worker, env, query("device.site.test"), { token: "ffffffff" })).response.status, 403);
+  for (const path of ["/dns-query", "/dns-query/", "/dns-query/NOTHEX123"]) {
+    assert.equal((await worker.fetch(new Request(`https://adblock.example${path}`, { method: "POST", body: query("a.test") }), env, {})).status, 403);
+  }
+  const created = await api(worker, env, "/api/devices", { method: "POST", body: { name: "Laptop" } });
+  assert.equal((await ask(worker, env, query("device.site.test"), { token: created.json.token })).dns.answers[0].data, "192.0.2.30");
+  await api(worker, env, "/api/devices", { method: "POST", body: { action: "remove", token: created.json.token } });
+  assert.equal((await ask(worker, env, query("device.site.test"), { token: created.json.token })).response.status, 403);
+});
+
+test("refuses changes sent from another site but still answers reads", async () => {
+  const site = { "sec-fetch-site": "cross-site" };
+  assert.equal((await api(worker, env, "/api/settings", { method: "POST", body: { enabled: false }, headers: site })).status, 403);
+  assert.equal((await api(worker, env, "/api/rules", { method: "POST", body: { host: "example.com", action: "allow" }, headers: site })).status, 403);
+  assert.equal((await api(worker, env, "/api/state", { headers: site })).status, 200);
+});
+
+test("every route the worker serves runs before the static dashboard", () => {
+  const config = JSON.parse(readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8"));
+  assert.deepEqual(config.assets.run_worker_first.toSorted(), ["/api/*", "/dns-query", "/dns-query/*", "/profile.mobileconfig"]);
+  assert.equal(config.assets.directory, "./public");
+});
+
+test("the service worker shell lists every app file exactly once", () => {
+  const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
+  const shell = [...sw.matchAll(/^\s+"(\/[^"]+)",?$/gm)].map((match) => match[1]);
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const modules = [...html.matchAll(/href="(\/app\/[^"]+\.js)"/g)].map((match) => match[1]);
+  assert.equal(new Set(shell).size, shell.length);
+  for (const module of modules) assert.ok(shell.includes(module), module);
+  for (const path of shell) assert.doesNotThrow(() => readFileSync(new URL(`../public${path === "/" ? "/index.html" : path}`, import.meta.url)), path);
+});
+
+test("the Content-Security-Policy allows the page's own inline scripts and no others", () => {
+  const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const policy = readFileSync(new URL("../public/_headers", import.meta.url), "utf8").match(/Content-Security-Policy: (.+)/)[1];
+  const hashes = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((match) => `'sha256-${createHash("sha256").update(match[1]).digest("base64")}'`);
+  assert.equal(policy, `script-src 'self' ${hashes.join(" ")}; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; trusted-types sw; require-trusted-types-for 'script'`);
+});

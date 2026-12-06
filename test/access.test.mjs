@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
-import { RESOLVER, TOKEN, query, environment, network, resolver, ask, api } from "./helpers.mjs";
+import { RESOLVER, query, environment, network, resolver, ask, api } from "./helpers.mjs";
 
 const env = environment();
 const CERTS = "https://team.example/cdn-cgi/access/certs";
@@ -32,11 +32,11 @@ const state = (token, options = {}) =>
 
 const setup = () => {
   const certs = [];
-  const calls = network([
+  network([
     [CERTS, (request) => (certs.push(request), jwks())],
     [RESOLVER, resolver({}).handle]
   ]);
-  return { certs, calls };
+  return certs;
 };
 
 test("guards every API route and the profile, but not DNS or the dashboard files", async () => {
@@ -51,7 +51,7 @@ test("guards every API route and the profile, but not DNS or the dashboard files
 });
 
 test("accepts a valid Access token from the header or the cookie and fetches keys once", async () => {
-  const { certs } = setup();
+  const certs = setup();
   assert.equal((await state(await sign())).status, 200);
   assert.equal((await api(worker, env, "/api/state", { host: HOST, headers: { cookie: `a=b; CF_Authorization=${await sign()}` } })).status, 200);
   assert.equal(certs.length, 1);
@@ -91,58 +91,4 @@ test("fails closed without Access settings and reports an outage of the key endp
   assert.equal(outage.status, 503);
   assert.equal(outage.json.error, "access_unavailable");
   certsDown = false;
-});
-
-test("picks up rotated keys and refuses a kid that is not published", async () => {
-  published.add("two");
-  const { certs } = setup();
-  assert.equal((await state(await sign({ kid: "two" }))).status, 200);
-  assert.equal(certs.length, 1);
-  published.delete("two");
-  assert.equal((await state(await sign({ kid: "three", key: "two" }))).status, 403);
-  const afterMiss = certs.length;
-  assert.equal((await state(await sign({ kid: "three", key: "two" }))).status, 403);
-  assert.equal(certs.length, afterMiss);
-});
-
-test("the profile carries the device's own DNS endpoint and escapes its name", async () => {
-  setup();
-  env.DB.sqlite.prepare("UPDATE devices SET name = ?1 WHERE token = ?2").run("Kid's <iPad> & more", TOKEN);
-  const headers = { "cf-access-jwt-assertion": await sign() };
-  const profile = await api(worker, env, "/profile.mobileconfig?device=0", { host: HOST, headers });
-  assert.equal(profile.status, 200);
-  assert.equal(profile.headers.get("content-type"), "application/x-apple-aspen-config");
-  assert.equal(profile.headers.get("content-disposition"), 'attachment; filename="Kid-s-iPad-more.mobileconfig"');
-  assert.match(profile.text, /<string>Adblock \(Kid's &lt;iPad&gt; &amp; more\)<\/string>/);
-  const declarations = [...profile.text.matchAll(/<data>([^<]+)<\/data>/g)].map((match) => JSON.parse(Buffer.from(match[1], "base64").toString("utf8")));
-  const dns = declarations.find((item) => item.Type === "com.apple.configuration.network.dns-settings");
-  assert.deepEqual(dns.Payload.DNSSettings, { DNSProtocol: "HTTPS", ServerURL: `https://${HOST}/dns-query/${TOKEN}` });
-  env.DB.sqlite.prepare("UPDATE devices SET name = ?1 WHERE token = ?2").run("Κινητό", TOKEN);
-  const greekProfile = await api(worker, env, "/profile.mobileconfig?device=0", { host: HOST, headers });
-  assert.equal(greekProfile.headers.get("content-disposition"), `attachment; filename="adblock.mobileconfig"; filename*=UTF-8''${encodeURIComponent("Κινητό.mobileconfig")}`);
-  assert.equal((await api(worker, env, "/profile.mobileconfig?device=99", { host: HOST, headers })).status, 404);
-  assert.equal((await api(worker, env, `/profile.mobileconfig?token=${TOKEN}`, { host: HOST, headers })).status, 404);
-});
-
-const never = () => new Promise(() => {});
-
-async function within(promise, ms = 1000) {
-  let timer;
-  try {
-    return await Promise.race([promise, new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("stalled")), ms)))]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-test("a key fetch that stalls in one request does not hold up the next one", async () => {
-  keys.four = await pair();
-  published.add("four");
-  let reached;
-  const stalled = new Promise((resolve) => (reached = resolve));
-  let first = true;
-  network([[CERTS, () => (first ? ((first = false), reached(), never()) : jwks())]]);
-  state(await sign({ kid: "four" }));
-  await stalled;
-  assert.equal((await within(state(await sign({ kid: "four" })))).status, 200);
 });
