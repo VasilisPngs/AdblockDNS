@@ -14,19 +14,18 @@ function optRecord({ version = 0, dnssecOk = false, options = [] }) {
   return [0, ...u16(TYPE.OPT), ...u16(1232), 0, version, ...u16(dnssecOk ? 0x8000 : 0), ...u16(data.length), ...data];
 }
 
-export function query(name, type = TYPE.A, { id = 0x1234, edns = false, dnssecOk = false, checkingDisabled = false, padding = false, version = 0, questions = 1 } = {}) {
-  const options = padding ? [{ code: 12, data: new Array(8).fill(0) }] : [];
+export function query(name, type = TYPE.A, { id = 0x1234, edns = false, dnssecOk = false, questions = 1 } = {}) {
   return Uint8Array.from([
     ...u16(id),
     0x01,
-    checkingDisabled ? 0x10 : 0,
+    0,
     ...u16(questions),
     0, 0, 0, 0,
     ...u16(edns ? 1 : 0),
     ...encodeName(name),
     ...u16(type),
     ...u16(1),
-    ...(edns ? optRecord({ version, dnssecOk, options }) : [])
+    ...(edns ? optRecord({ dnssecOk }) : [])
   ]);
 }
 
@@ -230,12 +229,9 @@ export function resolver(zone) {
 
 const dnsReply = (message, reply) => new Response(answer(message, reply), { headers: { "content-type": "application/dns-message" } });
 
-export async function ask(worker, env, message, { token = TOKEN, method = "POST", ctx = context() } = {}) {
-  const url = `https://adblock.example/dns-query/${token}`;
-  const request =
-    method === "GET"
-      ? new Request(`${url}?dns=${Buffer.from(message).toString("base64url")}`)
-      : new Request(url, { method, body: message, headers: { "content-type": "application/dns-message" } });
+export async function ask(worker, env, message, { token = TOKEN } = {}) {
+  const ctx = context();
+  const request = new Request(`https://adblock.example/dns-query/${token}`, { method: "POST", body: message, headers: { "content-type": "application/dns-message" } });
   const response = await worker.fetch(request, env, ctx);
   await ctx.settle();
   const body = await response.bytes();
