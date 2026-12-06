@@ -172,21 +172,19 @@ function watchServiceWorker() {
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (replacing) updated = true;
   });
-  navigator.serviceWorker
-    .register(swScriptUrl())
-    .then((registration) => {
-      let checkedAt = Date.now();
-      addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden") {
-          if (updated && !isEditing() && !document.querySelector("dialog[open]")) location.reload();
-          return;
-        }
-        if (Date.now() - checkedAt < UPDATE_CHECK_MS) return;
-        checkedAt = Date.now();
-        registration.update().catch(() => {});
-      });
-    })
-    .catch(() => {});
+  navigator.serviceWorker.ready.then((registration) => {
+    let checkedAt = Date.now();
+    addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        if (updated && !isEditing() && !document.querySelector("dialog[open]")) location.reload();
+        return;
+      }
+      if (Date.now() - checkedAt < UPDATE_CHECK_MS) return;
+      checkedAt = Date.now();
+      registration.update().catch(() => {});
+    });
+  });
+  navigator.serviceWorker.register(swScriptUrl());
 }
 
 async function boot() {
