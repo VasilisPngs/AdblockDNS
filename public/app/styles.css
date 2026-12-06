@@ -1324,6 +1324,11 @@ html.locked {
   color: var(--md-on-surface-variant);
 }
 
+.search-bar:has(input:focus-visible) {
+  outline: 3px solid var(--md-secondary);
+  outline-offset: 2px;
+}
+
 .search-bar > .icon {
   margin-inline-end: 12px;
   color: var(--md-on-surface);
