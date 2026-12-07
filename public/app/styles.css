@@ -166,7 +166,7 @@ a {
 }
 
 #app {
-  min-height: var(--shell-min, calc(100% + 1px));
+  min-height: 100%;
   display: flex;
   flex-direction: column;
 }
@@ -804,15 +804,20 @@ label.list-item {
 }
 
 .empty.page {
-  min-height: 56dvh;
+  flex: 1 0 auto;
   justify-content: center;
 }
 
 .loading {
   display: grid;
   place-items: center;
-  min-height: 56dvh;
+  padding: 24px 0;
   animation: fade-in var(--md-default-effects) 0.3s both;
+}
+
+.view > .loading {
+  flex: 1 0 auto;
+  padding: 0;
 }
 
 .loading-indicator {
@@ -1295,8 +1300,14 @@ html.locked {
   margin-bottom: -16px;
 }
 
-.log-list .loading {
-  min-height: 240px;
+.log-list:has(> .loading, > .empty) {
+  flex: 1 0 auto;
+}
+
+.log-list > .loading,
+.log-list > .empty {
+  flex: 1 0 auto;
+  justify-content: center;
 }
 
 .log-bar {
