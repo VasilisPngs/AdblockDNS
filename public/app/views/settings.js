@@ -262,7 +262,7 @@ export function renderSettings(container) {
   container.dataset.title = "Settings";
   container.append(
     section("Appearance", el("div", { class: "list" }, themeRow())),
-    section("Privacy", el("div", { class: "list" }, el("label", { class: "list-item" }, [lines("Log DNS queries", "Kept for 24 hours, then deleted automatically"), logging]))),
+    section("Privacy", el("div", { class: "list" }, el("label", { class: "list-item" }, [lines("Log DNS queries", "Auto-deleted after 24 hours"), logging]))),
     devicesGroup(state)
   );
 }
