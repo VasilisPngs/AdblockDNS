@@ -203,7 +203,7 @@ export function renderLog(container) {
 
   const poll = async () => {
     if (!listNode.isConnected || document.visibilityState !== "visible") return schedule();
-    const after = newest ? newest.id : latest;
+    const after = Math.max(newest ? newest.id : 0, latest);
     if (!after) return paint();
     const run = generation;
     try {
