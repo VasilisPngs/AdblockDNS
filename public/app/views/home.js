@@ -3,7 +3,7 @@ import { currentState, saveSettings } from "../api.js";
 import { renderLog } from "./log.js";
 
 function paint(label, input, enabled) {
-  label.textContent = enabled ? "Protection is enabled" : "Protection is disabled";
+  label.textContent = enabled ? "Protection is on" : "Protection is off";
   input.checked = enabled;
 }
 
