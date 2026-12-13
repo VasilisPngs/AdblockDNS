@@ -1,4 +1,7 @@
 import bundled from "./blocklist.txt";
+import meta from "./blocklist-meta.json";
+
+const exceptions = new Set(meta.exceptions || []);
 
 function lineAt(source, position) {
   let start = source.lastIndexOf("\n", position);
@@ -44,6 +47,7 @@ export function decide(name, rules) {
     if (rules.block.has(host)) return { action: "block", rule: host, source: "custom" };
   }
   for (const host of ancestors(name)) {
+    if (exceptions.size > 0 && exceptions.has(host)) return { action: "allow", rule: null, source: "none" };
     if (sortedHas(bundled, host)) return { action: "block", rule: host, source: "list" };
   }
   return { action: "allow", rule: null, source: "none" };

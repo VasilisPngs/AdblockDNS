@@ -3,19 +3,16 @@ import {
   blockedResponse,
   servfail,
   base64UrlDecode,
-  minimumTtl,
   cnameTargets,
   normalizeQuery,
   withoutOpt,
+  prepareAnswer,
   extendedRcode,
   edeOptions,
   EDE_BLOCKED,
   respond,
   badVersion,
   EXTENDED_BADVERS,
-  boostTtl,
-  capTtl,
-  soaMinimum,
   decrementTtl,
   setTtl,
   QUERY_TYPES
@@ -27,9 +24,10 @@ import { HOST, listVersion } from "./listmeta.js";
 import meta from "./blocklist-meta.json";
 import snapshot from "./state-snapshot.json";
 
-const CACHE_TTL_MS = 15000;
+const CACHE_TTL_MS = 60000;
 const D1_RETRY_MS = 5000;
 const STATE_SHARE_MS = 500;
+const INFLIGHT_SHARE_MS = 500;
 const BLOCK_TTL = 60;
 const TTL_FLOOR = 60;
 const TTL_CEILING = 3600;
@@ -42,26 +40,26 @@ const SEEN_INTERVAL_MS = 300000;
 
 const ANSWER_CACHE_MAX = 4000;
 const FAILURE_TTL_MS = 1000;
-const STALE_GRACE_MS = 6 * 3600000;
+const STALE_GRACE_MS = 24 * 3600000;
 const STALE_TTL = 30;
 const REFRESH_GAP_MS = 5000;
 const LIST_HEAD_TIMEOUT_MS = 5000;
 
 const answers = new Map();
 const failures = new Map();
+const inflight = new Map();
 
-const ttlOf = (body) => Math.min(Math.max(minimumTtl(body), TTL_FLOOR), TTL_CEILING);
 const rcodeOf = (body) => body[3] & 0x0f;
-const cacheable = (body) => (rcodeOf(body) === 0 || rcodeOf(body) === 3) && extendedRcode(body) === 0;
 
 function cacheKey(question, client, resolver) {
   return `${resolver}|${question.name}|${question.type}|${question.class}|${client.dnssecOk ? 1 : 0}${client.checkingDisabled ? 1 : 0}`;
 }
 
-function remember(key, body, ttl) {
+function remember(key, body, ttl, targets) {
+  const now = Date.now();
   if (answers.size >= ANSWER_CACHE_MAX) answers.delete(answers.keys().next().value);
   answers.delete(key);
-  answers.set(key, { body, storedAt: Date.now(), expires: Date.now() + ttl * 1000 });
+  answers.set(key, { body, storedAt: now, expires: now + ttl * 1000, targets });
 }
 
 function rememberFailure(key, outcome) {
@@ -70,9 +68,52 @@ function rememberFailure(key, outcome) {
   failures.set(key, { ...outcome, expires: Date.now() + FAILURE_TTL_MS });
 }
 
-function cloakedBy(body, settings, rules) {
-  if (!settings.enabled) return null;
-  for (const target of cnameTargets(body)) {
+function acceptAnswer(key, fresh) {
+  const outcome = prepareAnswer(fresh, TTL_FLOOR, TTL_CEILING);
+  if (!outcome) return null;
+  remember(key, outcome.answer, outcome.life, outcome.targets);
+  return outcome;
+}
+
+async function resolveOnce(key, resolver, forward) {
+  const fresh = await resolve(resolver, forward);
+  if (fresh.body) {
+    const outcome = acceptAnswer(key, fresh.body);
+    if (outcome) return { body: outcome.answer, life: outcome.life, targets: outcome.targets, failure: null, cacheable: true };
+  }
+  rememberFailure(key, fresh);
+  return { body: fresh.body, life: 0, targets: null, failure: fresh.failure, cacheable: false };
+}
+
+function followUpstream(entry, key, resolver, forward, wait) {
+  let timer;
+  const expired = new Promise((_resolve, reject) => {
+    timer = setTimeout(reject, wait);
+  });
+  return Promise.race([entry.promise.then((outcome) => ({ outcome, shared: true })), expired])
+    .finally(() => clearTimeout(timer))
+    .catch(() => resolveOnce(key, resolver, forward).then((outcome) => ({ outcome, shared: false })));
+}
+
+function resolveUpstream(key, resolver, forward, ctx) {
+  const now = Date.now();
+  const active = inflight.get(key);
+  if (active && now - active.at < INFLIGHT_SHARE_MS) {
+    return followUpstream(active, key, resolver, forward, active.at + INFLIGHT_SHARE_MS - now);
+  }
+  const entry = { at: now, promise: resolveOnce(key, resolver, forward) };
+  const clear = () => {
+    if (inflight.get(key) === entry) inflight.delete(key);
+  };
+  entry.promise.then(clear, clear);
+  ctx.waitUntil(entry.promise);
+  inflight.set(key, entry);
+  return entry.promise.then((outcome) => ({ outcome, shared: false }));
+}
+
+function cloakedByTargets(targets, settings, rules) {
+  if (!settings.enabled || !targets || targets.length === 0) return null;
+  for (const target of targets) {
     const result = decide(target, rules);
     if (result.action === "block") return result;
   }
@@ -110,7 +151,7 @@ const SNAPSHOT = {
   settings: {
     enabled: snapshot.enabled,
     resolver: snapshot.resolver || DEFAULT_RESOLVER,
-    logEnabled: false
+    logEnabled: Boolean(snapshot.logEnabled)
   },
   rules: { allow: new Set(snapshot.allow), block: new Set(snapshot.block) },
   tokens: new Set(snapshot.tokens)
@@ -128,14 +169,16 @@ const dnsResponse = (body, ttl) =>
 
 let refreshedAt = 0;
 let generation = 0;
+let freshRead = false;
 let loading = null;
 
-async function fetchState(env) {
+async function fetchState(env, primary = false) {
   const current = generation;
-  const [settingsRows, rules, devices] = await env.DB.batch([
-    env.DB.prepare("SELECT enabled, resolver, log_enabled FROM settings WHERE id = 1"),
-    env.DB.prepare("SELECT host, action FROM rules"),
-    env.DB.prepare("SELECT token FROM devices")
+  const db = env.DB.withSession ? env.DB.withSession(primary || freshRead ? "first-primary" : "first-unconstrained") : env.DB;
+  const [settingsRows, rules, devices] = await db.batch([
+    db.prepare("SELECT enabled, resolver, log_enabled FROM settings WHERE id = 1"),
+    db.prepare("SELECT host, action FROM rules"),
+    db.prepare("SELECT token FROM devices")
   ]);
   const settings = settingsRows.results?.[0];
   const allow = new Set();
@@ -152,26 +195,29 @@ async function fetchState(env) {
     rules: { allow, block },
     tokens: new Set((devices.results || []).map((row) => row.token))
   };
-  if (current === generation) cache = next;
+  if (current === generation) {
+    cache = next;
+    freshRead = false;
+  }
   return next;
 }
 
-function followState(entry, env, wait) {
+function followState(entry, env, primary, wait) {
   let timer;
-  const expired = new Promise((resolve, reject) => {
+  const expired = new Promise((_resolve, reject) => {
     timer = setTimeout(reject, wait);
   });
   return Promise.race([entry.promise, expired])
     .finally(() => clearTimeout(timer))
-    .catch(() => fetchState(env));
+    .catch(() => fetchState(env, primary));
 }
 
-function readState(env, ctx) {
+function readState(env, ctx, primary = false) {
   const now = Date.now();
-  if (loading && loading.generation === generation && now - loading.at < STATE_SHARE_MS) {
-    return followState(loading, env, loading.at + STATE_SHARE_MS - now);
+  if (loading && (!primary || loading.primary) && loading.generation === generation && now - loading.at < STATE_SHARE_MS) {
+    return followState(loading, env, primary, loading.at + STATE_SHARE_MS - now);
   }
-  const entry = { generation, at: now, promise: fetchState(env) };
+  const entry = { generation, primary: primary || freshRead, at: now, promise: fetchState(env, primary) };
   const clear = () => {
     if (loading === entry) loading = null;
   };
@@ -183,22 +229,32 @@ function readState(env, ctx) {
 
 function loadState(env, ctx) {
   if (cache.settings && Date.now() - cache.at < CACHE_TTL_MS) return Promise.resolve(cache);
-  return readState(env, ctx);
+  return readState(env, ctx, true);
 }
 
 function refreshState(env, ctx) {
-  return readState(env, ctx).catch(() => {
+  return readState(env, ctx, false).catch(() => {
     d1DownUntil = Date.now() + D1_RETRY_MS;
     return null;
   });
 }
 
-async function dnsState(env, ctx) {
-  if (Date.now() < d1DownUntil) return cache.settings ? cache : SNAPSHOT;
-  if (cache.settings && Date.now() - cache.at < CACHE_TTL_MS) return cache;
-  if (!cache.settings) return (await refreshState(env, ctx)) || SNAPSHOT;
-  if (Date.now() - refreshedAt >= D1_RETRY_MS) {
-    refreshedAt = Date.now();
+async function dnsState(env, ctx, token) {
+  const now = Date.now();
+  if (now < d1DownUntil) return cache.settings ? cache : SNAPSHOT;
+  if (cache.settings && now - cache.at < CACHE_TTL_MS) return cache;
+  if (!cache.settings) {
+    if (generation === 0 && SNAPSHOT.tokens.has(token)) {
+      if (now - refreshedAt >= D1_RETRY_MS) {
+        refreshedAt = now;
+        ctx.waitUntil(refreshState(env, ctx));
+      }
+      return SNAPSHOT;
+    }
+    return (await refreshState(env, ctx)) || SNAPSHOT;
+  }
+  if (now - refreshedAt >= D1_RETRY_MS) {
+    refreshedAt = now;
     ctx.waitUntil(refreshState(env, ctx));
   }
   return cache;
@@ -206,6 +262,7 @@ async function dnsState(env, ctx) {
 
 function invalidate() {
   generation += 1;
+  freshRead = true;
   refreshedAt = 0;
   cache = { at: 0, settings: null, rules: null, tokens: null };
 }
@@ -236,7 +293,7 @@ function logQuery(env, entry) {
 
 async function handleDns(request, env, ctx, url, token) {
   const started = Date.now();
-  const { settings, rules, tokens } = await dnsState(env, ctx);
+  const { settings, rules, tokens } = await dnsState(env, ctx, token);
   if (!tokens.has(token)) return json({ error: "unknown_device" }, 403);
 
   const message = await readMessage(request, url);
@@ -263,58 +320,60 @@ async function handleDns(request, env, ctx, url, token) {
     const key = cacheKey(question, client, settings.resolver);
     const entry = answers.get(key);
     const usable = entry && entry.body.length >= question.end;
-
-    const accept = (fresh) => {
-      const raw = withoutOpt(new Uint8Array(fresh));
-      const minimum = soaMinimum(raw);
-      const answer = boostTtl(minimum === null ? raw : capTtl(raw, minimum), TTL_FLOOR);
-      const life = ttlOf(answer);
-      remember(key, answer, life);
-      return { answer, life };
-    };
+    let targets = null;
 
     if (usable && started < entry.expires) {
       body = replay(entry, message, question, Math.floor((started - entry.storedAt) / 1000));
       ttl = Math.max(1, Math.ceil((entry.expires - started) / 1000));
+      targets = entry.targets;
       verdict.source = "cache";
     } else if (usable && started < entry.expires + STALE_GRACE_MS) {
       body = replay(entry, message, question, null);
       ttl = STALE_TTL;
+      targets = entry.targets;
       verdict.source = "stale";
       if (started - (entry.refreshedAt || 0) >= REFRESH_GAP_MS) {
         entry.refreshedAt = started;
         ctx.waitUntil(
           resolve(settings.resolver, forward).then((fresh) => {
-            if (fresh.body && cacheable(fresh.body)) accept(fresh.body);
+            if (fresh.body) acceptAnswer(key, fresh.body);
           })
         );
       }
     } else {
       const known = failures.get(key);
       const replayed = Boolean(known && started < known.expires);
-      const fresh = replayed ? known : await resolve(settings.resolver, forward);
-      if (!replayed && !(fresh.body && cacheable(fresh.body))) rememberFailure(key, fresh);
+      let fresh;
+      let shared = false;
+      if (replayed) {
+        fresh = { body: known.body, life: 0, targets: null, failure: known.failure, cacheable: false };
+      } else {
+        const resolved = await resolveUpstream(key, settings.resolver, forward, ctx);
+        fresh = resolved.outcome;
+        shared = resolved.shared;
+      }
       failure = fresh.failure;
       if (!fresh.body) {
         body = servfail(message, question);
         ttl = 0;
-        if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
-      } else if (!cacheable(fresh.body)) {
+        if (!replayed && !shared) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
+      } else if (!fresh.cacheable) {
         failure = `upstream_rcode_${rcodeOf(fresh.body)}`;
         extended = extendedRcode(fresh.body);
         options = edeOptions(fresh.body);
         const stripped = withoutOpt(fresh.body);
         body = stripped.length >= question.end ? adopt(stripped, message, question) : stripped;
+        targets = cnameTargets(body);
         ttl = 0;
-        if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
+        if (!replayed && !shared) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
       } else {
-        const outcome = accept(fresh.body);
-        ttl = outcome.life;
-        body = outcome.answer.length >= question.end ? adopt(outcome.answer, message, question) : outcome.answer;
+        ttl = fresh.life;
+        targets = fresh.targets;
+        body = fresh.body.length >= question.end ? adopt(fresh.body, message, question) : fresh.body;
       }
     }
 
-    const cloaked = allowed ? null : cloakedBy(body, settings, rules);
+    const cloaked = allowed ? null : cloakedByTargets(targets, settings, rules);
     if (cloaked) {
       verdict.action = "block";
       verdict.rule = cloaked.rule;

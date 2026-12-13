@@ -10,6 +10,7 @@ import {
   boostTtl,
   answersQuery,
   withoutOpt,
+  prepareAnswer,
   extendedRcode,
   edeOptions,
   servfail
@@ -49,7 +50,7 @@ test("blocks A with 0.0.0.0, AAAA with :: and every other type with an empty ans
   }
 });
 
-test("follows CNAME targets through compression pointers", () => {
+test("follows CNAME and DNAME targets through compression pointers", () => {
   const message = query("www.site.test");
   const reply = answer(message, {
     answers: [
@@ -60,6 +61,17 @@ test("follows CNAME targets through compression pointers", () => {
   });
   assert.deepEqual(cnameTargets(reply), ["edge.cdn-tracker.example", "last.www.site.test"]);
   assert.deepEqual(cnameTargets(answer(message, { answers: [{ type: TYPE.A, data: "192.0.2.1" }] })), []);
+
+  const dnameReply = answer(message, {
+    answers: [
+      { name: "site.test", type: TYPE.DNAME, data: "cdn-tracker.example", ttl: 30 },
+      { type: TYPE.A, data: "192.0.2.1", ttl: 30 }
+    ]
+  });
+  assert.deepEqual(cnameTargets(dnameReply), ["cdn-tracker.example"]);
+  const prepared = prepareAnswer(dnameReply, 60, 3600);
+  assert.deepEqual(prepared.targets, ["cdn-tracker.example"]);
+  assert.equal(prepared.life, 60);
 });
 
 test("accepts an upstream answer only when ID, opcode and question all match", () => {
@@ -105,6 +117,7 @@ test("never throws on corrupted or truncated packets", () => {
     extendedRcode(packet);
     edeOptions(packet);
     withoutOpt(packet);
+    prepareAnswer(packet, 60, 3600);
     answersQuery(message, packet);
     if (read) {
       normalizeQuery(packet, read);
