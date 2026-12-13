@@ -2,6 +2,7 @@ const TYPE_A = 1;
 const TYPE_AAAA = 28;
 const TYPE_CNAME = 5;
 const TYPE_SOA = 6;
+const TYPE_DNAME = 39;
 const TYPE_SVCB = 64;
 const TYPE_HTTPS = 65;
 const SOA_RDLENGTH = 24;
@@ -17,6 +18,7 @@ export const QUERY_TYPES = {
   28: "AAAA",
   33: "SRV",
   35: "NAPTR",
+  39: "DNAME",
   43: "DS",
   48: "DNSKEY",
   64: "SVCB",
@@ -217,7 +219,7 @@ export function cnameTargets(message) {
     message,
     (type, offset, _view, length) => {
       let target = "";
-      if (type === TYPE_CNAME) target = readName(message, offset + 10);
+      if (type === TYPE_CNAME || type === TYPE_DNAME) target = readName(message, offset + 10);
       else if ((type === TYPE_SVCB || type === TYPE_HTTPS) && length >= 3) target = readUncompressedName(message, offset + 12, offset + 10 + length);
       if (target) targets.push(target);
     },
@@ -242,21 +244,6 @@ export const decrementTtl = (message, seconds) => (seconds > 0 ? rewriteTtl(mess
 export const setTtl = (message, ttl) => rewriteTtl(message, () => ttl);
 
 export const boostTtl = (message, floor) => rewriteTtl(message, (ttl) => Math.max(ttl, floor));
-
-export const capTtl = (message, ceiling) => rewriteTtl(message, (ttl) => Math.min(ttl, ceiling));
-
-export function soaMinimum(message) {
-  if (message.length < 12 || ((message[6] << 8) | message[7]) > 0) return null;
-  let minimum = null;
-  walkRecords(
-    message,
-    (type, offset, view, length) => {
-      if (type === TYPE_SOA && length >= 22 && minimum === null) minimum = view.getUint32(offset + 6 + length);
-    },
-    WITH_AUTHORITY
-  );
-  return minimum;
-}
 
 export function minimumTtl(message) {
   let ttl = Infinity;
@@ -320,8 +307,7 @@ export function edeOptions(message) {
   return found;
 }
 
-export function withoutOpt(message) {
-  const opt = optTypeOffset(message);
+function stripOpt(message, opt) {
   if (opt < 1 || message[opt - 1] !== 0) return message;
   const view = new DataView(message.buffer, message.byteOffset, message.byteLength);
   const start = opt - 1;
@@ -332,6 +318,59 @@ export function withoutOpt(message) {
   const outView = new DataView(out.buffer);
   outView.setUint16(10, outView.getUint16(10) - 1);
   return out;
+}
+
+export const withoutOpt = (message) => stripOpt(message, optTypeOffset(message));
+
+export function prepareAnswer(message, floor, ceiling) {
+  if (message.length < 12) return null;
+  const rcode = message[3] & 0x0f;
+  if (rcode !== 0 && rcode !== 3) return null;
+  const copy = new Uint8Array(message);
+  const hasAnswers = ((copy[6] << 8) | copy[7]) > 0;
+  const targets = [];
+  const records = [];
+  let opt = -1;
+  let soaMin = null;
+  walkRecords(
+    copy,
+    (type, offset, view, length, section) => {
+      if (section === 2 && type === TYPE_OPT) {
+        if (opt < 0) opt = offset;
+        return;
+      }
+      if (type !== TYPE_OPT) records.push({ offset, type, length, section });
+      if (section === 0) {
+        let target = "";
+        if (type === TYPE_CNAME || type === TYPE_DNAME) target = readName(copy, offset + 10);
+        else if ((type === TYPE_SVCB || type === TYPE_HTTPS) && length >= 3) target = readUncompressedName(copy, offset + 12, offset + 10 + length);
+        if (target) targets.push(target);
+      } else if (!hasAnswers && section === 1 && type === TYPE_SOA && length >= 22 && soaMin === null) {
+        soaMin = view.getUint32(offset + 6 + length);
+      }
+    },
+    ALL_RECORDS
+  );
+  if (opt >= 0 && copy[opt + 4] !== 0) return null;
+  const view = new DataView(copy.buffer, copy.byteOffset, copy.byteLength);
+  let minAnswer = Infinity;
+  let minAuth = Infinity;
+  for (const record of records) {
+    let next = view.getUint32(record.offset + 4);
+    if (soaMin !== null) next = Math.min(next, soaMin);
+    next = Math.max(next, floor);
+    view.setUint32(record.offset + 4, next);
+    if (record.section === 0) minAnswer = Math.min(minAnswer, next);
+    else if (record.section === 1 && record.type === TYPE_SOA && record.length >= 22) {
+      minAuth = Math.min(minAuth, next, view.getUint32(record.offset + 6 + record.length));
+    }
+  }
+  const minTtl = Number.isFinite(minAnswer) ? minAnswer : Number.isFinite(minAuth) ? minAuth : 0;
+  return {
+    answer: stripOpt(copy, opt),
+    life: Math.min(Math.max(minTtl, floor), ceiling),
+    targets
+  };
 }
 
 export function respond(body, client, extended = 0, options = []) {

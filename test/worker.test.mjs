@@ -42,6 +42,24 @@ test("blocks CNAME cloaking and lets an allow rule bypass the check", async () =
   await api(worker, env, "/api/rules", { method: "POST", body: { host: "trusted.site.test", action: "remove" } });
 });
 
+test("coalesces concurrent cache-miss queries into a single upstream request", async () => {
+  const handled = serve({
+    "burst.site.test|1": async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return { answers: [A("192.0.2.40", 120)] };
+    }
+  });
+  const [first, second] = await Promise.all([
+    ask(worker, env, query("burst.site.test", TYPE.A, { id: 0x3333 })),
+    ask(worker, env, query("BURST.site.test", TYPE.A, { id: 0x4444 }))
+  ]);
+  assert.equal(handled.length, 1);
+  assert.equal(first.dns.id, 0x3333);
+  assert.equal(second.dns.id, 0x4444);
+  assert.equal(first.dns.answers[0].data, "192.0.2.40");
+  assert.equal(second.dns.answers[0].data, "192.0.2.40");
+});
+
 test("only known devices resolve", async () => {
   serve({ "device.site.test|1": { answers: [A("192.0.2.30")] } });
   assert.equal((await ask(worker, env, query("device.site.test"), { token: "ffffffff" })).response.status, 403);

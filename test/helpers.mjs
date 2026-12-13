@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 
-export const TYPE = { A: 1, NS: 2, CNAME: 5, SOA: 6, TXT: 16, AAAA: 28, OPT: 41, HTTPS: 65 };
+export const TYPE = { A: 1, NS: 2, CNAME: 5, SOA: 6, TXT: 16, AAAA: 28, DNAME: 39, OPT: 41, HTTPS: 65 };
 export const RESOLVER = "https://cloudflare-dns.com/dns-query";
 export const TOKEN = "0123456789abcdef0123456789abcdef";
 
@@ -33,7 +33,7 @@ function rdata(record) {
   if (record.raw) return [...record.raw];
   if (record.type === TYPE.A) return record.data.split(".").map(Number);
   if (record.type === TYPE.AAAA) return new Array(15).fill(0).concat(1);
-  if (record.type === TYPE.CNAME) return encodeName(record.data);
+  if (record.type === TYPE.CNAME || record.type === TYPE.DNAME) return encodeName(record.data);
   if (record.type === TYPE.SOA) return [0, 0, ...u32(1), ...u32(3600), ...u32(600), ...u32(86400), ...u32(record.minimum ?? 300)];
   return [...Buffer.from(String(record.data || ""))];
 }

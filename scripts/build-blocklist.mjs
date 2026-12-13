@@ -21,7 +21,7 @@ function stored(sql) {
 const sources = stored("SELECT url FROM sources ORDER BY created_at, url");
 console.log(`sources: ${sources.length} from D1`);
 
-const [settings] = stored("SELECT enabled, resolver FROM settings WHERE id = 1");
+const [settings] = stored("SELECT enabled, resolver, log_enabled FROM settings WHERE id = 1");
 const rules = stored("SELECT host, action FROM rules");
 const devices = stored("SELECT token FROM devices");
 writeFileSync(
@@ -29,6 +29,7 @@ writeFileSync(
   `${JSON.stringify({
     enabled: settings ? Boolean(settings.enabled) : true,
     resolver: settings?.resolver || null,
+    logEnabled: settings ? Boolean(settings.log_enabled) : false,
     allow: rules.filter((rule) => rule.action === "allow").map((rule) => rule.host),
     block: rules.filter((rule) => rule.action === "block").map((rule) => rule.host),
     tokens: devices.map((device) => device.token)
@@ -36,7 +37,22 @@ writeFileSync(
 );
 console.log(`snapshot: ${rules.length} rules, ${devices.length} devices`);
 
+function hasParent(host, set) {
+  let parent = host;
+  let dot = parent.indexOf(".");
+  while (dot !== -1) {
+    parent = parent.slice(dot + 1);
+    if (!parent.includes(".")) return false;
+    if (set.has(parent)) return true;
+    dot = parent.indexOf(".");
+  }
+  return false;
+}
+
 const block = new Set();
+const allow = new Set();
+const important = new Set();
+const importantAllow = new Set();
 const report = [];
 for (const source of sources) {
   const response = await fetch(source.url, {
@@ -45,15 +61,30 @@ for (const source of sources) {
   });
   if (!response.ok) throw new Error(`${source.url} -> HTTP ${response.status}`);
   const text = await response.text();
-  const { hosts, skipped } = parseList(text);
-  for (const host of hosts) block.add(host);
-  report.push({ url: source.url, version: listVersion(text.slice(0, 4096), response.headers), domains: hosts.size });
-  console.log(`${source.url}: ${hosts.size} domains, ${skipped} skipped`);
+  const parsed = parseList(text);
+  for (const host of parsed.hosts) block.add(host);
+  for (const host of parsed.allow) allow.add(host);
+  for (const host of parsed.important) important.add(host);
+  for (const host of parsed.importantAllow) importantAllow.add(host);
+  report.push({ url: source.url, version: listVersion(text.slice(0, 4096), response.headers), domains: parsed.hosts.size });
+  console.log(`${source.url}: ${parsed.hosts.size} domains, ${parsed.allow.size} exceptions, ${parsed.skipped} skipped`);
 }
 
-const kept = collapse(block);
+for (const host of important) if (!importantAllow.has(host)) allow.delete(host);
+for (const host of importantAllow) allow.add(host);
+for (const host of allow) block.delete(host);
+
+const kept = collapse(block, allow);
+const keptSet = new Set(kept);
+const activeExceptions = new Set();
+for (const host of allow) {
+  if (hasParent(host, keptSet)) activeExceptions.add(host);
+}
+const exceptions = collapse(activeExceptions, keptSet);
 const blob = kept.join("\n");
 writeFileSync(join(root, "src", "blocklist.txt"), blob);
-writeFileSync(join(root, "src", "blocklist-meta.json"), `${JSON.stringify({ builtAt: new Date().toISOString(), sources: report }, null, 2)}\n`);
-console.log(`merged: ${block.size} -> ${kept.length} after collapsing subdomains`);
+const metadata = { builtAt: new Date().toISOString(), sources: report };
+if (exceptions.length > 0) metadata.exceptions = exceptions;
+writeFileSync(join(root, "src", "blocklist-meta.json"), `${JSON.stringify(metadata, null, 2)}\n`);
+console.log(`merged: ${block.size} -> ${kept.length} after collapsing subdomains${exceptions.length ? `, ${exceptions.length} active exceptions` : ""}`);
 console.log(`written: src/blocklist.txt (${(blob.length / 1048576).toFixed(2)} MB)`);
