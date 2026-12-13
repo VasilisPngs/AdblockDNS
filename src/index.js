@@ -300,12 +300,13 @@ async function handleDns(request, env, ctx, url, token) {
         ttl = 0;
         if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
       } else if (!cacheable(fresh.body)) {
+        failure = `upstream_rcode_${rcodeOf(fresh.body)}`;
         extended = extendedRcode(fresh.body);
         options = edeOptions(fresh.body);
         const stripped = withoutOpt(fresh.body);
         body = stripped.length >= question.end ? adopt(stripped, message, question) : stripped;
         ttl = 0;
-        if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure: `upstream_rcode_${rcodeOf(fresh.body)}`, ms: Date.now() - started } }));
+        if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
       } else {
         const outcome = accept(fresh.body);
         ttl = outcome.life;

@@ -57,13 +57,13 @@ function paint(route) {
 }
 
 function render(force = false) {
-  if (!force && isEditing()) {
-    deferredRender = true;
-    return;
-  }
-  deferredRender = false;
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
+  if (!force && (isEditing() || pressing)) {
+    deferredRender = true;
+    if (key === lastKey) return;
+  }
+  deferredRender = false;
   const { restore, animate } = navigation();
   for (const tab of tabs) {
     const current = tab.getAttribute("href") === route.tab;
@@ -167,10 +167,11 @@ function swScriptUrl() {
 }
 
 function watchServiceWorker() {
-  const replacing = Boolean(navigator.serviceWorker.controller);
+  let replacing = Boolean(navigator.serviceWorker.controller);
   let updated = false;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
     if (replacing) updated = true;
+    else replacing = true;
   });
   navigator.serviceWorker.ready.then((registration) => {
     let checkedAt = Date.now();
