@@ -1291,6 +1291,12 @@ html.locked {
   cursor: pointer;
 }
 
+.main-switch .supporting {
+  color: var(--md-on-primary-container);
+  font-weight: 400;
+  opacity: 0.85;
+}
+
 .btn.tonal {
   background: var(--md-secondary-container);
   color: var(--md-on-secondary-container);

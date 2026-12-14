@@ -29,7 +29,13 @@ self.addEventListener("install", (event) => {
   event.addRoutes([
     { condition: { urlPattern: "/api/*" }, source: "network" },
     { condition: { urlPattern: "/cdn-cgi/*" }, source: "network" },
-    { condition: { urlPattern: "/?" }, source: "cache" }
+    { condition: { urlPattern: "/dns-query*" }, source: "network" },
+    { condition: { urlPattern: "/profile.mobileconfig" }, source: "network" },
+    { condition: { urlPattern: "/?" }, source: { cacheName: CACHE } },
+    { condition: { urlPattern: "/app/*" }, source: { cacheName: CACHE } },
+    { condition: { urlPattern: "/fonts/*" }, source: { cacheName: CACHE } },
+    { condition: { urlPattern: "/icons/icon.svg" }, source: { cacheName: CACHE } },
+    { condition: { urlPattern: "/manifest.webmanifest" }, source: { cacheName: CACHE } }
   ]);
   event.waitUntil(
     caches.open(CACHE).then((cache) => cache.addAll(SHELL.map((path) => new Request(path, { cache: "no-cache" }))))

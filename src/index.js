@@ -24,7 +24,7 @@ import { HOST, listVersion } from "./listmeta.js";
 import meta from "./blocklist-meta.json";
 import snapshot from "./state-snapshot.json";
 
-const CACHE_TTL_MS = 60000;
+const CACHE_TTL_MS = 15000;
 const D1_RETRY_MS = 5000;
 const STATE_SHARE_MS = 500;
 const INFLIGHT_SHARE_MS = 500;
@@ -36,6 +36,8 @@ const MAX_MESSAGE_BYTES = 4096;
 const LOG_LIMIT = 200;
 const LOG_RETENTION_MS = 86400000;
 const HOUR_MS = 3600000;
+const BLOCK_LOG_BUCKET_MS = 5 * 60000;
+const MAX_PAUSE_MS = 24 * 3600000;
 const SEEN_INTERVAL_MS = 300000;
 
 const ANSWER_CACHE_MAX = 4000;
@@ -111,8 +113,8 @@ function resolveUpstream(key, resolver, forward, ctx) {
   return entry.promise.then((outcome) => ({ outcome, shared: false }));
 }
 
-function cloakedByTargets(targets, settings, rules) {
-  if (!settings.enabled || !targets || targets.length === 0) return null;
+function cloakedByTargets(targets, active, rules) {
+  if (!active || !targets || targets.length === 0) return null;
   for (const target of targets) {
     const result = decide(target, rules);
     if (result.action === "block") return result;
@@ -137,10 +139,10 @@ const LOG_MEMORY = 20000;
 const seen = new Map();
 const logged = new Map();
 
-function firstThisHour(key, hour) {
-  if (logged.get(key) === hour) return false;
+function firstInBucket(key, bucket) {
+  if (logged.get(key) === bucket) return false;
   if (logged.size >= LOG_MEMORY) logged.clear();
-  logged.set(key, hour);
+  logged.set(key, bucket);
   return true;
 }
 
@@ -150,6 +152,7 @@ let d1DownUntil = 0;
 const SNAPSHOT = {
   settings: {
     enabled: snapshot.enabled,
+    pausedUntil: 0,
     resolver: snapshot.resolver || DEFAULT_RESOLVER,
     logEnabled: Boolean(snapshot.logEnabled)
   },
@@ -176,7 +179,7 @@ async function fetchState(env, primary = false) {
   const current = generation;
   const db = env.DB.withSession ? env.DB.withSession(primary || freshRead ? "first-primary" : "first-unconstrained") : env.DB;
   const [settingsRows, rules, devices] = await db.batch([
-    db.prepare("SELECT enabled, resolver, log_enabled FROM settings WHERE id = 1"),
+    db.prepare("SELECT enabled, resolver, log_enabled, paused_until FROM settings WHERE id = 1"),
     db.prepare("SELECT host, action FROM rules"),
     db.prepare("SELECT token FROM devices")
   ]);
@@ -188,6 +191,7 @@ async function fetchState(env, primary = false) {
     at: Date.now(),
     settings: {
       enabled: Boolean(settings?.enabled),
+      pausedUntil: Number(settings?.paused_until) || 0,
       resolver: settings?.resolver || DEFAULT_RESOLVER,
       logEnabled: Boolean(settings?.log_enabled),
       deployHookSet: Boolean(env.DEPLOY_HOOK)
@@ -239,20 +243,11 @@ function refreshState(env, ctx) {
   });
 }
 
-async function dnsState(env, ctx, token) {
+async function dnsState(env, ctx) {
   const now = Date.now();
   if (now < d1DownUntil) return cache.settings ? cache : SNAPSHOT;
   if (cache.settings && now - cache.at < CACHE_TTL_MS) return cache;
-  if (!cache.settings) {
-    if (generation === 0 && SNAPSHOT.tokens.has(token)) {
-      if (now - refreshedAt >= D1_RETRY_MS) {
-        refreshedAt = now;
-        ctx.waitUntil(refreshState(env, ctx));
-      }
-      return SNAPSHOT;
-    }
-    return (await refreshState(env, ctx)) || SNAPSHOT;
-  }
+  if (!cache.settings) return (await refreshState(env, ctx)) || SNAPSHOT;
   if (now - refreshedAt >= D1_RETRY_MS) {
     refreshedAt = now;
     ctx.waitUntil(refreshState(env, ctx));
@@ -291,9 +286,11 @@ function logQuery(env, entry) {
     .catch(() => {});
 }
 
+const protectionActive = (settings, now) => settings.enabled && !(settings.pausedUntil > now);
+
 async function handleDns(request, env, ctx, url, token) {
   const started = Date.now();
-  const { settings, rules, tokens } = await dnsState(env, ctx, token);
+  const { settings, rules, tokens } = await dnsState(env, ctx);
   if (!tokens.has(token)) return json({ error: "unknown_device" }, 403);
 
   const message = await readMessage(request, url);
@@ -302,7 +299,8 @@ async function handleDns(request, env, ctx, url, token) {
   if (!question) return json({ error: "bad_query" }, 400);
   const type = QUERY_TYPES[question.type] || String(question.type);
 
-  const verdict = settings.enabled ? decide(question.name, rules) : { action: "allow", rule: null, source: "off" };
+  const active = protectionActive(settings, started);
+  const verdict = active ? decide(question.name, rules) : { action: "allow", rule: null, source: "off" };
   const allowed = verdict.source === "allow";
   const { forward, client } = normalizeQuery(message, question);
   if (client.edns && client.version !== 0) return dnsResponse(respond(badVersion(message, question), client, EXTENDED_BADVERS), 0);
@@ -326,12 +324,12 @@ async function handleDns(request, env, ctx, url, token) {
       body = replay(entry, message, question, Math.floor((started - entry.storedAt) / 1000));
       ttl = Math.max(1, Math.ceil((entry.expires - started) / 1000));
       targets = entry.targets;
-      verdict.source = "cache";
+      if (verdict.source === "none") verdict.source = "cache";
     } else if (usable && started < entry.expires + STALE_GRACE_MS) {
       body = replay(entry, message, question, null);
       ttl = STALE_TTL;
       targets = entry.targets;
-      verdict.source = "stale";
+      if (verdict.source === "none") verdict.source = "stale";
       if (started - (entry.refreshedAt || 0) >= REFRESH_GAP_MS) {
         entry.refreshedAt = started;
         ctx.waitUntil(
@@ -373,7 +371,7 @@ async function handleDns(request, env, ctx, url, token) {
       }
     }
 
-    const cloaked = allowed ? null : cloakedByTargets(targets, settings, rules);
+    const cloaked = allowed ? null : cloakedByTargets(targets, active, rules);
     if (cloaked) {
       verdict.action = "block";
       verdict.rule = cloaked.rule;
@@ -386,12 +384,12 @@ async function handleDns(request, env, ctx, url, token) {
   }
 
   const action = verdict.action;
-  const hour = Math.floor(started / HOUR_MS);
+  const bucket = Math.floor(started / (action === "block" ? BLOCK_LOG_BUCKET_MS : HOUR_MS));
 
   if (!failure) {
     const key = `${token}|${question.name}|${type}|${action}`;
     const entry = { at: started, token, name: question.name, type, action, source: verdict.source, rule: verdict.rule };
-    if (settings.logEnabled && firstThisHour(key, hour)) ctx.waitUntil(logQuery(env, entry));
+    if (settings.logEnabled && firstInBucket(key, bucket)) ctx.waitUntil(logQuery(env, entry));
   }
   if (started - (seen.get(token) || 0) >= SEEN_INTERVAL_MS) {
     seen.set(token, started);
@@ -455,16 +453,30 @@ async function handleSettings(request, env, ctx) {
   const payload = await request.json().catch(() => null);
   if (!payload) return json({ error: "invalid_json" }, 400);
   const current = (await loadState(env, ctx)).settings;
-  const enabled = payload.enabled === undefined ? current.enabled : Boolean(payload.enabled);
+  const now = Date.now();
+  let enabled = payload.enabled === undefined ? current.enabled : Boolean(payload.enabled);
+  let pausedUntil = current.pausedUntil > now ? current.pausedUntil : 0;
+  if (payload.pauseMinutes !== undefined) {
+    const minutes = Number(payload.pauseMinutes);
+    if (!Number.isFinite(minutes) || minutes <= 0) return json({ error: "invalid_pause" }, 400);
+    enabled = true;
+    pausedUntil = now + Math.min(MAX_PAUSE_MS, Math.round(minutes * 60000));
+  } else if (payload.pausedUntil !== undefined) {
+    const until = Math.round(Number(payload.pausedUntil));
+    if (!Number.isFinite(until) || until < 0) return json({ error: "invalid_pause" }, 400);
+    pausedUntil = until > now ? Math.min(until, now + MAX_PAUSE_MS) : 0;
+  } else if (payload.enabled !== undefined) {
+    pausedUntil = 0;
+  }
   const logEnabled = payload.logEnabled === undefined ? current.logEnabled : Boolean(payload.logEnabled);
   const resolver = payload.resolver === undefined ? current.resolver : parseResolver(payload.resolver);
   if (!resolver) return json({ error: "invalid_resolver" }, 400);
   if (resolver !== current.resolver && !(await probe(resolver))) return json({ error: "resolver_unreachable" }, 400);
 
   await env.DB.prepare(
-    "UPDATE settings SET enabled = ?1, resolver = ?2, log_enabled = ?3 WHERE id = 1"
+    "UPDATE settings SET enabled = ?1, resolver = ?2, log_enabled = ?3, paused_until = ?4 WHERE id = 1"
   )
-    .bind(enabled ? 1 : 0, resolver, logEnabled ? 1 : 0)
+    .bind(enabled ? 1 : 0, resolver, logEnabled ? 1 : 0, pausedUntil)
     .run();
   invalidate();
   return json({ ok: true, settings: (await loadState(env, ctx)).settings });
@@ -508,22 +520,28 @@ async function listHead(url) {
   return { text, headers: response.headers };
 }
 
-async function listTitle(url) {
-  const head = await listHead(url).catch(() => null);
-  const match = head && head.text.match(/^[!#]\s*Title:\s*(.+)$/m);
+function extractTitle(text) {
+  const match = text.match(/^[!#]\s*Title:\s*(.+)$/m);
   const title = match ? match[1].trim() : "";
   return title.length > 0 && title.length <= 120 ? title : "";
 }
 
-async function refreshList(env, ctx) {
+async function refreshList(env, ctx, manual = false) {
   const built = new Map((meta.sources || []).map((source) => [source.url, source.version]));
   const stored = ((await listSources(env)).results || []).map((source) => source.url);
-  if (stored.length !== built.size || stored.some((url) => !built.has(url))) return rebuild(env, ctx);
+  if (stored.length !== built.size || stored.some((url) => !built.has(url))) {
+    rebuild(env, ctx);
+    return Boolean(env.DEPLOY_HOOK);
+  }
   for (const url of stored) {
     const head = await listHead(url).catch(() => null);
     const version = head && listVersion(head.text, head.headers);
-    if (version && version !== built.get(url)) return rebuild(env, ctx);
+    if ((version && version !== built.get(url)) || (manual && head && !version)) {
+      rebuild(env, ctx);
+      return Boolean(env.DEPLOY_HOOK);
+    }
   }
+  return false;
 }
 
 function rebuild(env, ctx) {
@@ -533,6 +551,10 @@ function rebuild(env, ctx) {
 async function handleSources(request, env, ctx) {
   const payload = await request.json().catch(() => null);
   if (!payload) return json({ error: "invalid_json" }, 400);
+  if (payload.action === "refresh") {
+    const updating = await refreshList(env, ctx, true);
+    return json({ ok: true, updating });
+  }
   const url = String(payload.url || "").trim();
   if (payload.action === "remove") {
     await env.DB.prepare("DELETE FROM sources WHERE url = ?1").bind(url).run();
@@ -546,8 +568,11 @@ async function handleSources(request, env, ctx) {
     return json({ error: "invalid_url" }, 400);
   }
   if (parsed.protocol !== "https:") return json({ error: "invalid_url" }, 400);
+  const head = await listHead(parsed.toString()).catch(() => null);
+  if (!head || !head.text.trim()) return json({ error: "source_unreachable" }, 400);
+  if (/^\s*<(?:!doctype|html|head|body)\b/i.test(head.text)) return json({ error: "invalid_blocklist" }, 400);
   const typed = String(payload.name || "").trim();
-  const name = typed || (await listTitle(parsed.toString()));
+  const name = typed || extractTitle(head.text);
   await env.DB.prepare(
     "INSERT INTO sources (url, name, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(url) DO UPDATE SET name = excluded.name"
   )
@@ -558,6 +583,7 @@ async function handleSources(request, env, ctx) {
 }
 
 async function handleLog(request, env) {
+  const db = env.DB.withSession ? env.DB.withSession("first-unconstrained") : env.DB;
   const url = new URL(request.url);
   const action = url.searchParams.get("action");
   const query = (url.searchParams.get("q") || "").trim().toLowerCase().slice(0, 253);
@@ -583,13 +609,12 @@ async function handleLog(request, env) {
       binds.push(id);
     }
   }
-  const rows = await env.DB.prepare(
-    `SELECT id, at, token, name, type, action, source, rule FROM queries WHERE ${clauses.join(" AND ")} ORDER BY id DESC LIMIT ${LOG_LIMIT}`
-  )
+  const rows = await db
+    .prepare(`SELECT id, at, token, name, type, action, source, rule FROM queries WHERE ${clauses.join(" AND ")} ORDER BY id DESC LIMIT ${LOG_LIMIT}`)
     .bind(...binds)
     .all();
   const log = rows.results || [];
-  const latest = log.length > 0 ? log[0].id : (await env.DB.prepare("SELECT MAX(id) AS id FROM queries").first("id")) || 0;
+  const latest = log.length > 0 ? log[0].id : (await db.prepare("SELECT MAX(id) AS id FROM queries").first("id")) || 0;
   return json({ log, more: log.length === LOG_LIMIT, latest });
 }
 

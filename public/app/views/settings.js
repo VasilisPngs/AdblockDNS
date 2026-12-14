@@ -120,6 +120,10 @@ function windowsScript(host, endpoint) {
     'Write-Host "doubleclick.net -> $blk (expected 0.0.0.0)"',
     "Write-Host ''",
     "Write-Host 'Done! AdblockDNS (DoH) is active.'",
+    "Write-Host ''",
+    "Write-Host 'Note for Chrome: Chrome ignores Windows custom DoH.'",
+    "Write-Host 'In Chrome Settings > Privacy and security > Security > Use secure DNS > Custom, enter:'",
+    'Write-Host "  $url"',
     ""
   ].join("\r\n");
 }

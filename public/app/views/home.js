@@ -1,27 +1,74 @@
-import { el, snackbar, switchInput } from "../dom.js";
-import { currentState, saveSettings } from "../api.js";
+import { el, iconButton, chooseDialog, snackbar, switchInput } from "../dom.js";
+import { currentState, saveSettings, refresh } from "../api.js";
 import { renderLog } from "./log.js";
 
-function paint(label, input, enabled) {
-  label.textContent = enabled ? "Protection is on" : "Protection is off";
-  input.checked = enabled;
+const barActions = document.getElementById("bar-actions");
+
+const PAUSE_OPTIONS = [
+  { value: "5", label: "5 minutes" },
+  { value: "15", label: "15 minutes" },
+  { value: "60", label: "1 hour" }
+];
+
+let pauseTimer = 0;
+
+function pauseNote(until) {
+  const minutes = Math.max(1, Math.ceil((until - Date.now()) / 60000));
+  return minutes === 1 ? "Resumes in 1 min" : `Resumes in ${minutes} min`;
+}
+
+function paintAction(active) {
+  barActions.replaceChildren();
+  if (!active) return;
+  barActions.append(
+    iconButton("pause", "Pause protection", async () => {
+      const picked = await chooseDialog("Pause protection", PAUSE_OPTIONS, null);
+      if (!picked) return;
+      try {
+        await saveSettings({ pauseMinutes: Number(picked) });
+      } catch {
+        snackbar("Something went wrong");
+      }
+    })
+  );
+}
+
+function paint(label, note, input, settings) {
+  clearTimeout(pauseTimer);
+  const paused = Boolean(settings.enabled && settings.pausedUntil > Date.now());
+  const active = Boolean(settings.enabled && !paused);
+  label.textContent = paused ? "Protection is paused" : active ? "Protection is on" : "Protection is off";
+  note.textContent = paused ? pauseNote(settings.pausedUntil) : "";
+  note.hidden = !paused;
+  input.checked = active;
+  paintAction(active);
+  if (paused) {
+    const remaining = settings.pausedUntil - Date.now();
+    pauseTimer = setTimeout(() => {
+      if (!label.isConnected) return;
+      if (settings.pausedUntil <= Date.now()) refresh().catch(() => {});
+      else paint(label, note, input, currentState().settings);
+    }, Math.min(15000, Math.max(500, remaining + 200)));
+  }
 }
 
 export function renderHome(container) {
   const state = currentState();
   if (!state) return;
   const { settings } = state;
-  const label = el("span", { class: "grow" });
-  const input = switchInput(settings.enabled, async (next) => {
-    paint(label, input, next);
+  const title = el("div");
+  const note = el("div", { class: "supporting", hidden: true });
+  const label = el("span", { class: "grow" }, [title, note]);
+  const input = switchInput(Boolean(settings.enabled && !(settings.pausedUntil > Date.now())), async (next) => {
+    paint(title, note, input, { ...currentState().settings, enabled: next, pausedUntil: 0 });
     try {
-      await saveSettings({ enabled: next });
+      await saveSettings({ enabled: next, pausedUntil: 0 });
     } catch {
-      paint(label, input, currentState().settings.enabled);
+      paint(title, note, input, currentState().settings);
       snackbar("Something went wrong");
     }
   });
-  paint(label, input, settings.enabled);
+  paint(title, note, input, settings);
   container.dataset.title = "Home";
   container.append(el("label", { class: "main-switch" }, [label, input]));
   renderLog(container);
@@ -29,9 +76,10 @@ export function renderHome(container) {
 
 export function updateHome(container) {
   const state = currentState();
-  const label = container.querySelector(".main-switch > span");
+  const title = container.querySelector(".main-switch > .grow > div:first-child");
+  const note = container.querySelector(".main-switch > .grow > .supporting");
   const input = container.querySelector(".main-switch > .switch");
-  if (!state || !label || !input) return false;
-  paint(label, input, state.settings.enabled);
+  if (!state || !title || !note || !input) return false;
+  paint(title, note, input, state.settings);
   return true;
 }
