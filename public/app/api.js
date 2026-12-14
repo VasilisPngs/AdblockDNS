@@ -51,10 +51,12 @@ async function call(path, options = {}) {
   return payload;
 }
 
+const isActive = (settings) => Boolean(settings.enabled && !(settings.pausedUntil > Date.now()));
+
 export async function refresh() {
   try {
     state = await call("/api/state");
-    setStatus(state.settings.enabled ? "on" : "off");
+    setStatus(isActive(state.settings) ? "on" : "off");
     apiEvents.dispatchEvent(new CustomEvent("changed"));
     return state;
   } catch (error) {
@@ -66,7 +68,7 @@ export async function refresh() {
 export async function saveSettings(patch, quiet = false) {
   const result = await call("/api/settings", { method: "POST", body: JSON.stringify(patch) });
   if (state) state.settings = result.settings;
-  setStatus(result.settings.enabled ? "on" : "off");
+  setStatus(isActive(result.settings) ? "on" : "off");
   if (!quiet) apiEvents.dispatchEvent(new CustomEvent("changed"));
   return result.settings;
 }
@@ -85,6 +87,10 @@ export async function setSource(url, name) {
 export async function removeSource(url) {
   await call("/api/sources", { method: "POST", body: JSON.stringify({ action: "remove", url }) });
   await refresh();
+}
+
+export function refreshSources() {
+  return call("/api/sources", { method: "POST", body: JSON.stringify({ action: "refresh" }) });
 }
 
 let rules = null;

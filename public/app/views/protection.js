@@ -1,8 +1,14 @@
 import { el, icon, iconButton, snackbar, openDialog, confirmDialog, promptDialog, textField, fieldError, guarded, breakable, loading, emptyState, keepFocus } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
-import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource } from "../api.js";
+import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource, refreshSources } from "../api.js";
 
+const barActions = document.getElementById("bar-actions");
 const URL_INPUT = { inputMode: "url", autocapitalize: "none", spellcheck: false, autocorrect: false };
+const SOURCE_ERRORS = {
+  invalid_url: "That is not an https URL",
+  source_unreachable: "Could not download that blocklist",
+  invalid_blocklist: "That URL does not point to a blocklist"
+};
 
 const section = (title, content) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content]);
 
@@ -19,11 +25,12 @@ function addBlocklist() {
         await setSource(value, name.querySelector("input").value.trim());
         close();
       } catch (error) {
-        if (error.code !== "invalid_url") {
+        const message = SOURCE_ERRORS[error.code];
+        if (!message) {
           add.disabled = false;
           return snackbar("Something went wrong");
         }
-        fieldError(url, "That is not an https URL");
+        fieldError(url, message);
       }
     });
     return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
@@ -171,5 +178,21 @@ export function renderProtection(container) {
   const state = currentState();
   if (!state) return;
   container.dataset.title = "Protection";
+  if (state.settings.deployHookSet && (state.list.sources || []).length > 0) {
+    barActions.append(
+      iconButton(
+        "refresh",
+        "Check for updates",
+        guarded(async () => {
+          try {
+            const { updating } = await refreshSources();
+            snackbar(updating ? "Updating blocklists" : "Blocklists are up to date");
+          } catch {
+            snackbar("Something went wrong");
+          }
+        })
+      )
+    );
+  }
   container.append(blocklistsGroup(state), rulesGroup(), resolverGroup(state.settings));
 }

@@ -62,7 +62,7 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
 }
 
 export function refreshLog() {
-  if (live && live.node.isConnected) live.paint(true);
+  if (live && live.node.isConnected) live.refresh();
 }
 
 const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -325,6 +325,12 @@ export function renderLog(container) {
   container.append(el("h2", { text: "Query log" }));
   container.append(el("search", { class: "list-bar log-bar" }, [chips, searchBar]));
   container.append(listNode);
-  live = { node: listNode, paint };
+  live = {
+    node: listNode,
+    refresh: () => {
+      if (!memo || memo.key !== memoKey()) return paint(true);
+      poll();
+    }
+  };
   restore();
 }
