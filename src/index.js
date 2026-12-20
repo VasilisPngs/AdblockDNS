@@ -531,17 +531,18 @@ async function refreshList(env, ctx, manual = false) {
   const stored = ((await listSources(env)).results || []).map((source) => source.url);
   if (stored.length !== built.size || stored.some((url) => !built.has(url))) {
     rebuild(env, ctx);
-    return Boolean(env.DEPLOY_HOOK);
+    return { updating: Boolean(env.DEPLOY_HOOK), failed: false };
   }
-  for (const url of stored) {
-    const head = await listHead(url).catch(() => null);
+  const heads = await Promise.all(stored.map((url) => listHead(url).catch(() => null)));
+  for (let index = 0; index < stored.length; index += 1) {
+    const head = heads[index];
     const version = head && listVersion(head.text, head.headers);
-    if ((version && version !== built.get(url)) || (manual && head && !version)) {
+    if ((version && version !== built.get(stored[index])) || (manual && head && !version)) {
       rebuild(env, ctx);
-      return Boolean(env.DEPLOY_HOOK);
+      return { updating: Boolean(env.DEPLOY_HOOK), failed: false };
     }
   }
-  return false;
+  return { updating: false, failed: heads.some((head) => !head) };
 }
 
 function rebuild(env, ctx) {
@@ -552,8 +553,8 @@ async function handleSources(request, env, ctx) {
   const payload = await request.json().catch(() => null);
   if (!payload) return json({ error: "invalid_json" }, 400);
   if (payload.action === "refresh") {
-    const updating = await refreshList(env, ctx, true);
-    return json({ ok: true, updating });
+    const { updating, failed } = await refreshList(env, ctx, true);
+    return json({ ok: true, updating, failed });
   }
   const url = String(payload.url || "").trim();
   if (payload.action === "remove") {
@@ -602,19 +603,28 @@ async function handleLog(request, env) {
     clauses.push(`token = (SELECT token FROM devices WHERE created_at = ?${binds.length + 1} LIMIT 1)`);
     binds.push(Number(device));
   }
+  let hasBefore = false;
   for (const [param, operator] of [["after", ">"], ["before", "<"]]) {
     const id = Number(url.searchParams.get(param));
     if (Number.isSafeInteger(id) && id > 0) {
+      if (param === "before") hasBefore = true;
       clauses.push(`id ${operator} ?${binds.length + 1}`);
       binds.push(id);
     }
   }
-  const rows = await db
+  const rowsQuery = db
     .prepare(`SELECT id, at, token, name, type, action, source, rule FROM queries WHERE ${clauses.join(" AND ")} ORDER BY id DESC LIMIT ${LOG_LIMIT}`)
-    .bind(...binds)
-    .all();
-  const log = rows.results || [];
-  const latest = log.length > 0 ? log[0].id : (await db.prepare("SELECT MAX(id) AS id FROM queries").first("id")) || 0;
+    .bind(...binds);
+  let log;
+  let latest;
+  if (hasBefore) {
+    log = (await rowsQuery.all()).results || [];
+    latest = log[0]?.id || 0;
+  } else {
+    const [rows, maxRow] = await db.batch([rowsQuery, db.prepare("SELECT MAX(id) AS id FROM queries")]);
+    log = rows.results || [];
+    latest = Math.max(log[0]?.id || 0, maxRow.results?.[0]?.id || 0);
+  }
   return json({ log, more: log.length === LOG_LIMIT, latest });
 }
 

@@ -321,7 +321,12 @@ export function switchInput(checked, onChange) {
 
 export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", ariaPressed: String(selected), onclick: onClick }, [selected ? icon("check") : null, label]);
 
+let snackbarTimer = 0;
+let snackbarRun = 0;
+
 export function snackbar(message) {
+  clearTimeout(snackbarTimer);
+  const run = ++snackbarRun;
   const host = document.getElementById("snackbar-host");
   const node = el("div", { class: "snackbar", text: message });
   if (host.matches(":popover-open")) host.hidePopover();
@@ -329,10 +334,13 @@ export function snackbar(message) {
   host.showPopover();
   announce(message);
   const drop = () => {
+    if (run !== snackbarRun) return;
     node.remove();
+    snackbarTimer = 0;
     if (!host.children.length && host.matches(":popover-open")) host.hidePopover();
   };
-  setTimeout(() => {
+  snackbarTimer = setTimeout(() => {
+    if (run !== snackbarRun) return;
     node.classList.add("leaving");
     node.addEventListener("transitionend", drop, { once: true });
     setTimeout(drop, 600);
@@ -424,6 +432,7 @@ export function textField(label, props = {}) {
 
 export function fieldError(field, message) {
   const input = field.querySelector("input");
+  for (const old of field.querySelectorAll('.field-error, [data-icon="error"]')) old.remove();
   const text = el("div", { class: "field-error", id: uid(), "aria-hidden": "true", text: message });
   const mark = icon("error");
   field.classList.add("error");
