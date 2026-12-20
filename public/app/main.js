@@ -26,7 +26,7 @@ let activeTransition = null;
 
 function isEditing() {
   const active = document.activeElement;
-  return Boolean(active) && view.contains(active) && ["INPUT", "TEXTAREA", "SELECT"].includes(active.tagName);
+  return Boolean(active) && view.contains(active) && active.tagName === "INPUT";
 }
 
 function signIn() {
@@ -155,7 +155,6 @@ document.addEventListener("visibilitychange", () => {
 const UPDATE_CHECK_MS = 60000;
 
 function swScriptUrl() {
-  if (!window.trustedTypes) return "/sw.js";
   return trustedTypes
     .createPolicy("sw", {
       createScriptURL: (url) => {
