@@ -11,7 +11,7 @@
 <script>
 try {
   const theme = localStorage.getItem("adblock.theme");
-  if (theme === "light" || theme === "dark") document.querySelector('meta[name="color-scheme"]').content = theme;
+  if (theme === "light" || theme === "dark") document.querySelector('meta[name="color-scheme"]').content = theme === "light" ? "light only" : theme;
 } catch {}
 </script>
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">

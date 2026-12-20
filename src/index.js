@@ -175,6 +175,14 @@ let generation = 0;
 let freshRead = false;
 let loading = null;
 
+const formatSettings = (row, env) => ({
+  enabled: Boolean(row?.enabled),
+  pausedUntil: Number(row?.paused_until) || 0,
+  resolver: row?.resolver || DEFAULT_RESOLVER,
+  logEnabled: Boolean(row?.log_enabled),
+  deployHookSet: Boolean(env.DEPLOY_HOOK)
+});
+
 async function fetchState(env, primary = false) {
   const current = generation;
   const db = env.DB.withSession ? env.DB.withSession(primary || freshRead ? "first-primary" : "first-unconstrained") : env.DB;
@@ -183,19 +191,12 @@ async function fetchState(env, primary = false) {
     db.prepare("SELECT host, action FROM rules"),
     db.prepare("SELECT token FROM devices")
   ]);
-  const settings = settingsRows.results?.[0];
   const allow = new Set();
   const block = new Set();
   for (const row of rules.results || []) (row.action === "allow" ? allow : block).add(row.host);
   const next = {
     at: Date.now(),
-    settings: {
-      enabled: Boolean(settings?.enabled),
-      pausedUntil: Number(settings?.paused_until) || 0,
-      resolver: settings?.resolver || DEFAULT_RESOLVER,
-      logEnabled: Boolean(settings?.log_enabled),
-      deployHookSet: Boolean(env.DEPLOY_HOOK)
-    },
+    settings: formatSettings(settingsRows.results?.[0], env),
     rules: { allow, block },
     tokens: new Set((devices.results || []).map((row) => row.token))
   };
@@ -232,7 +233,6 @@ function readState(env, ctx, primary = false) {
 }
 
 function loadState(env, ctx) {
-  if (cache.settings && Date.now() - cache.at < CACHE_TTL_MS) return Promise.resolve(cache);
   return readState(env, ctx, true);
 }
 
@@ -435,14 +435,14 @@ async function handleReport(request) {
   return json({ ok: true });
 }
 
-async function handleState(request, env, ctx) {
-  const { settings } = await loadState(env, ctx);
-  const [devices, sources] = await env.DB.batch([
+async function handleState(request, env) {
+  const [settingsRows, devices, sources] = await env.DB.batch([
+    env.DB.prepare("SELECT enabled, resolver, log_enabled, paused_until FROM settings WHERE id = 1"),
     env.DB.prepare("SELECT token, name, created_at, last_seen_at FROM devices ORDER BY created_at"),
     env.DB.prepare("SELECT url, name FROM sources ORDER BY created_at, url")
   ]);
   return json({
-    settings,
+    settings: formatSettings(settingsRows.results?.[0], env),
     list: { builtAt: meta.builtAt, compiled: meta.sources, sources: sources.results || [] },
     devices: devices.results || [],
     host: new URL(request.url).host

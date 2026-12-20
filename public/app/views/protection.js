@@ -30,6 +30,7 @@ function addBlocklist() {
           add.disabled = false;
           return snackbar("Something went wrong");
         }
+        if (error.code === "source_unreachable") add.disabled = false;
         fieldError(url, message);
       }
     });

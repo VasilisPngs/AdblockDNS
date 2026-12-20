@@ -31,7 +31,7 @@ self.addEventListener("install", (event) => {
     { condition: { urlPattern: "/cdn-cgi/*" }, source: "network" },
     { condition: { urlPattern: "/dns-query*" }, source: "network" },
     { condition: { urlPattern: "/profile.mobileconfig" }, source: "network" },
-    { condition: { urlPattern: "/?" }, source: { cacheName: CACHE } },
+    { condition: { urlPattern: "/?" }, source: "cache" },
     { condition: { urlPattern: "/app/*" }, source: { cacheName: CACHE } },
     { condition: { urlPattern: "/fonts/*" }, source: { cacheName: CACHE } },
     { condition: { urlPattern: "/icons/icon.svg" }, source: { cacheName: CACHE } },
@@ -66,7 +66,7 @@ self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/cdn-cgi/")) return;
   if (url.pathname.startsWith("/dns-query") || url.pathname === "/profile.mobileconfig") return;
   event.respondWith(shellFirst(request, request.mode === "navigate" ? "/" : request));
 });
