@@ -478,7 +478,7 @@ label.list-item {
   color: var(--md-on-surface);
 }
 
-.list-item > .icon:nth-last-child(1 of :not(.ripple)) {
+.list-item > .icon:first-child {
   color: var(--md-on-surface-variant);
 }
 
@@ -1251,10 +1251,6 @@ html.locked {
   }
 }
 
-.list-item > .icon:first-child {
-  color: var(--md-on-surface-variant);
-}
-
 .link {
   color: var(--md-primary);
   text-decoration: underline;
@@ -1442,7 +1438,7 @@ html.locked {
 }
 
 @media (pointer: coarse) and (width < 600px) {
-  body:has(.view :is(input[type="text"], input[type="search"]):focus) .navbar {
+  body:has(.view input[type="search"]:focus) .navbar {
     visibility: hidden;
     transition: visibility 0s 230ms;
   }

@@ -121,7 +121,7 @@ addEventListener("pointerdown", (event) => {
   else start();
 });
 
-const FOCUSABLE = "button:not(:disabled), a[href]:not([role=tab]), input:not(:disabled), textarea";
+const FOCUSABLE = "button:not(:disabled), a[href]:not([role=tab]), input:not(:disabled)";
 
 const focusables = (node) => [...node.querySelectorAll(FOCUSABLE)];
 
@@ -197,7 +197,7 @@ const ARROWS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 export function startArrowKeys() {
   document.addEventListener("keydown", (event) => {
     const step = ARROWS[event.key];
-    if (!step || event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input[type=text], textarea")) return;
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || event.target.matches("input[type=text]")) return;
     const group = event.target.closest(".list, .chips");
     if (!group) return;
     const items = [...group.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled)")].filter((node) => node.closest(".list, .chips") === group);
@@ -382,7 +382,7 @@ export function closeDialogs() {
 
 export function openDialog(build, onClose, role = null) {
   const host = document.getElementById("dialog-host");
-  const keyboard = document.activeElement.matches(":focus-visible:not(input, textarea)");
+  const keyboard = document.activeElement.matches(":focus-visible:not(input)");
   const app = document.getElementById("app");
   const dialog = el("dialog", { class: "dialog", tabIndex: -1, role, closedBy: "any" });
   let closed = false;

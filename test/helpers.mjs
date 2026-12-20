@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { readdirSync, readFileSync } from "node:fs";
 
-export const TYPE = { A: 1, NS: 2, CNAME: 5, SOA: 6, TXT: 16, AAAA: 28, DNAME: 39, OPT: 41, HTTPS: 65 };
+export const TYPE = { A: 1, CNAME: 5, SOA: 6, TXT: 16, AAAA: 28, DNAME: 39, OPT: 41, HTTPS: 65 };
 export const RESOLVER = "https://cloudflare-dns.com/dns-query";
 export const TOKEN = "0123456789abcdef0123456789abcdef";
 
@@ -44,7 +44,7 @@ function encodeRecord(record) {
   return [...owner, ...u16(record.type), ...u16(1), ...u32(record.ttl ?? 300), ...u16(data.length), ...data];
 }
 
-export function answer(message, { rcode = 0, answers = [], authority = [], additional = [], id, ede } = {}) {
+export function answer(message, { rcode = 0, answers = [], authority = [], id, ede } = {}) {
   const asked = parse(message);
   const view = new DataView(message.buffer, message.byteOffset, message.byteLength);
   let end = 12;
@@ -59,11 +59,10 @@ export function answer(message, { rcode = 0, answers = [], authority = [], addit
     0, 1,
     ...u16(answers.length),
     ...u16(authority.length),
-    ...u16(additional.length + (withOpt ? 1 : 0)),
+    ...u16(withOpt ? 1 : 0),
     ...message.subarray(12, end),
     ...answers.flatMap(encodeRecord),
     ...authority.flatMap(encodeRecord),
-    ...additional.flatMap(encodeRecord),
     ...(withOpt ? optRecord({ dnssecOk: asked.opt?.dnssecOk, options }) : [])
   ]);
 }
@@ -187,7 +186,6 @@ function context() {
   const pending = [];
   return {
     waitUntil: (promise) => pending.push(promise),
-    passThroughOnException: () => {},
     settle: async () => {
       while (pending.length) await Promise.allSettled(pending.splice(0));
     }
@@ -239,7 +237,8 @@ export async function ask(worker, env, message, { token = TOKEN } = {}) {
   return { response, body, dns: isDns ? parse(body) : null, json: isDns ? null : JSON.parse(new TextDecoder().decode(body)) };
 }
 
-export async function api(worker, env, path, { method = "GET", body, ctx = context(), host = "localhost", headers = {} } = {}) {
+export async function api(worker, env, path, { method = "GET", body, host = "localhost", headers = {} } = {}) {
+  const ctx = context();
   const init = { method, headers: { ...headers } };
   if (body !== undefined) {
     init.body = JSON.stringify(body);
