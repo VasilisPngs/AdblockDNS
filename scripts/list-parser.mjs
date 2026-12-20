@@ -2,7 +2,7 @@ import { HOST } from "../src/listmeta.js";
 
 const HOSTS_PREFIX = /^(0\.0\.0\.0|127\.0\.0\.1|::1?)\s+/;
 const NUMERIC_TLD = /\.\d+$/;
-const NON_ASCII = /[^\x00-\x7f]/;
+const NON_ASCII = /\P{ASCII}/u;
 
 function normalizeHost(raw) {
   let host = raw.toLowerCase().replace(/\.$/, "");

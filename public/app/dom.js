@@ -156,9 +156,21 @@ function hideTip() {
 function showTip(target) {
   hideTip();
   if (!target.isConnected) return;
-  tip = el("div", { class: "tooltip", popover: "manual", ariaHidden: "true", text: target.ariaLabel });
-  document.body.append(tip);
-  tip.showPopover({ source: target });
+  const node = el("div", {
+    class: "tooltip",
+    popover: "hint",
+    ariaHidden: "true",
+    text: target.ariaLabel,
+    ontoggle: (event) => {
+      if (event.newState === "closed") {
+        node.remove();
+        if (tip === node) tip = null;
+      }
+    }
+  });
+  tip = node;
+  document.body.append(node);
+  node.showPopover({ source: target });
 }
 
 export function startTooltips() {
@@ -177,9 +189,6 @@ export function startTooltips() {
   });
   document.addEventListener("focusout", hideTip);
   document.addEventListener("pointerdown", hideTip, true);
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") hideTip();
-  });
   addEventListener("scroll", hideTip, { capture: true, passive: true });
 }
 
@@ -363,7 +372,7 @@ export function openDialog(build, onClose, role = null) {
   const host = document.getElementById("dialog-host");
   const keyboard = document.activeElement.matches(":focus-visible:not(input, textarea)");
   const app = document.getElementById("app");
-  const dialog = el("dialog", { class: "dialog", tabIndex: -1, role });
+  const dialog = el("dialog", { class: "dialog", tabIndex: -1, role, closedBy: "any" });
   let closed = false;
   const close = () => {
     if (closed) return;
@@ -391,11 +400,6 @@ export function openDialog(build, onClose, role = null) {
     close();
   });
   dialog.addEventListener("close", close);
-  dialog.addEventListener("click", (event) => {
-    if (event.target !== dialog) return;
-    const box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) close();
-  });
   append(dialog, build(close));
   const heading = dialog.querySelector("h2");
   if (heading) {

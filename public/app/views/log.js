@@ -62,7 +62,7 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
 }
 
 export function refreshLog() {
-  if (live && live.node.isConnected) live.refresh();
+  if (live && live.node.isConnected) live.update();
 }
 
 const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -213,12 +213,12 @@ export function renderLog(container) {
       if (page.log.length > 0) {
         prepend(page.log);
         newest = page.log[0];
-        latest = page.log[0].id;
+        latest = Math.max(latest, page.log[0].id);
         if (!oldest) oldest = page.log[page.log.length - 1].id;
         shown = page.log.concat(shown);
         remember();
       } else if (page.latest) {
-        latest = page.latest;
+        latest = Math.max(latest, page.latest);
         remember();
       }
     } catch {}
@@ -314,6 +314,7 @@ export function renderLog(container) {
       typing = 0;
       searchBox.value = "";
       searchBar.classList.remove("filled");
+      if (document.activeElement === clear) searchBox.focus();
       if (!search) return;
       search = "";
       paint();
@@ -327,7 +328,7 @@ export function renderLog(container) {
   container.append(listNode);
   live = {
     node: listNode,
-    refresh: () => {
+    update: () => {
       if (!memo || memo.key !== memoKey()) return paint(true);
       poll();
     }

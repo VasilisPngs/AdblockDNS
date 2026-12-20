@@ -5,9 +5,7 @@ import {
   blockedResponse,
   normalizeQuery,
   cnameTargets,
-  minimumTtl,
   decrementTtl,
-  boostTtl,
   answersQuery,
   withoutOpt,
   prepareAnswer,
@@ -111,9 +109,7 @@ test("never throws on corrupted or truncated packets", () => {
     if (random() < 0.3) packet = packet.slice(0, Math.floor(random() * packet.length));
     const read = readQuestion(packet);
     cnameTargets(packet);
-    minimumTtl(packet);
     decrementTtl(packet.slice(), 5);
-    boostTtl(packet.slice(), 60);
     extendedRcode(packet);
     edeOptions(packet);
     withoutOpt(packet);

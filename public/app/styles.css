@@ -79,8 +79,8 @@
   }
 }
 
-:root:has(> head > meta[name="color-scheme"][content="light"]) {
-  color-scheme: light;
+:root:has(> head > meta[name="color-scheme"][content="light only"]) {
+  color-scheme: light only;
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -150,12 +150,10 @@ form {
 
 @media (pointer: coarse) {
   body {
-    -webkit-user-select: none;
     user-select: none;
   }
 
   input {
-    -webkit-user-select: text;
     user-select: text;
   }
 }
@@ -932,9 +930,9 @@ html.locked {
 .field input {
   width: 100%;
   height: 56px;
-  padding: 0 15px;
-  border: 1px solid var(--md-outline);
-  border-radius: 4px;
+  padding: 24px 15px 8px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 12px;
   background: transparent;
   color: var(--md-on-surface);
   outline: none;
@@ -944,16 +942,12 @@ html.locked {
 
 .field input:focus {
   border-color: var(--md-primary);
-  box-shadow: inset 0 0 0 1px var(--md-primary);
+  box-shadow: inset 0 0 0 2px var(--md-primary);
 }
 
 @media (hover: hover) {
-  .field input:hover:not(:focus) {
-    border-color: var(--md-on-surface);
-  }
-
-  .field:not(.error) input:hover:not(:focus) + span {
-    color: var(--md-on-surface);
+  .field:not(.error) input:hover:not(:focus) {
+    border-color: var(--md-outline);
   }
 }
 
@@ -970,28 +964,22 @@ html.locked {
 .field > span {
   position: absolute;
   top: 28px;
-  left: 12px;
-  max-width: calc(100% - 24px);
-  padding: 0 4px;
-  background: var(--md-surface-container-high);
+  left: 16px;
+  max-width: calc(100% - 32px);
   color: var(--md-on-surface-variant);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
   transform: translateY(-50%);
-  transform-origin: left center;
+  transform-origin: left top;
   transition: top var(--md-fast-spatial), transform var(--md-fast-spatial), color var(--md-fast-effects);
 }
 
 .field input:focus + span,
 .field input:not(:placeholder-shown) + span {
-  top: 0;
-  transform: translateY(-50%) scale(0.75);
-}
-
-.field input:focus + span {
-  color: var(--md-primary);
+  top: 8px;
+  transform: scale(0.75);
 }
 
 .field.error input {
@@ -1001,11 +989,10 @@ html.locked {
 }
 
 .field.error input:focus {
-  box-shadow: inset 0 0 0 1px var(--md-error);
+  box-shadow: inset 0 0 0 2px var(--md-error);
 }
 
 .field.error > span,
-.field.error input:focus + span,
 .field.error > .icon {
   color: var(--md-error);
 }
@@ -1031,7 +1018,7 @@ html.locked {
 }
 
 .field-error {
-  padding: 4px 16px 0;
+  padding: 2px 16px 0;
   color: var(--md-error);
   font: 400 0.75rem/1rem var(--md-font);
   letter-spacing: 0.025rem;
@@ -1294,7 +1281,6 @@ html.locked {
 .main-switch .supporting {
   color: var(--md-on-primary-container);
   font-weight: 400;
-  opacity: 0.85;
 }
 
 .btn.tonal {
@@ -1339,6 +1325,11 @@ html.locked {
   border-radius: 28px;
   background: var(--md-surface-container-high);
   color: var(--md-on-surface-variant);
+  transition: background-color var(--md-default-effects);
+}
+
+.list-bar.stuck .search-bar {
+  background: var(--md-surface-container-highest);
 }
 
 .search-bar:has(input:focus-visible) {

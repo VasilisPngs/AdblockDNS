@@ -164,7 +164,6 @@ function readName(message, start) {
 }
 
 const ANSWERS = 1;
-const WITH_AUTHORITY = 2;
 const ALL_RECORDS = 3;
 
 function walkRecords(message, visit, sections) {
@@ -242,28 +241,6 @@ function rewriteTtl(message, change) {
 export const decrementTtl = (message, seconds) => (seconds > 0 ? rewriteTtl(message, (ttl) => (ttl > seconds ? ttl - seconds : 1)) : message);
 
 export const setTtl = (message, ttl) => rewriteTtl(message, () => ttl);
-
-export const boostTtl = (message, floor) => rewriteTtl(message, (ttl) => Math.max(ttl, floor));
-
-export function minimumTtl(message) {
-  let ttl = Infinity;
-  walkRecords(
-    message,
-    (type, offset, view) => {
-      ttl = Math.min(ttl, view.getUint32(offset + 4));
-    },
-    ANSWERS
-  );
-  if (Number.isFinite(ttl)) return ttl;
-  walkRecords(
-    message,
-    (type, offset, view, length) => {
-      if (type === TYPE_SOA && length >= 22) ttl = Math.min(ttl, view.getUint32(offset + 4), view.getUint32(offset + 6 + length));
-    },
-    WITH_AUTHORITY
-  );
-  return Number.isFinite(ttl) ? ttl : 0;
-}
 
 const opcode = (message) => (message[2] >> 3) & 0x0f;
 
