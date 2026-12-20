@@ -256,11 +256,14 @@ export function renderSettings(container) {
   const state = currentState();
   if (!state) return;
   const logging = switchInput(state.settings.logEnabled, async (next) => {
+    logging.disabled = true;
     try {
       await saveSettings({ logEnabled: next }, true);
     } catch {
       logging.checked = currentState().settings.logEnabled;
       snackbar("Something went wrong");
+    } finally {
+      logging.disabled = false;
     }
   });
   container.dataset.title = "Settings";

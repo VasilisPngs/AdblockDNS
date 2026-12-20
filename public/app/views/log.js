@@ -11,6 +11,7 @@ const ACTION_LABELS = ["Remove", "Allow", "Block"];
 const SOURCES = { list: "Blocked by a blocklist", cname: "Blocked by CNAME", custom: "Blocked by a custom rule", allow: "Allowed by a custom rule", none: "Allowed", cache: "Served from cache", stale: "Served from cache, refreshing", off: "Protection off" };
 const POLL_MIN_MS = 5000;
 const POLL_MAX_MS = 60000;
+const LIVE_CAP = 600;
 
 let filter = "";
 let search = "";
@@ -30,20 +31,22 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
   const blocked = entry.action === "block";
   const known = ruleMap.get(entry.name);
 
-  const apply = async (host, action) => {
+  const apply = async (button, host, action) => {
+    button.disabled = true;
     try {
       await setRule(host, action);
       repaint();
     } catch {
+      button.disabled = false;
       snackbar("Something went wrong");
     }
   };
 
   const action = known
-    ? actionButton("Remove", entry.name, "text", () => apply(entry.name, "remove"))
+    ? actionButton("Remove", entry.name, "text", (event) => apply(event.currentTarget, entry.name, "remove"))
     : blocked
-      ? actionButton("Allow", entry.name, "tonal", () => apply(entry.name, "allow"))
-      : actionButton("Block", entry.name, "tonal", () => apply(entry.name, "block"));
+      ? actionButton("Allow", entry.name, "tonal", (event) => apply(event.currentTarget, entry.name, "allow"))
+      : actionButton("Block", entry.name, "tonal", (event) => apply(event.currentTarget, entry.name, "block"));
 
   const day = dayLabel(entry.at);
   const time = clock.format(new Date(entry.at));
@@ -167,7 +170,7 @@ export function renderLog(container) {
       ruleMap.clear();
       for (const rule of rulesPayload.rules) ruleMap.set(rule.host, rule.action);
       newest = page.log[0] || null;
-      latest = page.log[0]?.id || page.latest || 0;
+      latest = Math.max(page.log[0]?.id || 0, page.latest || 0);
       oldest = page.log.length > 0 ? page.log[page.log.length - 1].id : 0;
       more = page.more;
       shown = page.log;
@@ -213,9 +216,16 @@ export function renderLog(container) {
       if (page.log.length > 0) {
         prepend(page.log);
         newest = page.log[0];
-        latest = Math.max(latest, page.log[0].id);
+        latest = Math.max(latest, page.log[0].id, page.latest || 0);
         if (!oldest) oldest = page.log[page.log.length - 1].id;
         shown = page.log.concat(shown);
+        if (shown.length > LIVE_CAP && scrollY < innerHeight) {
+          shown = shown.slice(0, LIVE_CAP);
+          oldest = shown[shown.length - 1].id;
+          more = true;
+          const items = listNode.querySelectorAll(".log-row");
+          for (let index = LIVE_CAP; index < items.length; index += 1) items[index].remove();
+        }
         remember();
       } else if (page.latest) {
         latest = Math.max(latest, page.latest);

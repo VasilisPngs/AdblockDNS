@@ -186,8 +186,8 @@ export function renderProtection(container) {
         "Check for updates",
         guarded(async () => {
           try {
-            const { updating } = await refreshSources();
-            snackbar(updating ? "Updating blocklists" : "Blocklists are up to date");
+            const { updating, failed } = await refreshSources();
+            snackbar(failed ? "Something went wrong" : updating ? "Updating blocklists" : "Blocklists are up to date");
           } catch {
             snackbar("Something went wrong");
           }

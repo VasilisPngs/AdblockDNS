@@ -46,8 +46,8 @@ function paint(label, note, input, settings) {
     const remaining = settings.pausedUntil - Date.now();
     pauseTimer = setTimeout(() => {
       if (!label.isConnected) return;
+      paint(label, note, input, currentState().settings);
       if (settings.pausedUntil <= Date.now()) refresh().catch(() => {});
-      else paint(label, note, input, currentState().settings);
     }, Math.min(15000, Math.max(500, remaining + 200)));
   }
 }
@@ -60,12 +60,15 @@ export function renderHome(container) {
   const note = el("div", { class: "supporting", hidden: true });
   const label = el("span", { class: "grow" }, [title, note]);
   const input = switchInput(Boolean(settings.enabled && !(settings.pausedUntil > Date.now())), async (next) => {
+    input.disabled = true;
     paint(title, note, input, { ...currentState().settings, enabled: next, pausedUntil: 0 });
     try {
       await saveSettings({ enabled: next, pausedUntil: 0 });
     } catch {
       paint(title, note, input, currentState().settings);
       snackbar("Something went wrong");
+    } finally {
+      input.disabled = false;
     }
   });
   paint(title, note, input, settings);
