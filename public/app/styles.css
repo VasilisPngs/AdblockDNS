@@ -284,7 +284,7 @@ input:focus-visible {
   background: none;
   color: var(--md-on-surface-variant);
   cursor: pointer;
-  transition: border-radius var(--md-fast-spatial);
+  transition: border-radius var(--md-default-effects);
 }
 
 .icon-btn:not(:disabled):active {
@@ -341,7 +341,7 @@ input:focus-visible {
   background: var(--md-secondary-container);
   opacity: 0;
   transform: scaleX(0.32);
-  transition: transform var(--md-fast-spatial), opacity var(--md-fast-effects);
+  transition: transform var(--md-fast-spatial), opacity var(--md-default-effects);
 }
 
 .nav-indicator .icon {
@@ -625,7 +625,7 @@ label.list-item {
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  transition: border-radius var(--md-fast-spatial);
+  transition: border-radius var(--md-default-effects);
 }
 
 .btn::before {
@@ -1051,7 +1051,7 @@ html.locked {
   border: 2px solid var(--md-on-surface-variant);
   border-radius: 50%;
   cursor: pointer;
-  transition: border-color var(--md-fast-effects);
+  transition: border-color var(--md-default-effects);
 }
 
 .radio::before {
@@ -1466,7 +1466,13 @@ html.locked {
   letter-spacing: 0.025rem;
   text-align: center;
   pointer-events: none;
-  animation: fade-in var(--md-fast-effects);
+  animation: scale-in var(--md-fast-spatial), fade-in var(--md-fast-effects);
+}
+
+@keyframes loading-pulse {
+  50% {
+    opacity: 0.45;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1491,6 +1497,10 @@ html.locked {
 
   .log-row.fresh {
     animation: none;
+  }
+
+  .loading-indicator svg {
+    animation: loading-pulse 1.6s ease-in-out infinite;
   }
 }
 
