@@ -27,15 +27,16 @@ function actionButton(label, host, variant, onclick) {
   );
 }
 
-function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
+function rowNode(entry, ruleMap, deviceNames, onRule, clock) {
   const blocked = entry.action === "block";
   const known = ruleMap.get(entry.name);
 
   const apply = async (button, host, action) => {
+    const refocus = button.matches(":focus-visible");
     button.disabled = true;
     try {
       await setRule(host, action);
-      repaint();
+      onRule(host, action, refocus ? String(entry.id) : null);
     } catch {
       button.disabled = false;
       snackbar("Something went wrong");
@@ -56,7 +57,7 @@ function rowNode(entry, ruleMap, deviceNames, repaint, clock) {
   if (entry.rule && entry.rule !== entry.name) meta.push(entry.rule);
   if (known) meta.push(`Rule: ${known === "allow" ? "Allow" : "Block"}`);
 
-  return el("div", { class: blocked ? "list-item log-row blocked" : "list-item log-row" }, [
+  return el("div", { class: blocked ? "list-item log-row blocked" : "list-item log-row", "data-key": String(entry.id) }, [
     icon(blocked ? "block" : "allowed"),
     el("div", { class: "log-name" }, breakable(entry.name)),
     el("div", { class: "log-meta supporting", text: meta.join(" · ") }),
@@ -134,7 +135,24 @@ export function renderLog(container) {
   const remember = () => {
     memo = { key: memoKey(), log: shown, more, latest };
   };
-  const rows = (log) => log.map((entry) => rowNode(entry, ruleMap, deviceNames, paint, clock));
+  const rowEntries = new WeakMap();
+  const makeRow = (entry) => {
+    const node = rowNode(entry, ruleMap, deviceNames, applyRule, clock);
+    rowEntries.set(node, entry);
+    return node;
+  };
+  const applyRule = (host, action, focusKey) => {
+    if (action === "remove") ruleMap.delete(host);
+    else ruleMap.set(host, action);
+    for (const node of listNode.querySelectorAll(".log-row")) {
+      const item = rowEntries.get(node);
+      if (!item || item.name !== host) continue;
+      const next = makeRow(item);
+      node.replaceWith(next);
+      if (focusKey && next.dataset.key === focusKey) next.querySelector(".log-action")?.focus({ preventScroll: true });
+    }
+  };
+  const rows = (log) => log.map(makeRow);
   const emptyNode = () =>
     filter || search || device
       ? emptyState("search", "No results", "Try another filter or search")
@@ -303,6 +321,20 @@ export function renderLog(container) {
           typing = 0;
           paint();
         }
+        searchBox.blur();
+        return;
+      }
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      if (searchBox.value) {
+        clearTimeout(typing);
+        typing = 0;
+        searchBox.value = "";
+        searchBar.classList.remove("filled");
+        if (!search) return;
+        search = "";
+        paint();
+      } else {
         searchBox.blur();
       }
     },

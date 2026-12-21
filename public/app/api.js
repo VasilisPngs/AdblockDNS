@@ -42,7 +42,7 @@ async function call(path, options = {}) {
   }
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    report("api", `${response.status} ${route}`, "");
+    if (response.status >= 500) report("api", `${response.status} ${route}`, "");
     const error = new Error(payload.error || `http_${response.status}`);
     error.code = payload.error || `http_${response.status}`;
     error.detail = payload.detail;
@@ -104,8 +104,10 @@ export async function loadRules() {
 }
 
 export async function setRule(host, action) {
-  rules = null;
   await call("/api/rules", { method: "POST", body: JSON.stringify({ host, action }) });
+  if (!rules) return;
+  rules = rules.filter((rule) => rule.host !== host);
+  if (action !== "remove") rules = [{ host, action, created_at: Date.now() }, ...rules];
 }
 
 export async function addDevice(name) {
