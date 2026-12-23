@@ -175,6 +175,7 @@ export function renderLog(container) {
   const paint = async (refreshRules = false) => {
     syncDevices();
     const run = ++generation;
+    loadingMore = false;
     clearTimeout(timer);
     controller?.abort();
     controller = new AbortController();
@@ -259,7 +260,7 @@ export function renderLog(container) {
     loadingMore = true;
     const run = generation;
     try {
-      const page = await loadLog(query({ before: oldest }));
+      const page = await loadLog(query({ before: oldest }), controller?.signal);
       if (run !== generation) return;
       more = page.more;
       if (page.log.length > 0) {
@@ -271,7 +272,7 @@ export function renderLog(container) {
     } catch {
       return;
     } finally {
-      loadingMore = false;
+      if (run === generation) loadingMore = false;
     }
     loadMore();
   };

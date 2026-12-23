@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 
 export const TYPE = { A: 1, CNAME: 5, SOA: 6, TXT: 16, AAAA: 28, DNAME: 39, OPT: 41, HTTPS: 65 };
 export const RESOLVER = "https://cloudflare-dns.com/dns-query";
-export const TOKEN = "0123456789abcdef0123456789abcdef";
+const TOKEN = "0123456789abcdef0123456789abcdef";
 
 const encodeName = (name) => [...name.split(".").filter(Boolean).flatMap((label) => [label.length, ...Buffer.from(label)]), 0];
 const u16 = (value) => [(value >> 8) & 0xff, value & 0xff];

@@ -6,6 +6,7 @@ const DAY_FORMAT = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "sho
 
 export function relativeTime(value) {
   const elapsed = Date.now() - value;
+  if (!Number.isFinite(elapsed)) return "";
   if (elapsed < 60000) return "just now";
   if (elapsed < 3600000) return RELATIVE_ALWAYS.format(-Math.floor(elapsed / 60000), "minute");
   if (elapsed < 86400000) return RELATIVE_ALWAYS.format(-Math.floor(elapsed / 3600000), "hour");

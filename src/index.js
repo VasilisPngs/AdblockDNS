@@ -511,7 +511,10 @@ const listSources = (env) =>
 
 async function listHead(url) {
   const response = await fetch(url, { headers: { range: "bytes=0-4095", "user-agent": "adblock-list-builder" }, signal: AbortSignal.timeout(LIST_HEAD_TIMEOUT_MS) });
-  if (!response.ok || !response.body) return null;
+  if (!response.ok || !response.body) {
+    await response.body?.cancel();
+    return null;
+  }
   let text = "";
   for await (const chunk of response.body.pipeThrough(new TextDecoderStream())) {
     text += chunk;
@@ -546,7 +549,7 @@ async function refreshList(env, ctx, manual = false) {
 }
 
 function rebuild(env, ctx) {
-  if (env.DEPLOY_HOOK) ctx.waitUntil(fetch(env.DEPLOY_HOOK, { method: "POST" }).catch(() => {}));
+  if (env.DEPLOY_HOOK) ctx.waitUntil(fetch(env.DEPLOY_HOOK, { method: "POST" }).then((response) => response.body?.cancel()).catch(() => {}));
 }
 
 async function handleSources(request, env, ctx) {
