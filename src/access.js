@@ -15,7 +15,10 @@ async function fetchKeys(team) {
   const response = await fetch(`https://${team}/cdn-cgi/access/certs`, {
     signal: AbortSignal.timeout(JWKS_TIMEOUT_MS)
   });
-  if (!response.ok) throw new Error(`jwks_http_${response.status}`);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`jwks_http_${response.status}`);
+  }
   const body = await response.json();
   const keys = new Map();
   for (const jwk of body.keys || []) {
