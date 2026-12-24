@@ -9,7 +9,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FETCH_TIMEOUT_MS = 60000;
 
 function stored(queries) {
-  const output = execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--remote", "--json", "--command", queries.join("; ")], {
+  const output = execFileSync(join(root, "node_modules", ".bin", "wrangler"), ["d1", "execute", "DB", "--remote", "--json", "--command", queries.join("; ")], {
     cwd: root,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
