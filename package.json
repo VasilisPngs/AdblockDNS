@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "deploy": "npm run lists && node scripts/stamp-sw.mjs && npm test && npx wrangler d1 migrations apply DB --remote && npx wrangler deploy",
+    "deploy": "node scripts/build-blocklist.mjs && node scripts/stamp-sw.mjs && node --import ./test/setup.mjs --test test/*.test.mjs && wrangler d1 migrations apply DB --remote && wrangler deploy",
     "lists": "node scripts/build-blocklist.mjs",
     "test": "node --import ./test/setup.mjs --test test/*.test.mjs"
   },
