@@ -8,22 +8,23 @@ import { parseList, collapse } from "./list-parser.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FETCH_TIMEOUT_MS = 60000;
 
-function stored(sql) {
-  const output = execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--remote", "--json", "--command", sql], {
+function stored(queries) {
+  const output = execFileSync("npx", ["wrangler", "d1", "execute", "DB", "--remote", "--json", "--command", queries.join("; ")], {
     cwd: root,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
     timeout: 120000
   });
-  return JSON.parse(output)[0]?.results || [];
+  return JSON.parse(output).map((entry) => entry?.results || []);
 }
 
-const sources = stored("SELECT url FROM sources ORDER BY created_at, url");
+const [sources, [settings], rules, devices] = stored([
+  "SELECT url FROM sources ORDER BY created_at, url",
+  "SELECT enabled, resolver, log_enabled FROM settings WHERE id = 1",
+  "SELECT host, action FROM rules",
+  "SELECT token FROM devices"
+]);
 console.log(`sources: ${sources.length} from D1`);
-
-const [settings] = stored("SELECT enabled, resolver, log_enabled FROM settings WHERE id = 1");
-const rules = stored("SELECT host, action FROM rules");
-const devices = stored("SELECT token FROM devices");
 writeFileSync(
   join(root, "src", "state-snapshot.json"),
   `${JSON.stringify({
