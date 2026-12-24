@@ -1,5 +1,3 @@
-import { base64UrlDecode } from "./dns.js";
-
 const JWKS_TTL_MS = 3600000;
 const JWKS_TIMEOUT_MS = 5000;
 const CLOCK_SKEW_S = 60;
@@ -9,7 +7,9 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "0.0.0.0", "[::1]"]);
 let cachedKeys = null;
 let cachedAt = 0;
 
-const jsonFromBase64Url = (value) => JSON.parse(new TextDecoder().decode(base64UrlDecode(value)));
+const bytesFromBase64Url = (value) => Uint8Array.fromBase64(value, { alphabet: "base64url" });
+
+const jsonFromBase64Url = (value) => JSON.parse(new TextDecoder().decode(bytesFromBase64Url(value)));
 
 async function fetchKeys(team) {
   const response = await fetch(`https://${team}/cdn-cgi/access/certs`, {
@@ -120,7 +120,7 @@ export async function checkAccess(request, url, env) {
     const valid = await crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5",
       key,
-      base64UrlDecode(parts[2]),
+      bytesFromBase64Url(parts[2]),
       signed
     );
     return valid ? "ok" : "denied";

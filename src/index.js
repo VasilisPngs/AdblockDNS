@@ -387,7 +387,7 @@ async function handleDns(request, env, ctx, url, token) {
   const bucket = Math.floor(started / (action === "block" ? BLOCK_LOG_BUCKET_MS : HOUR_MS));
 
   if (!failure) {
-    const key = `${token}|${question.name}|${type}|${action}`;
+    const key = `${token}|${question.name}|${action}`;
     const entry = { at: started, token, name: question.name, type, action, source: verdict.source, rule: verdict.rule };
     if (settings.logEnabled && firstInBucket(key, bucket)) ctx.waitUntil(logQuery(env, entry));
   }
