@@ -102,7 +102,7 @@ function ripple(host, x, y) {
 addEventListener("pointerdown", (event) => {
   const target = event.button ? null : event.target.closest(PRESSABLE);
   if (!target || target.matches(":disabled")) return;
-  const host = target.matches(".nav-item") ? target.querySelector(".nav-indicator") : target;
+  const host = target.matches(".nav-item") ? (matchMedia("(min-width: 1600px)").matches ? target : target.querySelector(".nav-indicator")) : target;
   const stop = new AbortController();
   let release = null;
   let timer = 0;
