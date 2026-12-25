@@ -1534,13 +1534,10 @@ html.locked {
   .switch::after,
   .radio,
   .radio::before,
-  .radio::after {
-    animation: none;
-    transition: none;
-  }
-
+  .radio::after,
   .log-row.fresh {
     animation: none;
+    transition: none;
   }
 }
 

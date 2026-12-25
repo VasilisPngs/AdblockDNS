@@ -141,8 +141,6 @@ export function normalizeQuery(message, question) {
   return { forward, client };
 }
 
-export const base64UrlDecode = (value) => Uint8Array.fromBase64(value, { alphabet: "base64url" });
-
 function readName(message, start) {
   const labels = [];
   let offset = start;
