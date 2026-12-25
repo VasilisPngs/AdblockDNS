@@ -241,12 +241,13 @@ function themeRow() {
     {
       class: "list-item action",
       type: "button",
-      onclick: async () => {
-        const next = await chooseDialog("Theme", options, themeMode());
-        if (!next || next === themeMode()) return;
-        value.textContent = label(next);
-        setTheme(next);
-      }
+      onclick: () =>
+        chooseDialog("Theme", options, themeMode(), {
+          onSelect: (next) => {
+            value.textContent = label(next);
+            setTheme(next);
+          }
+        })
     },
     el("span", { class: "grow" }, [el("div", { text: "Theme" }), value])
   );

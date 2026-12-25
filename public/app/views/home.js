@@ -21,8 +21,8 @@ function paintAction(active) {
   barActions.replaceChildren();
   if (!active) return;
   barActions.append(
-    iconButton("pause", "Pause protection", async () => {
-      const picked = await chooseDialog("Pause protection", PAUSE_OPTIONS, null);
+    iconButton("pauseFilled", "Pause protection", async () => {
+      const picked = await chooseDialog("Pause protection", PAUSE_OPTIONS, null, { action: "Pause" });
       if (!picked) return;
       try {
         await saveSettings({ pauseMinutes: Number(picked) });
@@ -72,7 +72,7 @@ export function renderHome(container) {
     }
   });
   paint(title, note, input, settings);
-  container.dataset.title = "Home";
+  container.dataset.title = "Adblock";
   container.append(el("label", { class: "main-switch" }, [label, input]));
   renderLog(container);
 }
