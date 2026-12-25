@@ -2,7 +2,6 @@ import {
   readQuestion,
   blockedResponse,
   servfail,
-  base64UrlDecode,
   cnameTargets,
   normalizeQuery,
   withoutOpt,
@@ -270,7 +269,7 @@ async function readMessage(request, url) {
   const encoded = url.searchParams.get("dns");
   if (!encoded) return null;
   try {
-    const bytes = base64UrlDecode(encoded);
+    const bytes = Uint8Array.fromBase64(encoded, { alphabet: "base64url" });
     return bytes.length > 0 && bytes.length <= MAX_MESSAGE_BYTES ? bytes : null;
   } catch {
     return null;

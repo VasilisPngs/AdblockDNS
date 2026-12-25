@@ -178,7 +178,7 @@ export function renderDevice(container, params) {
     }
   });
   const rename = guarded(async () => {
-    const name = await promptDialog("Rename device", device.name, { label: "Name", action: "Save", cancel: "Cancel", required: true });
+    const name = await promptDialog("Rename device", device.name, { label: "Name", action: "Save" });
     if (!name) return;
     try {
       await renameDevice(device.token, name);
@@ -187,7 +187,7 @@ export function renderDevice(container, params) {
     }
   });
   const remove = guarded(async () => {
-    if (!(await confirmDialog("Remove device", `"${device.name}" stops resolving through this app`, "Remove", "Cancel"))) return;
+    if (!(await confirmDialog("Remove device", `"${device.name}" stops resolving through this app`, "Remove"))) return;
     goBack("/settings");
     try {
       await removeDevice(device.token);
@@ -219,7 +219,7 @@ function devicesGroup(state) {
     list.append(el("a", { class: "list-item action", href: `/settings/devices/${device.created_at}`, "data-link": "" }, [lines(device.name, lastQuery(device))]));
   }
   const add = guarded(async () => {
-    const name = await promptDialog("Add device", "", { label: "Name", action: "Add", cancel: "Cancel", required: true });
+    const name = await promptDialog("Add device", "", { label: "Name", action: "Add" });
     if (!name) return;
     try {
       const device = await addDevice(name);

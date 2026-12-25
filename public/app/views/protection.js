@@ -50,7 +50,7 @@ function blocklistsGroup(state) {
   for (const source of sources) {
     const built = compiled.get(source.url);
     const remove = guarded(async () => {
-      if (!(await confirmDialog("Remove blocklist", "Its domains stop being blocked after the next update", "Remove", "Cancel"))) return;
+      if (!(await confirmDialog("Remove blocklist", "Its domains stop being blocked after the next update", "Remove"))) return;
       try {
         await removeSource(source.url);
       } catch {
@@ -158,7 +158,7 @@ function rulesGroup() {
 function resolverGroup(settings) {
   const value = el("div", { class: "supporting" }, breakable(settings.resolver));
   const edit = guarded(async () => {
-    const next = await promptDialog("Upstream DNS", currentState().settings.resolver, { label: "DoH URL", action: "Save", cancel: "Cancel", required: true, input: { ...URL_INPUT, onfocus: (event) => { event.target.setSelectionRange(0, 0); event.target.scrollLeft = 0; } } });
+    const next = await promptDialog("Upstream DNS", currentState().settings.resolver, { label: "DoH URL", action: "Save", input: { ...URL_INPUT, onfocus: (event) => { event.target.setSelectionRange(0, 0); event.target.scrollLeft = 0; } } });
     if (!next) return;
     try {
       const saved = await saveSettings({ resolver: next });
