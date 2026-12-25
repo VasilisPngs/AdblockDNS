@@ -418,6 +418,13 @@ input:focus-visible {
     letter-spacing: 0.006rem;
   }
 
+  .nav-item::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -20px;
+    width: var(--rail);
+  }
+
   .nav-indicator {
     position: static;
     flex: none;
@@ -716,12 +723,16 @@ label.list-item {
   position: absolute;
   top: 50%;
   left: 14px;
-  width: 28px;
-  height: 28px;
-  margin: -14px 0 0 -14px;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
   border-radius: 50%;
   background: var(--md-outline);
-  transform: scale(0.5714);
+  mask-image: linear-gradient(#000 0 0), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z'/%3E%3C/svg%3E");
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%, 16px 16px;
+  mask-composite: exclude;
   transition: transform var(--md-fast-spatial), background-color var(--md-fast-effects);
 }
 
@@ -747,7 +758,8 @@ label.list-item {
 
 .switch:checked::before {
   background: var(--md-on-primary);
-  transform: translateX(20px) scale(0.8571);
+  mask-image: linear-gradient(#000 0 0), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z'/%3E%3C/svg%3E");
+  transform: translateX(20px);
 }
 
 .switch:checked::after {
@@ -788,15 +800,15 @@ label.list-item {
 }
 
 .switch:active::before {
-  transform: scale(1);
+  transform: scale(1.1667);
 }
 
 .switch:checked:active::before {
-  transform: translateX(20px) scale(1);
+  transform: translateX(20px) scale(1.1667);
 }
 
 .switch.dragging::before {
-  transform: translateX(var(--switch-x)) scale(1);
+  transform: translateX(var(--switch-x)) scale(1.1667);
   transition: background-color var(--md-fast-effects);
 }
 
@@ -1557,7 +1569,8 @@ html.locked {
 
   .switch::before {
     box-sizing: border-box;
-    border: 14px solid ButtonText;
+    border: 12px solid ButtonText;
+    mask-image: none;
   }
 
   .switch:checked,
