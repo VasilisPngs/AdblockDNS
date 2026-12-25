@@ -1,4 +1,4 @@
-import { el, icon, iconButton, snackbar, openDialog, confirmDialog, promptDialog, textField, fieldError, guarded, breakable, loading, emptyState, keepFocus } from "../dom.js";
+import { el, icon, iconButton, snackbar, setFab, pageHead, openDialog, confirmDialog, promptDialog, textField, fieldError, guarded, breakable, loading, emptyState, keepFocus } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource, refreshSources } from "../api.js";
 
@@ -111,30 +111,35 @@ function rulesGroup() {
   const list = el("div", { class: "list" });
   let generation = 0;
 
-  const remove = (host) =>
+  const remove = (rule) =>
     guarded(async () => {
       try {
-        await setRule(host, "remove");
+        await setRule(rule.host, "remove");
         paint();
+        snackbar(`Removed rule for ${rule.host}`, "Undo", async () => {
+          try {
+            await setRule(rule.host, rule.action);
+            if (list.isConnected) paint();
+          } catch {
+            snackbar("Something went wrong");
+          }
+        });
       } catch {
         snackbar("Something went wrong");
       }
     });
 
-  const addRow = () => el("button", { class: "list-item action", type: "button", onclick: () => addRule(paint) }, [icon("add"), el("span", { class: "grow", text: "Add rule" })]);
-
   const show = (rules) => {
-    keepFocus(list, () =>
-      list.replaceChildren(
-        ...rules.map((rule) =>
-          el("div", { class: "list-item manage" }, [
-            el("span", { class: "grow" }, [el("div", {}, breakable(rule.host)), el("div", { class: "supporting", text: rule.action === "allow" ? "Allow" : "Block" })]),
-            iconButton("close", `Remove ${rule.host}`, remove(rule.host))
-          ])
-        ),
-        addRow()
-      )
-    );
+    const rows =
+      rules.length > 0
+        ? rules.map((rule) =>
+            el("div", { class: "list-item manage", "data-key": rule.host }, [
+              el("span", { class: "grow" }, [el("div", {}, breakable(rule.host)), el("div", { class: "supporting", text: rule.action === "allow" ? "Allow" : "Block" })]),
+              iconButton("close", `Remove ${rule.host}`, remove(rule))
+            ])
+          )
+        : [el("div", { class: "list-item" }, el("span", { class: "grow supporting", text: "No custom rules yet" }))];
+    keepFocus(list, () => list.replaceChildren(...rows));
   };
 
   const paint = async () => {
@@ -152,7 +157,7 @@ function rulesGroup() {
   if (cachedRules()) show(cachedRules());
   else list.append(loading());
   paint();
-  return section("Custom rules", list);
+  return { node: section("Custom rules", list), paint };
 }
 
 function resolverGroup(settings) {
@@ -195,5 +200,7 @@ export function renderProtection(container) {
       )
     );
   }
-  container.append(blocklistsGroup(state), rulesGroup(), resolverGroup(state.settings));
+  const rules = rulesGroup();
+  setFab({ icon: "add", label: "Add rule", onClick: () => addRule(rules.paint) });
+  container.append(pageHead("Protection"), blocklistsGroup(state), rules.node, resolverGroup(state.settings));
 }

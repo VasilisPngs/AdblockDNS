@@ -33,6 +33,10 @@
     "redact_query_string": true,
     "logs": {
       "invocation_logs": false
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
     }
   }
 }

@@ -82,9 +82,6 @@ fi
 
 export CLOUDFLARE_ACCOUNT_ID=3a92b96171fb2f9bb3e834eb6dba73de
 msg="export CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID PATH=$PATH"
-if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] && [ -f /home/antigravity/upload/cloudflare.env ]; then
-  msg="$msg && set -a && source /home/antigravity/upload/cloudflare.env && set +a"
-fi
 msg=${msg//\\/\\\\}
 msg=${msg//\"/\\\"}
 printf '{"injectSteps":[{"systemMessage":{"systemMessage":"%s"}}]}\n' "$msg" >&3

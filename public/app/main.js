@@ -1,4 +1,4 @@
-import { el, loading, emptyState, startTooltips, startArrowKeys, keepFocus, closeDialogs } from "./dom.js";
+import { el, loading, emptyState, setFab, startTooltips, startArrowKeys, keepFocus, closeDialogs } from "./dom.js";
 import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { applyTheme } from "./theme.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
@@ -49,6 +49,7 @@ function paint(route) {
   view.replaceChildren();
   barLead.replaceChildren();
   barActions.replaceChildren();
+  setFab(null);
   delete view.dataset.title;
   if (currentStatus() === "auth") view.append(signInCard());
   else if (!currentState() && currentStatus() === "failed") view.append(offlineCard());

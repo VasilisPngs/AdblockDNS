@@ -1,4 +1,4 @@
-import { el, icon, iconButton, snackbar, confirmDialog, chooseDialog, promptDialog, guarded, switchInput, breakable, emptyState } from "../dom.js";
+import { el, icon, iconButton, snackbar, setFab, pageHead, confirmDialog, chooseDialog, promptDialog, guarded, switchInput, breakable, emptyState } from "../dom.js";
 import { goBack, navigate } from "../router.js";
 import { relativeTime } from "../format.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
@@ -198,6 +198,7 @@ export function renderDevice(container, params) {
 
   container.dataset.title = device.name;
   container.append(
+    pageHead(device.name, lastQuery(device)),
     section(
       "DNS address",
       el("div", { class: "list" }, [
@@ -215,20 +216,13 @@ export function renderDevice(container, params) {
 
 function devicesGroup(state) {
   const list = el("div", { class: "list" });
-  for (const device of state.devices) {
-    list.append(el("a", { class: "list-item action", href: `/settings/devices/${device.created_at}`, "data-link": "" }, [lines(device.name, lastQuery(device))]));
-  }
-  const add = guarded(async () => {
-    const name = await promptDialog("Add device", "", { label: "Name", action: "Add" });
-    if (!name) return;
-    try {
-      const device = await addDevice(name);
-      if (device) navigate(`/settings/devices/${device.created_at}`);
-    } catch {
-      snackbar("Something went wrong");
+  if (state.devices.length > 0) {
+    for (const device of state.devices) {
+      list.append(el("a", { class: "list-item action", href: `/settings/devices/${device.created_at}`, "data-link": "" }, [lines(device.name, lastQuery(device))]));
     }
-  });
-  list.append(el("button", { class: "list-item action", type: "button", onclick: add }, [icon("add"), el("span", { class: "grow", text: "Add device" })]));
+  } else {
+    list.append(el("div", { class: "list-item" }, el("span", { class: "grow supporting", text: "No devices yet" })));
+  }
   return section("Devices", list);
 }
 
@@ -267,8 +261,20 @@ export function renderSettings(container) {
       logging.disabled = false;
     }
   });
+  const add = guarded(async () => {
+    const name = await promptDialog("Add device", "", { label: "Name", action: "Add" });
+    if (!name) return;
+    try {
+      const device = await addDevice(name);
+      if (device) navigate(`/settings/devices/${device.created_at}`);
+    } catch {
+      snackbar("Something went wrong");
+    }
+  });
   container.dataset.title = "Settings";
+  setFab({ icon: "add", label: "Add device", onClick: add });
   container.append(
+    pageHead("Settings"),
     section("Appearance", el("div", { class: "list" }, themeRow())),
     section("Privacy", el("div", { class: "list" }, el("label", { class: "list-item" }, [lines("Log DNS queries", "Auto-deleted after 24 hours"), logging]))),
     devicesGroup(state)

@@ -31,6 +31,7 @@ self.addEventListener("install", (event) => {
     { condition: { urlPattern: "/cdn-cgi/*" }, source: "network" },
     { condition: { urlPattern: "/dns-query*" }, source: "network" },
     { condition: { urlPattern: "/profile.mobileconfig" }, source: "network" },
+    // WebKit skips soft SW updates when a navigation static route names a cache.
     { condition: { urlPattern: "/?" }, source: "cache" },
     { condition: { urlPattern: "/app/*" }, source: { cacheName: CACHE } },
     { condition: { urlPattern: "/fonts/*" }, source: { cacheName: CACHE } },

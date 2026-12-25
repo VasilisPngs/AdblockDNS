@@ -1,4 +1,15 @@
 /*
-  Content-Security-Policy: script-src 'self' 'sha256-p10splvufwWYP7JxYSiFMJy5hTWw0iAm4uFvO7Sm78Y=' 'sha256-0waTVOUX4lM1e0pL3pZ1t/jP1Gy9ieNPKsVM9bcLXbM='; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; trusted-types sw; require-trusted-types-for 'script'
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-p10splvufwWYP7JxYSiFMJy5hTWw0iAm4uFvO7Sm78Y=' 'sha256-0waTVOUX4lM1e0pL3pZ1t/jP1Gy9ieNPKsVM9bcLXbM='; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; trusted-types sw; require-trusted-types-for 'script'
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), geolocation=(), microphone=(), payment=(), usb=()
+
+/fonts/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/icons/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
