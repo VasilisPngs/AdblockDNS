@@ -14,10 +14,8 @@ exec 9>/tmp/cloudflare-toolchain.lock
 flock 9
 
 tmp_node=""
-tmp_skills=""
 cleanup() {
   [ -z "$tmp_node" ] || rm -rf "$tmp_node"
-  [ -z "$tmp_skills" ] || rm -rf "$tmp_skills"
 }
 trap cleanup EXIT
 
@@ -62,22 +60,6 @@ fi
 if [ -f package-lock.json ] && { [ ! -d node_modules ] || [ node_modules -ot package-lock.json ]; }; then
   npm ci --loglevel=error || { rm -rf node_modules; exit 1; }
   touch node_modules
-fi
-
-skills_dir=$HOME/.gemini/config/skills
-if [ ! -f "$skills_dir/cloudflare/SKILL.md" ] || [ ! -f "$skills_dir/wrangler/SKILL.md" ]; then
-  mkdir -p "$skills_dir"
-  tmp_skills=$(mktemp -d)
-  curl -fsSL https://github.com/cloudflare/skills/archive/refs/heads/main.tar.gz | tar -xz -C "$tmp_skills" --strip-components=1
-  for skill_path in "$tmp_skills"/skills/*; do
-    [ -d "$skill_path" ] || continue
-    skill_name=$(basename "$skill_path")
-    if [ ! -d "$skills_dir/$skill_name" ]; then
-      cp -R "$skill_path" "$skills_dir/$skill_name"
-    fi
-  done
-  rm -rf "$tmp_skills"
-  tmp_skills=""
 fi
 
 export CLOUDFLARE_ACCOUNT_ID=3a92b96171fb2f9bb3e834eb6dba73de

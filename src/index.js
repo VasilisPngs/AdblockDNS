@@ -471,10 +471,6 @@ async function handleSettings(request, env, ctx) {
     if (!Number.isFinite(minutes) || minutes <= 0) return json({ error: "invalid_pause" }, 400);
     enabled = true;
     pausedUntil = now + Math.min(MAX_PAUSE_MS, Math.round(minutes * 60000));
-  } else if (payload.pausedUntil !== undefined) {
-    const until = Math.round(Number(payload.pausedUntil));
-    if (!Number.isFinite(until) || until < 0) return json({ error: "invalid_pause" }, 400);
-    pausedUntil = until > now ? Math.min(until, now + MAX_PAUSE_MS) : 0;
   } else if (payload.enabled !== undefined) {
     pausedUntil = 0;
   }

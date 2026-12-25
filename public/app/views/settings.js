@@ -139,7 +139,7 @@ function downloadWindowsScript(host, device) {
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 }
 
-const section = (title, content) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content]);
+const section = (title, content) => el("section", { class: "group" }, [el("h2", { text: title }), content]);
 
 const lines = (label, detail) => el("span", { class: "grow" }, [el("div", { text: label }), detail ? el("div", { class: "supporting", text: detail }) : null]);
 

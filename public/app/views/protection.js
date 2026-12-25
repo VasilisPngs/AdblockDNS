@@ -10,7 +10,7 @@ const SOURCE_ERRORS = {
   invalid_blocklist: "That URL does not point to a blocklist"
 };
 
-const section = (title, content) => el("section", { class: "group" }, [title ? el("h2", { text: title }) : null, content]);
+const section = (title, content) => el("section", { class: "group" }, [el("h2", { text: title }), content]);
 
 function addBlocklist() {
   openDialog((close) => {
