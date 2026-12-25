@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Adblock</title>
 <meta name="description" content="DNS-level ad and tracker blocking with your own upstream DNS.">
-<meta name="theme-color" content="#fcf8f9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e0e0f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#faf9fe" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0e12" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
 <script>
 try {
@@ -59,10 +59,11 @@ retint();
 <div id="app">
   <header class="topbar">
     <div id="bar-lead" class="bar-lead"></div>
-    <h1 id="bar-title" class="bar-title"></h1>
+    <div id="bar-title" class="bar-title"></div>
     <div id="bar-actions" class="bar-actions"></div>
   </header>
   <main id="view" class="view"></main>
+  <div id="fab-host" class="fab-host"></div>
   <nav class="navbar" role="tablist">
     <a class="nav-item" role="tab" href="/" data-link>
       <span class="nav-indicator"><svg class="icon off" viewBox="0 -960 960 960" aria-hidden="true"><path d="M240-200h120v-200q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400v200h120v-360L480-740 240-560v360Zm-80 0v-360q0-19 8.5-36t23.5-28l240-180q21-16 48-16t48 16l240 180q15 11 23.5 28t8.5 36v360q0 33-23.5 56.5T720-120H560q-17 0-28.5-11.5T520-160v-200h-80v200q0 17-11.5 28.5T400-120H240q-33 0-56.5-23.5T160-200Zm320-270Z"/></svg><svg class="icon on" viewBox="0 -960 960 960" aria-hidden="true"><path d="M160-200v-360q0-19 8.5-36t23.5-28l240-180q21-16 48-16t48 16l240 180q15 11 23.5 28t8.5 36v360q0 33-23.5 56.5T720-120H600q-17 0-28.5-11.5T560-160v-200q0-17-11.5-28.5T520-400h-80q-17 0-28.5 11.5T400-360v200q0 17-11.5 28.5T360-120H240q-33 0-56.5-23.5T160-200Z"/></svg></span>

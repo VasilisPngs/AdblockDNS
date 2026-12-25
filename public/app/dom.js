@@ -7,6 +7,7 @@ export function el(tag, props = {}, children = []) {
     if (value === false && typeof node[key] !== "boolean") continue;
     if (key === "class") node.className = value;
     else if (key === "text") node.textContent = value;
+    else if (key === "style" && typeof value === "object") Object.assign(node.style, value);
     else if (key.startsWith("on") && typeof value === "function") node.addEventListener(key.slice(2).toLowerCase(), value);
     else if (key in node) node[key] = value;
     else node.setAttribute(key, value);
@@ -79,7 +80,7 @@ export const iconButton = (name, label, onClick, props = {}) => el("button", { c
 
 export const glide = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth");
 
-const PRESSABLE = ".icon-btn, .btn, .chip, .list-item.action, label.list-item, .main-switch, .nav-item";
+const PRESSABLE = ".icon-btn, .btn, .fab, .chip, .list-item.action, label.list-item, .main-switch, .nav-item";
 const TOUCH_SLOP = 8;
 
 function ripple(host, x, y) {
@@ -87,7 +88,7 @@ function ripple(host, x, y) {
   const box = layer.getBoundingClientRect();
   const radius = Math.hypot(box.width, box.height) / 2 + 10;
   const timing = (duration, easing = "linear") => ({ duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : duration, easing, fill: "forwards" });
-  const wave = layer.appendChild(el("span", { style: `width: ${radius * 2}px; height: ${radius * 2}px` }));
+  const wave = layer.appendChild(el("span", { style: { width: `${radius * 2}px`, height: `${radius * 2}px` } }));
   const grow = wave.animate({ scale: [(Math.max(box.width, box.height) * 0.3) / radius, 1] }, timing(225, "cubic-bezier(0.4, 0, 0.2, 1)"));
   const cx = Math.min(Math.max(x - box.left, 0), box.width);
   const cy = Math.min(Math.max(y - box.top, 0), box.height);
@@ -173,19 +174,32 @@ function showTip(target) {
   node.showPopover({ source: target });
 }
 
+function tipTarget(node) {
+  const target = node.closest(".icon-btn[aria-label], .fab[aria-label]");
+  if (!target || target.ariaExpanded === "true") return null;
+  const label = target.querySelector(".fab-label");
+  if (label && getComputedStyle(label).display !== "none") return null;
+  return target;
+}
+
 export function startTooltips() {
   document.addEventListener("pointerover", (event) => {
-    const target = event.pointerType === "mouse" ? event.target.closest(".icon-btn[aria-label]") : null;
+    const target = event.pointerType === "mouse" ? tipTarget(event.target) : null;
     if (!target || target.contains(event.relatedTarget)) return;
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => showTip(target), 500);
   });
   document.addEventListener("pointerout", (event) => {
-    const target = event.target.closest(".icon-btn");
+    const target = event.target.closest(".icon-btn, .fab");
     if (target && !target.contains(event.relatedTarget)) hideTip();
   });
   document.addEventListener("focusin", (event) => {
-    if (event.target.matches(".icon-btn[aria-label]:focus-visible")) showTip(event.target);
+    const target = event.target.matches(":focus-visible") ? tipTarget(event.target) : null;
+    if (!target) return;
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => {
+      if (document.activeElement === target && target.matches(":focus-visible") && tipTarget(target)) showTip(target);
+    }, 0);
   });
   document.addEventListener("focusout", hideTip);
   document.addEventListener("pointerdown", hideTip, true);
@@ -325,30 +339,102 @@ export function switchInput(checked, onChange) {
 
 export const filterChip = (label, selected, onClick) => el("button", { class: selected ? "chip on" : "chip", type: "button", ariaPressed: String(selected), onclick: onClick }, [selected ? icon("check") : null, label]);
 
+export function pageHead(title, subtitle) {
+  return el("header", { class: "page-head" }, [
+    el("h1", { class: "page-title", text: title }),
+    subtitle ? el("p", { class: "page-subtitle", text: subtitle }) : null
+  ]);
+}
+
+export function setFab(spec) {
+  const host = document.getElementById("fab-host");
+  if (!host) return;
+  if (!spec) return host.replaceChildren();
+  const { icon: symbol, label, onClick, extended = false, disabled = false } = spec;
+  host.replaceChildren(
+    el(
+      "button",
+      {
+        class: extended ? "fab extended" : "fab",
+        type: "button",
+        ariaLabel: label,
+        disabled,
+        onclick: onClick
+      },
+      [icon(symbol), el("span", { class: "fab-label", ariaHidden: "true", text: label })]
+    )
+  );
+}
+
 let snackbarTimer = 0;
 let snackbarRun = 0;
 
-export function snackbar(message) {
+export function snackbar(message, action, onAction) {
   clearTimeout(snackbarTimer);
   const run = ++snackbarRun;
   const host = document.getElementById("snackbar-host");
-  const node = el("div", { class: "snackbar", text: message });
-  if (host.matches(":popover-open")) host.hidePopover();
-  host.replaceChildren(node);
-  host.showPopover();
-  announce(message);
+  let remaining = action ? 6000 : 4000;
+  let started = 0;
+  let paused = false;
   const drop = () => {
     if (run !== snackbarRun) return;
     node.remove();
     snackbarTimer = 0;
     if (!host.children.length && host.matches(":popover-open")) host.hidePopover();
   };
-  snackbarTimer = setTimeout(() => {
+  const dismiss = () => {
     if (run !== snackbarRun) return;
+    clearTimeout(snackbarTimer);
+    snackbarTimer = 0;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return drop();
     node.classList.add("leaving");
     node.addEventListener("transitionend", drop, { once: true });
     setTimeout(drop, 600);
-  }, 4000);
+  };
+  const schedule = () => {
+    if (paused || run !== snackbarRun) return;
+    started = Date.now();
+    snackbarTimer = setTimeout(dismiss, remaining);
+  };
+  const pause = () => {
+    if (paused || !snackbarTimer) return;
+    paused = true;
+    clearTimeout(snackbarTimer);
+    snackbarTimer = 0;
+    remaining = Math.max(800, remaining - (Date.now() - started));
+  };
+  const resume = () => {
+    if (!paused || node.classList.contains("leaving")) return;
+    paused = false;
+    schedule();
+  };
+  const button = action
+    ? el("button", {
+        class: "btn text",
+        type: "button",
+        text: action,
+        onclick: () => {
+          dismiss();
+          onAction?.();
+        }
+      })
+    : null;
+  const node = el(
+    "div",
+    {
+      class: "snackbar",
+      onpointerenter: action ? pause : null,
+      onpointerleave: action ? resume : null,
+      onfocusin: action ? pause : null,
+      onfocusout: action ? resume : null
+    },
+    [el("span", { class: "grow", text: message }), button]
+  );
+  if (host.matches(":popover-open")) host.hidePopover();
+  host.replaceChildren(node);
+  host.showPopover();
+  announce(message);
+  schedule();
 }
 
 let lockedAt = null;

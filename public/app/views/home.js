@@ -1,4 +1,4 @@
-import { el, iconButton, chooseDialog, snackbar, switchInput } from "../dom.js";
+import { el, iconButton, chooseDialog, snackbar, switchInput, pageHead } from "../dom.js";
 import { currentState, saveSettings, refresh } from "../api.js";
 import { renderLog } from "./log.js";
 
@@ -73,7 +73,7 @@ export function renderHome(container) {
   });
   paint(title, note, input, settings);
   container.dataset.title = "Adblock";
-  container.append(el("label", { class: "main-switch" }, [label, input]));
+  container.append(pageHead("Adblock"), el("label", { class: "main-switch" }, [label, input]));
   renderLog(container);
 }
 

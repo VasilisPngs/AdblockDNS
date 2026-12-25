@@ -17,7 +17,7 @@ import {
   QUERY_TYPES
 } from "./dns.js";
 import { decide } from "./blocklist.js";
-import { parseResolver, probe, resolve } from "./upstream.js";
+import { isPublicHost, parseResolver, probe, resolve } from "./upstream.js";
 import { checkAccess } from "./access.js";
 import { HOST, listVersion } from "./listmeta.js";
 import meta from "./blocklist-meta.json";
@@ -159,13 +159,24 @@ const SNAPSHOT = {
   tokens: new Set(snapshot.tokens)
 };
 
-const json = (body, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+const API_HEADERS = {
+  "cache-control": "no-store",
+  "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+  "cross-origin-resource-policy": "same-origin",
+  "referrer-policy": "no-referrer",
+  vary: "sec-fetch-dest, sec-fetch-mode, sec-fetch-site",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY"
+};
+
+const json = (body, status = 200) => Response.json(body, { status, headers: API_HEADERS });
 
 const dnsResponse = (body, ttl) =>
   new Response(body, {
     headers: {
       "content-type": "application/dns-message",
-      "cache-control": ttl > 0 ? `max-age=${ttl}` : "no-store"
+      "cache-control": ttl > 0 ? `max-age=${ttl}` : "no-store",
+      "x-content-type-options": "nosniff"
     }
   });
 
@@ -570,7 +581,7 @@ async function handleSources(request, env, ctx) {
   } catch {
     return json({ error: "invalid_url" }, 400);
   }
-  if (parsed.protocol !== "https:") return json({ error: "invalid_url" }, 400);
+  if (parsed.protocol !== "https:" || !isPublicHost(parsed.hostname)) return json({ error: "invalid_url" }, 400);
   const head = await listHead(parsed.toString()).catch(() => null);
   if (!head || !head.text.trim()) return json({ error: "source_unreachable" }, 400);
   if (/^\s*<(?:!doctype|html|head|body)\b/i.test(head.text)) return json({ error: "invalid_blocklist" }, 400);
@@ -743,7 +754,10 @@ async function handleProfile(env, url) {
     headers: {
       "content-type": "application/x-apple-aspen-config",
       "content-disposition": profileDisposition(device.name),
-      "cache-control": "no-store"
+      "cache-control": "no-store",
+      "cross-origin-resource-policy": "same-origin",
+      "referrer-policy": "no-referrer",
+      "x-content-type-options": "nosniff"
     }
   });
 }
@@ -777,7 +791,7 @@ export default {
         return await handleDns(request, env, ctx, url, dns[1]);
       } catch (error) {
         console.error(JSON.stringify({ dns_failed: String(error && error.message).slice(0, 200) }));
-        return json({ error: "dns_failed", detail: String(error && error.message).slice(0, 200) }, 500);
+        return json({ error: "dns_failed" }, 500);
       }
     }
     if (url.pathname === "/dns-query" || url.pathname.startsWith("/dns-query/")) return json({ error: "unknown_device" }, 403);
@@ -798,7 +812,7 @@ export default {
         return await route.handler(request, env, ctx);
       } catch (error) {
         console.error(JSON.stringify({ api_failed: url.pathname, error: String(error && error.message).slice(0, 200) }));
-        return json({ error: "request_failed", detail: String(error && error.message).slice(0, 200) }, 500);
+        return json({ error: "request_failed" }, 500);
       }
     }
 
