@@ -63,7 +63,7 @@ export function renderHome(container) {
     input.disabled = true;
     paint(title, note, input, { ...currentState().settings, enabled: next, pausedUntil: 0 });
     try {
-      await saveSettings({ enabled: next, pausedUntil: 0 });
+      await saveSettings({ enabled: next });
     } catch {
       paint(title, note, input, currentState().settings);
       snackbar("Something went wrong");

@@ -45,7 +45,6 @@ async function call(path, options = {}) {
     if (response.status >= 500) report("api", `${response.status} ${route}`, "");
     const error = new Error(payload.error || `http_${response.status}`);
     error.code = payload.error || `http_${response.status}`;
-    error.detail = payload.detail;
     throw error;
   }
   return payload;

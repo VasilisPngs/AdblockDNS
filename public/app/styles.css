@@ -89,7 +89,7 @@
   color-scheme: dark;
 }
 
-@media (min-width: 600px) {
+@media (width >= 600px) {
   :root {
     --margin: 24px;
     --navbar: 0px;
@@ -98,7 +98,7 @@
   }
 }
 
-@media (min-width: 1600px) {
+@media (width >= 1600px) {
   :root {
     --rail: calc(220px + env(safe-area-inset-left));
   }
@@ -240,7 +240,9 @@ input:focus-visible {
   height: var(--topbar);
   padding: env(safe-area-inset-top) max(calc(var(--margin) - 12px), calc(env(safe-area-inset-right) - 12px), calc((100% - var(--rail) - var(--column)) / 2 - 12px)) 0 max(calc(var(--margin) - 12px), calc(var(--inset-left) - 12px), calc((100% - var(--rail) - var(--column)) / 2 - 12px));
   background: var(--md-surface);
-  transition: background-color var(--md-default-effects);
+  animation: topbar-fill linear both;
+  animation-timeline: scroll(root);
+  animation-range: 0px 48px;
 }
 
 .list-bar.stuck {
@@ -270,11 +272,13 @@ input:focus-visible {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: opacity var(--md-fast-effects);
 }
 
 :root:has(.page-head) .bar-title {
   opacity: 0;
+  animation: bar-title-in linear both;
+  animation-timeline: scroll(root);
+  animation-range: 16px 48px;
 }
 
 .bar-lead:not(:empty) + .bar-title {
@@ -288,6 +292,9 @@ input:focus-visible {
   min-height: 48px;
   padding: 4px 0 8px;
   margin-bottom: -8px;
+  animation: page-head-out linear both;
+  animation-timeline: scroll(root);
+  animation-range: 0px 36px;
 }
 
 .page-head:has(.page-subtitle) {
@@ -339,44 +346,6 @@ input:focus-visible {
   }
 }
 
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .topbar {
-      transition: none;
-      animation: topbar-fill linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0px 48px;
-    }
-
-    :root:has(.page-head) .bar-title {
-      transition: none;
-      animation: bar-title-in linear both;
-      animation-timeline: scroll(root);
-      animation-range: 16px 48px;
-    }
-
-    .page-head {
-      animation: page-head-out linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0px 36px;
-    }
-  }
-}
-
-@supports not (animation-timeline: scroll()) {
-  .scrolled .topbar {
-    background: var(--md-surface-container);
-  }
-
-  .collapsed:has(.page-head) .bar-title {
-    opacity: 1;
-  }
-
-  .collapsed .page-head {
-    opacity: 0;
-  }
-}
-
 .icon-btn {
   position: relative;
   flex: none;
@@ -422,8 +391,9 @@ input:focus-visible {
   justify-content: center;
   gap: 8px;
   min-width: 56px;
+  width: 56px;
   height: 56px;
-  padding: 0 16px;
+  padding: 0;
   border: 0;
   border-radius: 16px;
   background: var(--md-primary-container);
@@ -436,30 +406,16 @@ input:focus-visible {
   transition: border-radius var(--md-fast-spatial), box-shadow var(--md-fast-effects);
 }
 
-@media (width < 600px) {
-  .fab:not(.extended) {
-    width: 56px;
-    padding: 0;
-  }
-
-  .fab:not(.extended) .fab-label {
-    display: none;
-  }
+.fab-label {
+  display: none;
 }
 
-.fab:not(:disabled):active {
+.fab:active {
   border-radius: 12px;
 }
 
-.fab:disabled {
-  background: color-mix(in oklab, var(--md-on-surface) 12%, transparent);
-  color: color-mix(in oklab, var(--md-on-surface-variant) 38%, transparent);
-  box-shadow: none;
-  cursor: default;
-}
-
 @media (hover: hover) {
-  .fab:not(:disabled):hover {
+  .fab:hover {
     box-shadow: var(--md-shadow-4);
   }
 }
@@ -543,7 +499,7 @@ input:focus-visible {
   text-overflow: ellipsis;
 }
 
-@media (min-width: 600px) {
+@media (width >= 600px) {
   .navbar {
     top: 0;
     right: auto;
@@ -569,20 +525,9 @@ input:focus-visible {
     display: flex;
     justify-content: center;
   }
-
-  .fab,
-  .fab.extended {
-    width: 56px;
-    padding: 0;
-  }
-
-  .fab .fab-label,
-  .fab.extended .fab-label {
-    display: none;
-  }
 }
 
-@media (min-width: 1600px) {
+@media (width >= 1600px) {
   .navbar {
     align-items: flex-start;
     gap: 0;
@@ -630,15 +575,13 @@ input:focus-visible {
     padding-inline: 20px;
   }
 
-  .fab,
-  .fab.extended {
+  .fab {
     width: auto;
     max-width: 100%;
     padding: 0 16px;
   }
 
-  .fab .fab-label,
-  .fab.extended .fab-label {
+  .fab-label {
     display: inline;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -682,7 +625,7 @@ input:focus-visible {
   transition: background-color var(--md-default-effects), box-shadow var(--md-default-effects);
 }
 
-@media (min-width: 984px) {
+@media (width >= 984px) {
   .list-bar {
     margin-inline: 0;
     padding-inline: 0;
@@ -1457,7 +1400,7 @@ html.locked {
   }
 }
 
-@media (min-width: 600px) {
+@media (width >= 600px) {
   .snackbar-host {
     left: var(--rail);
     bottom: 24px;
@@ -1764,16 +1707,19 @@ html.locked {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .scrolled .topbar {
-    background: var(--md-surface-container);
+  .topbar {
+    animation-timing-function: steps(1, end);
+    animation-range: 0px 1px;
   }
 
-  .collapsed:has(.page-head) .bar-title {
-    opacity: 1;
+  :root:has(.page-head) .bar-title {
+    animation-timing-function: steps(1, end);
+    animation-range: 0px 40px;
   }
 
-  .collapsed .page-head {
-    opacity: 0;
+  .page-head {
+    animation-timing-function: steps(1, end);
+    animation-range: 0px 40px;
   }
 
   .dialog,
