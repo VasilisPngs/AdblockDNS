@@ -517,6 +517,16 @@ const listSources = (env) =>
 
 async function listHead(url) {
   const response = await fetch(url, { headers: { range: "bytes=0-4095", "user-agent": "adblock-list-builder" }, signal: AbortSignal.timeout(LIST_HEAD_TIMEOUT_MS) });
+  if (response.url) {
+    let final = null;
+    try {
+      final = new URL(response.url);
+    } catch {}
+    if (!final || final.protocol !== "https:" || !isPublicHost(final.hostname)) {
+      await response.body?.cancel();
+      return null;
+    }
+  }
   if (!response.ok || !response.body) {
     await response.body?.cancel();
     return null;
