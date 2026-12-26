@@ -374,6 +374,7 @@ export function snackbar(message, action, onAction) {
   let remaining = action ? 6000 : 4000;
   let started = 0;
   let paused = false;
+  let done = false;
   const drop = () => {
     if (run !== snackbarRun) return;
     node.remove();
@@ -381,13 +382,18 @@ export function snackbar(message, action, onAction) {
     if (!host.children.length && host.matches(":popover-open")) host.hidePopover();
   };
   const dismiss = () => {
-    if (run !== snackbarRun) return;
+    if (done || run !== snackbarRun) return false;
+    done = true;
     clearTimeout(snackbarTimer);
     snackbarTimer = 0;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return drop();
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      drop();
+      return true;
+    }
     node.classList.add("leaving");
     node.addEventListener("transitionend", drop, { once: true });
     setTimeout(drop, 600);
+    return true;
   };
   const schedule = () => {
     if (paused || run !== snackbarRun) return;
@@ -412,8 +418,7 @@ export function snackbar(message, action, onAction) {
         type: "button",
         text: action,
         onclick: () => {
-          dismiss();
-          onAction?.();
+          if (dismiss()) onAction?.();
         }
       })
     : null;
