@@ -23,7 +23,7 @@ import { HOST, listVersion } from "./listmeta.js";
 import meta from "./blocklist-meta.json";
 import snapshot from "./state-snapshot.json";
 
-const CACHE_TTL_MS = 15000;
+const CACHE_TTL_MS = 180000;
 const D1_RETRY_MS = 5000;
 const STATE_SHARE_MS = 500;
 const INFLIGHT_SHARE_MS = 500;
