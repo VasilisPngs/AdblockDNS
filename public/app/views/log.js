@@ -228,8 +228,9 @@ export function renderLog(container) {
     const after = Math.max(newest ? newest.id : 0, latest);
     if (!after) return paint();
     const run = generation;
+    if (!controller || controller.signal.aborted) controller = new AbortController();
     try {
-      const page = await loadLog(query({ after }));
+      const page = await loadLog(query({ after }), controller.signal);
       if (run !== generation) return;
       if (page.more) return paint();
       if (page.log.length > 0) {
@@ -251,7 +252,7 @@ export function renderLog(container) {
         remember();
       }
     } catch {}
-    schedule();
+    if (run === generation) schedule();
   };
 
   const loadMore = async () => {
