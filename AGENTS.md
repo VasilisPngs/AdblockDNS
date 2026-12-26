@@ -4,7 +4,7 @@
 - Push changes directly to `main`; do not open pull requests.
 - Publish every completed change set as exactly one commit: pushing for release is always the final step, only after all planned edits, checks, audits and reviews are complete, never followed by post-push work that would require another push and release.
 - After pushing a code change, verify that the release pipeline succeeds before reporting the work complete: on Android, the GitHub Actions Release workflow; on the web, the Cloudflare build and deployment.
-- This file is shared by VasilisPngs/AppUpdater, VasilisPngs/Adblock, VasilisPngs/Video-Player, VasilisPngs/AdblockDNS, VasilisPngs/GymTracker and VasilisPngs/News: every change to it is made identically in all six repositories at the same time.
+- This file is shared by VasilisPngs/AppUpdater, VasilisPngs/Adblock, VasilisPngs/VideoPlayer, VasilisPngs/AdblockDNS, VasilisPngs/GymTracker and VasilisPngs/News: every change to it is made identically in all six repositories at the same time.
 
 ## General rules
 - Follow only Google's official guidance and rules: Material Design, the Android developer documentation and Google's own libraries and samples. When the user asks for something beyond them, first say plainly that it departs from Google and which guideline it breaks, and go ahead only once they confirm. A confirmed departure changes the code only, never this file, which stays on Google's guidance by default. Ask before reverting an explicitly confirmed user departure, while proactively migrating code that merely reflects older Google guidance.
