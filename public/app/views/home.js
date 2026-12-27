@@ -73,9 +73,9 @@ export function renderHome(container) {
   });
   paint(title, note, input, settings);
   const lead = el("div", { class: "pane-fixed home-lead" }, el("label", { class: "main-switch" }, [label, input]));
-  const main = el("div", { class: "pane-main home-log" });
+  const main = el("div", { class: "pane-main" });
   container.dataset.title = "Adblock";
-  container.append(pageHead("Adblock"), el("div", { class: "panes home-panes" }, [lead, main]));
+  container.append(pageHead("Adblock"), el("div", { class: "panes" }, [lead, main]));
   renderLog(main, lead);
 }
 

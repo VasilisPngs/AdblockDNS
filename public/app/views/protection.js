@@ -204,7 +204,7 @@ export function renderProtection(container) {
   setFab({ icon: "add", label: "Add rule", onClick: () => addRule(rules.paint) });
   container.append(
     pageHead("Protection"),
-    el("div", { class: "panes protection-panes" }, [
+    el("div", { class: "panes" }, [
       el("div", { class: "pane-fixed" }, [blocklistsGroup(state), resolverGroup(state.settings)]),
       el("div", { class: "pane-main" }, rules.node)
     ])

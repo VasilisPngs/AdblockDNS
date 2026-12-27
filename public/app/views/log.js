@@ -71,7 +71,7 @@ export function refreshLog() {
 
 const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
-export function renderLog(container, controls = container) {
+export function renderLog(container, controls) {
   if (!currentState()) return;
   const ruleMap = new Map();
   const deviceNames = new Map();
