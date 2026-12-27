@@ -202,5 +202,11 @@ export function renderProtection(container) {
   }
   const rules = rulesGroup();
   setFab({ icon: "add", label: "Add rule", onClick: () => addRule(rules.paint) });
-  container.append(pageHead("Protection"), blocklistsGroup(state), rules.node, resolverGroup(state.settings));
+  container.append(
+    pageHead("Protection"),
+    el("div", { class: "panes protection-panes" }, [
+      el("div", { class: "pane-fixed" }, [blocklistsGroup(state), resolverGroup(state.settings)]),
+      el("div", { class: "pane-main" }, rules.node)
+    ])
+  );
 }

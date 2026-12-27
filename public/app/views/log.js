@@ -71,7 +71,7 @@ export function refreshLog() {
 
 const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
-export function renderLog(container) {
+export function renderLog(container, controls = container) {
   if (!currentState()) return;
   const ruleMap = new Map();
   const deviceNames = new Map();
@@ -367,8 +367,7 @@ export function renderLog(container) {
   );
   const searchBar = el("label", { class: search ? "search-bar filled" : "search-bar" }, [icon("search"), searchBox, clear]);
 
-  container.append(el("h2", { text: "Query log" }));
-  container.append(el("search", { class: "list-bar log-bar" }, [searchBar, chips]));
+  controls.append(el("h2", { class: "log-heading", text: "Query log" }), el("search", { class: "list-bar log-bar" }, [searchBar, chips]));
   container.append(listNode);
   live = {
     node: listNode,
