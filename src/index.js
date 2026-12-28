@@ -25,8 +25,6 @@ import snapshot from "./state-snapshot.json";
 
 const CACHE_TTL_MS = 180000;
 const D1_RETRY_MS = 5000;
-const STATE_SHARE_MS = 500;
-const INFLIGHT_SHARE_MS = 500;
 const BLOCK_TTL = 60;
 const TTL_FLOOR = 60;
 const TTL_CEILING = 3600;
@@ -48,7 +46,6 @@ const LIST_HEAD_TIMEOUT_MS = 5000;
 
 const answers = new Map();
 const failures = new Map();
-const inflight = new Map();
 
 const rcodeOf = (body) => body[3] & 0x0f;
 
@@ -76,7 +73,7 @@ function acceptAnswer(key, fresh) {
   return outcome;
 }
 
-async function resolveOnce(key, resolver, forward) {
+async function resolveUpstream(key, resolver, forward) {
   const fresh = await resolve(resolver, forward);
   if (fresh.body) {
     const outcome = acceptAnswer(key, fresh.body);
@@ -84,32 +81,6 @@ async function resolveOnce(key, resolver, forward) {
   }
   rememberFailure(key, fresh);
   return { body: fresh.body, life: 0, targets: null, failure: fresh.failure, cacheable: false };
-}
-
-function followUpstream(entry, key, resolver, forward, wait) {
-  let timer;
-  const expired = new Promise((_resolve, reject) => {
-    timer = setTimeout(reject, wait);
-  });
-  return Promise.race([entry.promise.then((outcome) => ({ outcome, shared: true })), expired])
-    .finally(() => clearTimeout(timer))
-    .catch(() => resolveOnce(key, resolver, forward).then((outcome) => ({ outcome, shared: false })));
-}
-
-function resolveUpstream(key, resolver, forward, ctx) {
-  const now = Date.now();
-  const active = inflight.get(key);
-  if (active && now - active.at < INFLIGHT_SHARE_MS) {
-    return followUpstream(active, key, resolver, forward, active.at + INFLIGHT_SHARE_MS - now);
-  }
-  const entry = { at: now, promise: resolveOnce(key, resolver, forward) };
-  const clear = () => {
-    if (inflight.get(key) === entry) inflight.delete(key);
-  };
-  entry.promise.then(clear, clear);
-  ctx.waitUntil(entry.promise);
-  inflight.set(key, entry);
-  return entry.promise.then((outcome) => ({ outcome, shared: false }));
 }
 
 function cloakedByTargets(targets, active, rules) {
@@ -183,7 +154,6 @@ const dnsResponse = (body, ttl) =>
 let refreshedAt = 0;
 let generation = 0;
 let freshRead = false;
-let loading = null;
 
 const formatSettings = (row, env) => ({
   enabled: Boolean(row?.enabled),
@@ -217,37 +187,12 @@ async function fetchState(env, primary = false) {
   return next;
 }
 
-function followState(entry, env, primary, wait) {
-  let timer;
-  const expired = new Promise((_resolve, reject) => {
-    timer = setTimeout(reject, wait);
-  });
-  return Promise.race([entry.promise, expired])
-    .finally(() => clearTimeout(timer))
-    .catch(() => fetchState(env, primary));
+function loadState(env) {
+  return fetchState(env, true);
 }
 
-function readState(env, ctx, primary = false) {
-  const now = Date.now();
-  if (loading && (!primary || loading.primary) && loading.generation === generation && now - loading.at < STATE_SHARE_MS) {
-    return followState(loading, env, primary, loading.at + STATE_SHARE_MS - now);
-  }
-  const entry = { generation, primary: primary || freshRead, at: now, promise: fetchState(env, primary) };
-  const clear = () => {
-    if (loading === entry) loading = null;
-  };
-  entry.promise.then(clear, clear);
-  ctx.waitUntil(entry.promise.catch(() => {}));
-  loading = entry;
-  return entry.promise;
-}
-
-function loadState(env, ctx) {
-  return readState(env, ctx, true);
-}
-
-function refreshState(env, ctx) {
-  return readState(env, ctx, false).catch(() => {
+function refreshState(env) {
+  return fetchState(env, false).catch(() => {
     d1DownUntil = Date.now() + D1_RETRY_MS;
     return null;
   });
@@ -257,10 +202,10 @@ async function dnsState(env, ctx) {
   const now = Date.now();
   if (now < d1DownUntil) return cache.settings ? cache : SNAPSHOT;
   if (cache.settings && now - cache.at < CACHE_TTL_MS) return cache;
-  if (!cache.settings) return (await refreshState(env, ctx)) || SNAPSHOT;
+  if (!cache.settings) return (await refreshState(env)) || SNAPSHOT;
   if (now - refreshedAt >= D1_RETRY_MS) {
     refreshedAt = now;
-    ctx.waitUntil(refreshState(env, ctx));
+    ctx.waitUntil(refreshState(env));
   }
   return cache;
 }
@@ -351,20 +296,14 @@ async function handleDns(request, env, ctx, url, token) {
     } else {
       const known = failures.get(key);
       const replayed = Boolean(known && started < known.expires);
-      let fresh;
-      let shared = false;
-      if (replayed) {
-        fresh = { body: known.body, life: 0, targets: null, failure: known.failure, cacheable: false };
-      } else {
-        const resolved = await resolveUpstream(key, settings.resolver, forward, ctx);
-        fresh = resolved.outcome;
-        shared = resolved.shared;
-      }
+      const fresh = replayed
+        ? { body: known.body, life: 0, targets: null, failure: known.failure, cacheable: false }
+        : await resolveUpstream(key, settings.resolver, forward);
       failure = fresh.failure;
       if (!fresh.body) {
         body = servfail(message, question);
         ttl = 0;
-        if (!replayed && !shared) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
+        if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
       } else if (!fresh.cacheable) {
         failure = `upstream_rcode_${rcodeOf(fresh.body)}`;
         extended = extendedRcode(fresh.body);
@@ -373,7 +312,7 @@ async function handleDns(request, env, ctx, url, token) {
         body = stripped.length >= question.end ? adopt(stripped, message, question) : stripped;
         targets = cnameTargets(body);
         ttl = 0;
-        if (!replayed && !shared) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
+        if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
       } else {
         ttl = fresh.life;
         targets = fresh.targets;
@@ -459,10 +398,10 @@ async function handleState(request, env) {
   });
 }
 
-async function handleSettings(request, env, ctx) {
+async function handleSettings(request, env) {
   const payload = await request.json().catch(() => null);
   if (!payload) return json({ error: "invalid_json" }, 400);
-  const current = (await loadState(env, ctx)).settings;
+  const current = (await loadState(env)).settings;
   const now = Date.now();
   let enabled = payload.enabled === undefined ? current.enabled : Boolean(payload.enabled);
   let pausedUntil = current.pausedUntil > now ? current.pausedUntil : 0;
@@ -485,7 +424,7 @@ async function handleSettings(request, env, ctx) {
     .bind(enabled ? 1 : 0, resolver, logEnabled ? 1 : 0, pausedUntil)
     .run();
   invalidate();
-  return json({ ok: true, settings: (await loadState(env, ctx)).settings });
+  return json({ ok: true, settings: (await loadState(env)).settings });
 }
 
 async function handleRules(request, env) {

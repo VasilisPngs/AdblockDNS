@@ -9,10 +9,18 @@ const isWindows = /Windows/.test(navigator.userAgent);
 const isAndroid = /Android/.test(navigator.userAgent);
 const ANDROID_PACKAGE = "com.vasilispngs.adblock";
 const ANDROID_APK_URL = "https://github.com/VasilisPngs/Adblock/releases/download/Adblock/Adblock.apk";
+const EDGE_V4 = ["104.21.67.43", "172.67.211.250"];
+const EDGE_V6 = ["2606:4700:3037::6815:432b", "2606:4700:3037::ac43:d3fa"];
 const barLead = document.getElementById("bar-lead");
 
 function androidIntentUrl(endpoint) {
   return `intent://dns?url=${encodeURIComponent(endpoint)}#Intent;scheme=adblock;action=android.intent.action.VIEW;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(ANDROID_APK_URL)};end`;
+}
+
+function chromeDnsConfig(endpoint) {
+  return JSON.stringify({
+    servers: [{ template: endpoint, endpoints: [{ ips: [...EDGE_V4, ...EDGE_V6] }] }]
+  });
 }
 
 function windowsScript(host, endpoint) {
@@ -32,8 +40,8 @@ function windowsScript(host, endpoint) {
     "$ErrorActionPreference = 'Stop'",
     `$hostName = '${host}'`,
     `$url = '${endpoint}'`,
-    "$v4 = @('104.21.67.43', '172.67.211.250')",
-    "$v6 = @('2606:4700:3037::6815:432b', '2606:4700:3037::ac43:d3fa')",
+    `$v4 = @(${EDGE_V4.map((ip) => `'${ip}'`).join(", ")})`,
+    `$v6 = @(${EDGE_V6.map((ip) => `'${ip}'`).join(", ")})`,
     "Write-Host '=== AdblockDNS Windows 11 Setup ==='",
     "Write-Host '[1] Enable AdblockDNS (DoH IPv4 + IPv6)'",
     "Write-Host '[2] Reset DNS to Automatic (DHCP)'",
@@ -121,9 +129,11 @@ function windowsScript(host, endpoint) {
     "Write-Host ''",
     "Write-Host 'Done! AdblockDNS (DoH) is active.'",
     "Write-Host ''",
+    `$ipsJson = (($v4 + $v6) | ForEach-Object { '"' + $_ + '"' }) -join ','`,
+    `$chromeJson = '{"servers":[{"template":"' + $url + '","endpoints":[{"ips":[' + $ipsJson + ']}]}]}'`,
     "Write-Host 'Note for Chrome: Chrome ignores Windows custom DoH.'",
-    "Write-Host 'In Chrome Settings > Privacy and security > Security > Use secure DNS > Custom, enter:'",
-    'Write-Host "  $url"',
+    "Write-Host 'In Chrome Settings > Privacy and security > Security > Use secure DNS > Custom, paste:'",
+    'Write-Host "  $chromeJson"',
     ""
   ].join("\r\n");
 }
@@ -177,6 +187,15 @@ export function renderDevice(container, params) {
       snackbar(url);
     }
   });
+  const copyChrome = action("copy", "Copy Chrome DNS config", async () => {
+    const config = chromeDnsConfig(url);
+    try {
+      await navigator.clipboard.writeText(config);
+      snackbar("Copied");
+    } catch {
+      snackbar(config);
+    }
+  });
   const rename = guarded(async () => {
     const name = await promptDialog("Rename device", device.name, { label: "Name", action: "Save" });
     if (!name) return;
@@ -206,6 +225,7 @@ export function renderDevice(container, params) {
         toggle,
         copy,
         installsProfiles && el("a", { class: "list-item action", href: `/profile.mobileconfig?device=${device.created_at}` }, [icon("download"), el("span", { class: "grow", text: "Install Apple profile" })]),
+        isWindows && copyChrome,
         isWindows && action("download", "Download Windows script", () => downloadWindowsScript(state.host, device)),
         isAndroid && el("a", { class: "list-item action", href: androidIntentUrl(url) }, [icon("open_in_new"), el("span", { class: "grow", text: "Open in Adblock" })])
       ])
