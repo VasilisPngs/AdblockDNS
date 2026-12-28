@@ -217,7 +217,8 @@ export function resolver(zone) {
     const message = await request.bytes();
     const asked = parse(message);
     handled.push(asked);
-    const entry = zone[`${asked.question.name}|${asked.question.type}`] ?? zone[asked.question.name];
+    const qname = asked.question.name.toLowerCase();
+    const entry = zone[`${qname}|${asked.question.type}`] ?? zone[qname];
     const reply = typeof entry === "function" ? await entry(message, asked) : entry;
     if (reply instanceof Response) return reply;
     return dnsReply(message, reply ?? { rcode: 3, authority: [{ type: TYPE.SOA, ttl: 300, minimum: 120, name: "test" }] });
