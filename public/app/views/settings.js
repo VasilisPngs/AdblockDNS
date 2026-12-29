@@ -17,12 +17,6 @@ function androidIntentUrl(endpoint) {
   return `intent://dns?url=${encodeURIComponent(endpoint)}#Intent;scheme=adblock;action=android.intent.action.VIEW;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(ANDROID_APK_URL)};end`;
 }
 
-function chromeDnsConfig(endpoint) {
-  return JSON.stringify({
-    servers: [{ template: endpoint, endpoints: [{ ips: [...EDGE_V4, ...EDGE_V6] }] }]
-  });
-}
-
 function windowsScript(host, endpoint) {
   return [
     "@echo off",
@@ -129,11 +123,7 @@ function windowsScript(host, endpoint) {
     "Write-Host ''",
     "Write-Host 'Done! AdblockDNS (DoH) is active.'",
     "Write-Host ''",
-    `$ipsJson = (($v4 + $v6) | ForEach-Object { '"' + $_ + '"' }) -join ','`,
-    `$chromeJson = '{"servers":[{"template":"' + $url + '","endpoints":[{"ips":[' + $ipsJson + ']}]}]}'`,
-    "Write-Host 'Note for Chrome: Chrome ignores Windows custom DoH.'",
-    "Write-Host 'In Chrome Settings > Privacy and security > Security > Use secure DNS > Custom, paste:'",
-    'Write-Host "  $chromeJson"',
+    "Write-Host 'Note for Chrome: Turn off Use secure DNS in Chrome Settings > Privacy and security > Security so Chrome uses Windows DNS.'",
     ""
   ].join("\r\n");
 }
@@ -165,7 +155,7 @@ export function renderDevice(container, params) {
   if (!state) return;
   const device = state.devices.find((item) => String(item.created_at) === params.id);
   if (!device) {
-    const missing = emptyState("device", "Device not found", "It may have been removed on another device");
+    const missing = emptyState("device", "Device not found", "It may have been removed");
     missing.classList.add("page");
     container.append(missing);
     return;
@@ -187,15 +177,6 @@ export function renderDevice(container, params) {
       snackbar(url);
     }
   });
-  const copyChrome = action("copy", "Copy Chrome DNS config", async () => {
-    const config = chromeDnsConfig(url);
-    try {
-      await navigator.clipboard.writeText(config);
-      snackbar("Copied");
-    } catch {
-      snackbar(config);
-    }
-  });
   const rename = guarded(async () => {
     const name = await promptDialog("Rename device", device.name, { label: "Name", action: "Save" });
     if (!name) return;
@@ -206,7 +187,7 @@ export function renderDevice(container, params) {
     }
   });
   const remove = guarded(async () => {
-    if (!(await confirmDialog("Remove device", `"${device.name}" stops resolving through this app`, "Remove"))) return;
+    if (!(await confirmDialog("Remove device", `"${device.name}" won't be able to use this DNS address anymore`, "Remove"))) return;
     goBack("/settings");
     try {
       await removeDevice(device.token);
@@ -225,7 +206,6 @@ export function renderDevice(container, params) {
         toggle,
         copy,
         installsProfiles && el("a", { class: "list-item action", href: `/profile.mobileconfig?device=${device.created_at}` }, [icon("download"), el("span", { class: "grow", text: "Install Apple profile" })]),
-        isWindows && copyChrome,
         isWindows && action("download", "Download Windows script", () => downloadWindowsScript(state.host, device)),
         isAndroid && el("a", { class: "list-item action", href: androidIntentUrl(url) }, [icon("open_in_new"), el("span", { class: "grow", text: "Open in Adblock" })])
       ])

@@ -288,7 +288,7 @@ function loadingIndicator() {
 export const loading = () => el("div", { class: "loading" }, loadingIndicator());
 
 export function emptyState(symbol, title, message, action) {
-  return el("div", { class: "empty" }, [icon(symbol), el("strong", { text: title }), el("p", { text: message }), action]);
+  return el("div", { class: "empty" }, [icon(symbol), el("strong", { text: title }), message ? el("p", { text: message }) : null, action]);
 }
 
 export function switchInput(checked, onChange) {

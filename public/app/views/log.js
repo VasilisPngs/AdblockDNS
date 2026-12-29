@@ -8,7 +8,7 @@ const FILTERS = [
   ["allow", "Allowed"]
 ];
 const ACTION_LABELS = ["Remove", "Allow", "Block"];
-const SOURCES = { list: "Blocked by a blocklist", cname: "Blocked by CNAME", custom: "Blocked by a custom rule", allow: "Allowed by a custom rule", none: "Allowed", cache: "Served from cache", stale: "Served from cache, refreshing", off: "Protection off" };
+const SOURCES = { list: "Blocked by blocklist", cname: "Blocked by CNAME", custom: "Blocked by custom rule", allow: "Allowed by custom rule", none: "Allowed", cache: "Cached", stale: "Cached, refreshing", off: "Protection off" };
 const POLL_MIN_MS = 5000;
 const POLL_MAX_MS = 60000;
 const LIVE_CAP = 600;
@@ -55,7 +55,8 @@ function rowNode(entry, ruleMap, deviceNames, onRule, clock) {
   const deviceName = deviceNames.get(entry.token);
   if (deviceName) meta.push(deviceName);
   if (entry.rule && entry.rule !== entry.name) meta.push(entry.rule);
-  if (known) meta.push(`Rule: ${known === "allow" ? "Allow" : "Block"}`);
+  const stated = (known === "block" && entry.source === "custom") || (known === "allow" && entry.source === "allow");
+  if (known && !stated) meta.push(`Rule: ${known === "allow" ? "Allow" : "Block"}`);
 
   return el("div", { class: blocked ? "list-item log-row blocked" : "list-item log-row", "data-key": String(entry.id) }, [
     icon(blocked ? "block" : "allowed"),
@@ -392,7 +393,7 @@ export function renderLog(container, controls) {
   });
   const clear = iconButton(
     "close",
-    "Clear query",
+    "Clear search",
     () => {
       clearTimeout(typing);
       typing = 0;

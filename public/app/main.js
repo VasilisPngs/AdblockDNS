@@ -36,13 +36,13 @@ function signIn() {
 }
 
 function signInCard() {
-  const state = emptyState("shield", "Sign in", "The dashboard is private. Your devices keep resolving DNS either way.", el("button", { class: "btn", type: "button", text: "Sign in", onclick: signIn }));
+  const state = emptyState("shield", "Sign in", "Your devices keep using Adblock DNS while you're signed out", el("button", { class: "btn", type: "button", text: "Sign in", onclick: signIn }));
   state.classList.add("page");
   return state;
 }
 
 function offlineCard() {
-  const state = emptyState("warning", "Offline", "The dashboard could not load", el("button", { class: "btn", type: "button", text: "Try again", onclick: () => refresh().catch(() => {}) }));
+  const state = emptyState("warning", "Couldn't load dashboard", "Check your connection and try again", el("button", { class: "btn", type: "button", text: "Try again", onclick: () => refresh().catch(() => {}) }));
   state.classList.add("page");
   return state;
 }

@@ -14,7 +14,7 @@ let pauseTimer = 0;
 
 function pauseNote(until) {
   const minutes = Math.max(1, Math.ceil((until - Date.now()) / 60000));
-  return minutes === 1 ? "Resumes in 1 min" : `Resumes in ${minutes} min`;
+  return minutes === 1 ? "Resumes in 1 minute" : `Resumes in ${minutes} minutes`;
 }
 
 function paintAction(active) {

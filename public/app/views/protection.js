@@ -5,9 +5,9 @@ import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource,
 const barActions = document.getElementById("bar-actions");
 const URL_INPUT = { inputMode: "url", autocapitalize: "none", spellcheck: false, autocorrect: false };
 const SOURCE_ERRORS = {
-  invalid_url: "That is not an https URL",
-  source_unreachable: "Could not download that blocklist",
-  invalid_blocklist: "That URL does not point to a blocklist"
+  invalid_url: "Enter an HTTPS URL",
+  source_unreachable: "Couldn't download this blocklist",
+  invalid_blocklist: "This URL doesn't point to a blocklist"
 };
 
 const section = (title, content) => el("section", { class: "group" }, [el("h2", { text: title }), content]);
@@ -50,7 +50,8 @@ function blocklistsGroup(state) {
   for (const source of sources) {
     const built = compiled.get(source.url);
     const remove = guarded(async () => {
-      if (!(await confirmDialog("Remove blocklist", "Its domains stop being blocked after the next update", "Remove"))) return;
+      const message = state.settings.deployHookSet ? "Its domains stop being blocked once the update finishes" : "Its domains stop being blocked after the next update";
+      if (!(await confirmDialog("Remove blocklist", message, "Remove"))) return;
       try {
         await removeSource(source.url);
       } catch {
@@ -95,7 +96,7 @@ function addRule(onAdded) {
           add.disabled = false;
           return snackbar("Something went wrong");
         }
-        fieldError(domain, "That is not a valid domain");
+        fieldError(domain, "Enter a valid domain");
       }
     });
     return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
@@ -174,8 +175,8 @@ function resolverGroup(settings) {
       snackbar("Saved");
     } catch (error) {
       const message = {
-        invalid_resolver: "Not a DoH URL. It must start with https://",
-        resolver_unreachable: "That DNS server did not answer a test query, so it was not saved"
+        invalid_resolver: "DoH URL must start with https://",
+        resolver_unreachable: "DNS server didn't respond, so it wasn't saved"
       }[error.code];
       snackbar(message || "Something went wrong");
     }
