@@ -110,7 +110,7 @@ export function renderLog(container, controls) {
         "button",
         {
           type: "button",
-          class: active ? "chip menu on" : "chip menu",
+          class: active ? "chip on" : "chip",
           ariaHasPopup: "dialog",
           onclick: async () => {
             const next = await chooseDialog("Device", options, device);
