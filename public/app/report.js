@@ -30,11 +30,17 @@ addEventListener(
     const target = event.target;
     if (target && target !== globalThis && target.tagName) {
       const source = target.currentSrc || target.src || target.href || "";
-      if (source && new URL(source, location.href).origin !== location.origin) return;
+      if (source) {
+        try {
+          if (new URL(source, location.href).origin !== location.origin) return;
+        } catch {
+          return;
+        }
+      }
       report("resource", `${target.tagName.toLowerCase()} failed to load`, source);
       return;
     }
-    if (!event.error && /^ResizeObserver loop/.test(event.message || "")) return;
+    if (!event.error && ((!event.filename && !event.lineno) || /^ResizeObserver loop/.test(event.message || ""))) return;
     if (event.error) report("error", event.error.message, event.error.stack);
     else report("error", event.message, `${event.filename}:${event.lineno}`);
   },

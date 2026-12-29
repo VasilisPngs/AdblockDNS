@@ -38,6 +38,16 @@ export async function resolve(resolver, message) {
       body: message,
       signal: AbortSignal.timeout(DOH_TIMEOUT_MS)
     });
+    if (response.url) {
+      let final = null;
+      try {
+        final = new URL(response.url);
+      } catch {}
+      if (!final || final.protocol !== "https:" || !isPublicHost(final.hostname)) {
+        await response.body?.cancel();
+        throw new Error("upstream_redirect");
+      }
+    }
     if (!response.ok) {
       await response.body?.cancel();
       throw new Error(`upstream_http_${response.status}`);

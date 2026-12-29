@@ -19,6 +19,7 @@ export const themeModes = () => [...MODES];
 const resolvedTheme = () => (current === "system" ? (query.matches ? "light" : "dark") : current);
 
 let applied = false;
+let retintQueued = false;
 
 export function applyTheme() {
   document.head.querySelector('meta[name="color-scheme"]').content = current === "system" ? "light dark" : current === "light" ? "light only" : "dark";
@@ -31,8 +32,21 @@ export function applyTheme() {
   }
   meta.content = COLORS[resolvedTheme()];
   if (applied || current !== "system") {
-    if (document.querySelector("dialog[open]")) addEventListener("dialogclosed", () => window.retint(), { once: true });
-    else window.retint();
+    if (document.querySelector("dialog[open]")) {
+      if (!retintQueued) {
+        retintQueued = true;
+        addEventListener(
+          "dialogclosed",
+          () => {
+            retintQueued = false;
+            window.retint();
+          },
+          { once: true }
+        );
+      }
+    } else {
+      window.retint();
+    }
   }
   applied = true;
 }

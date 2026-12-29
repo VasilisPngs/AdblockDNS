@@ -4,7 +4,7 @@ import { applyTheme } from "./theme.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
 import { apiEvents, currentState, currentStatus, refresh } from "./api.js";
 import { renderHome, updateHome } from "./views/home.js";
-import { refreshLog } from "./views/log.js";
+import { refreshLog, stopLog } from "./views/log.js";
 import { renderProtection } from "./views/protection.js";
 import { renderSettings, renderDevice } from "./views/settings.js";
 
@@ -82,6 +82,7 @@ function render(force = false) {
   const lateral = from !== to ? (to > from ? "push" : "pop") : null;
   const direction = animate && changed && lastTab ? (route.tab === lastTab ? lateral : "tab") : null;
   if (changed) {
+    stopLog();
     closeDialogs();
     positions.set(lastKey, scrollY);
   }

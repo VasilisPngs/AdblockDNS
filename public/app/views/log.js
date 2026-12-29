@@ -65,6 +65,12 @@ function rowNode(entry, ruleMap, deviceNames, onRule, clock) {
   ]);
 }
 
+export function stopLog() {
+  if (!live) return;
+  live.stop();
+  live = null;
+}
+
 export function refreshLog() {
   if (live && live.node.isConnected) live.update();
 }
@@ -72,6 +78,7 @@ export function refreshLog() {
 const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 
 export function renderLog(container, controls) {
+  stopLog();
   if (!currentState()) return;
   const ruleMap = new Map();
   const deviceNames = new Map();
@@ -160,11 +167,19 @@ export function renderLog(container, controls) {
         ? emptyState("clock", "No queries yet", "Queries from your devices appear here")
         : emptyState("pause", "Query logging is off", "Turn it on in Settings");
 
+  const stop = () => {
+    clearTimeout(typing);
+    typing = 0;
+    clearTimeout(timer);
+    timer = 0;
+    controller?.abort();
+    observer.disconnect();
+  };
+
   const schedule = () => {
     clearTimeout(timer);
     if (!listNode.isConnected) {
-      controller?.abort();
-      observer.disconnect();
+      stop();
       return;
     }
     if (document.visibilityState !== "visible") return;
@@ -173,6 +188,7 @@ export function renderLog(container, controls) {
   };
 
   const paint = async (refreshRules = false) => {
+    if (!listNode.isConnected) return;
     syncDevices();
     const run = ++generation;
     loadingMore = false;
@@ -185,7 +201,7 @@ export function renderLog(container, controls) {
     try {
       const existingRules = !refreshRules && cachedRules();
       const [page, rulesPayload] = await Promise.all([loadLog(query(), signal), existingRules ? Promise.resolve({ rules: existingRules }) : loadRules()]);
-      if (run !== generation) return;
+      if (run !== generation || !listNode.isConnected) return;
       ruleMap.clear();
       for (const rule of rulesPayload.rules) ruleMap.set(rule.host, rule.action);
       newest = page.log[0] || null;
@@ -196,7 +212,7 @@ export function renderLog(container, controls) {
       remember();
       keepFocus(listNode, () => listNode.replaceChildren(...(page.log.length === 0 ? [emptyNode()] : [...rows(page.log), sentinel])));
     } catch {
-      if (run !== generation) return;
+      if (run !== generation || !listNode.isConnected) return;
       newest = null;
       latest = 0;
       more = false;
@@ -214,7 +230,9 @@ export function renderLog(container, controls) {
       return;
     }
     const bar = document.querySelector(".list-bar");
-    const edge = bar ? bar.getBoundingClientRect().bottom : 0;
+    const stickyBar = bar && getComputedStyle(bar).position === "sticky";
+    const topbar = document.querySelector(".topbar");
+    const edge = stickyBar ? bar.getBoundingClientRect().bottom : topbar ? topbar.getBoundingClientRect().bottom : 0;
     const anchor = first.getBoundingClientRect().top < edge ? [...listNode.children].find((node) => node.getBoundingClientRect().bottom > edge) : null;
     const before = anchor ? anchor.getBoundingClientRect().top : 0;
     const fresh = rows(log);
@@ -231,7 +249,7 @@ export function renderLog(container, controls) {
     if (!controller || controller.signal.aborted) controller = new AbortController();
     try {
       const page = await loadLog(query({ after }), controller.signal);
-      if (run !== generation) return;
+      if (run !== generation || !listNode.isConnected) return;
       if (page.more) return paint();
       if (page.log.length > 0) {
         prepend(page.log);
@@ -252,7 +270,7 @@ export function renderLog(container, controls) {
         remember();
       }
     } catch {}
-    if (run === generation) schedule();
+    if (run === generation && listNode.isConnected) schedule();
   };
 
   const loadMore = async () => {
@@ -262,7 +280,7 @@ export function renderLog(container, controls) {
     const run = generation;
     try {
       const page = await loadLog(query({ before: oldest }), controller?.signal);
-      if (run !== generation) return;
+      if (run !== generation || !listNode.isConnected) return;
       more = page.more;
       if (page.log.length > 0) {
         oldest = page.log[page.log.length - 1].id;
@@ -371,6 +389,7 @@ export function renderLog(container, controls) {
   container.append(listNode);
   live = {
     node: listNode,
+    stop,
     update: () => {
       if (!memo || memo.key !== memoKey()) return paint(true);
       poll();

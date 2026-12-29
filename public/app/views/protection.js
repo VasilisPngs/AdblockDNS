@@ -146,10 +146,10 @@ function rulesGroup() {
     const run = ++generation;
     try {
       const { rules } = await loadRules();
-      if (run !== generation) return;
+      if (run !== generation || !list.isConnected) return;
       show(rules);
     } catch {
-      if (run !== generation) return;
+      if (run !== generation || !list.isConnected) return;
       list.replaceChildren(emptyState("warning", "Couldn't load rules", "Check your connection and try again", el("button", { class: "btn", type: "button", text: "Try again", onclick: paint })));
     }
   };

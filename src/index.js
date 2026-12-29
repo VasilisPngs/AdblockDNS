@@ -749,12 +749,12 @@ export default {
       const access = await checkAccess(request, url, env);
       if (access === "unavailable") return json({ error: "access_unavailable" }, 503);
       if (access !== "ok") return json({ error: "forbidden" }, 403);
-      if (url.pathname === "/profile.mobileconfig") return handleProfile(env, url);
-      if (route.method !== "ANY" && request.method !== route.method) {
+      const expected = route ? route.method : "GET";
+      if (expected !== "ANY" && request.method !== expected) {
         return json({ error: "method_not_allowed" }, 405);
       }
       try {
-        return await route.handler(request, env, ctx);
+        return route ? await route.handler(request, env, ctx) : await handleProfile(env, url);
       } catch (error) {
         console.error(JSON.stringify({ api_failed: url.pathname, error: String(error && error.message).slice(0, 200) }));
         return json({ error: "request_failed" }, 500);

@@ -69,6 +69,7 @@ export function scrollViewTop() {
 
 export function startShell() {
   addEventListener("scroll", scheduleBars, { passive: true });
+  addEventListener("pageunlocked", scheduleBars);
   syncViewport();
   visualViewport.addEventListener("resize", syncViewport);
   visualViewport.addEventListener("scroll", syncViewport);
