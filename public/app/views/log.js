@@ -94,6 +94,7 @@ export function renderLog(container, controls) {
   let oldest = 0;
   let more = false;
   let loadingMore = false;
+  let polling = false;
   let shown = [];
 
   const syncDevices = () => {
@@ -138,7 +139,12 @@ export function renderLog(container, controls) {
   };
 
   const query = (extra) => ({ action: filter, q: search, device, ...extra });
-  const memoKey = () => JSON.stringify([query(), currentState().settings.logEnabled, currentState().devices]);
+  const memoKey = () =>
+    JSON.stringify([
+      query(),
+      currentState().settings.logEnabled,
+      (currentState().devices || []).map(({ token, name, created_at }) => [token, name, created_at])
+    ]);
   const remember = () => {
     memo = { key: memoKey(), log: shown, more, latest };
   };
@@ -178,6 +184,7 @@ export function renderLog(container, controls) {
 
   const schedule = () => {
     clearTimeout(timer);
+    timer = 0;
     if (!listNode.isConnected) {
       stop();
       return;
@@ -192,7 +199,9 @@ export function renderLog(container, controls) {
     syncDevices();
     const run = ++generation;
     loadingMore = false;
+    polling = false;
     clearTimeout(timer);
+    timer = 0;
     controller?.abort();
     controller = new AbortController();
     const signal = controller.signal;
@@ -230,9 +239,9 @@ export function renderLog(container, controls) {
       return;
     }
     const bar = document.querySelector(".list-bar");
-    const stickyBar = bar && getComputedStyle(bar).position === "sticky";
-    const topbar = document.querySelector(".topbar");
-    const edge = stickyBar ? bar.getBoundingClientRect().bottom : topbar ? topbar.getBoundingClientRect().bottom : 0;
+    const edge = bar && getComputedStyle(bar).position === "sticky"
+      ? bar.getBoundingClientRect().bottom
+      : document.querySelector(".topbar")?.getBoundingClientRect().bottom || 0;
     const anchor = first.getBoundingClientRect().top < edge ? [...listNode.children].find((node) => node.getBoundingClientRect().bottom > edge) : null;
     const before = anchor ? anchor.getBoundingClientRect().top : 0;
     const fresh = rows(log);
@@ -243,20 +252,26 @@ export function renderLog(container, controls) {
 
   const poll = async () => {
     if (!listNode.isConnected || document.visibilityState !== "visible") return schedule();
+    if (polling) return;
+    clearTimeout(timer);
+    timer = 0;
     const after = Math.max(newest ? newest.id : 0, latest);
     if (!after) return paint();
+    polling = true;
     const run = generation;
     if (!controller || controller.signal.aborted) controller = new AbortController();
     try {
       const page = await loadLog(query({ after }), controller.signal);
       if (run !== generation || !listNode.isConnected) return;
       if (page.more) return paint();
-      if (page.log.length > 0) {
-        prepend(page.log);
-        newest = page.log[0];
-        latest = Math.max(latest, page.log[0].id, page.latest || 0);
-        if (!oldest) oldest = page.log[page.log.length - 1].id;
-        shown = page.log.concat(shown);
+      const floor = Math.max(newest ? newest.id : 0, latest);
+      const added = page.log.filter((entry) => entry.id > floor);
+      if (added.length > 0) {
+        prepend(added);
+        newest = added[0];
+        latest = Math.max(latest, added[0].id, page.latest || 0);
+        if (!oldest) oldest = added[added.length - 1].id;
+        shown = added.concat(shown);
         if (shown.length > LIVE_CAP && scrollY < innerHeight) {
           shown = shown.slice(0, LIVE_CAP);
           oldest = shown[shown.length - 1].id;
@@ -269,8 +284,13 @@ export function renderLog(container, controls) {
         latest = Math.max(latest, page.latest);
         remember();
       }
-    } catch {}
-    if (run === generation && listNode.isConnected) schedule();
+    } catch {
+    } finally {
+      if (run === generation) {
+        polling = false;
+        if (listNode.isConnected) schedule();
+      }
+    }
   };
 
   const loadMore = async () => {
@@ -322,6 +342,15 @@ export function renderLog(container, controls) {
   }, { rootMargin: "100% 0px" });
   observer.observe(sentinel);
 
+  const applySearch = () => {
+    clearTimeout(typing);
+    typing = 0;
+    const next = searchBox.value.trim();
+    if (next === search) return;
+    search = next;
+    paint();
+  };
+
   const searchBox = el("input", {
     type: "search",
     name: "search",
@@ -336,11 +365,7 @@ export function renderLog(container, controls) {
     value: search,
     onkeydown: (event) => {
       if (event.key === "Enter") {
-        if (typing) {
-          clearTimeout(typing);
-          typing = 0;
-          paint();
-        }
+        applySearch();
         searchBox.blur();
         return;
       }
@@ -351,21 +376,18 @@ export function renderLog(container, controls) {
         typing = 0;
         searchBox.value = "";
         searchBar.classList.remove("filled");
-        if (!search) return;
-        search = "";
-        paint();
+        if (search) {
+          search = "";
+          paint();
+        }
       } else {
         searchBox.blur();
       }
     },
     oninput: (event) => {
-      search = event.target.value.trim();
       searchBar.classList.toggle("filled", Boolean(event.target.value));
       clearTimeout(typing);
-      typing = setTimeout(() => {
-        typing = 0;
-        paint();
-      }, 400);
+      typing = setTimeout(applySearch, 400);
     }
   });
   const clear = iconButton(
@@ -377,9 +399,10 @@ export function renderLog(container, controls) {
       searchBox.value = "";
       searchBar.classList.remove("filled");
       if (document.activeElement === clear) searchBox.focus();
-      if (!search) return;
-      search = "";
-      paint();
+      if (search) {
+        search = "";
+        paint();
+      }
     },
     { onpointerdown: (event) => event.preventDefault() }
   );

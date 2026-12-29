@@ -32,7 +32,7 @@ export function applyTheme() {
   }
   meta.content = COLORS[resolvedTheme()];
   if (applied || current !== "system") {
-    if (document.querySelector("dialog[open]")) {
+    if (document.querySelector("dialog[open]:not(.retint)")) {
       if (!retintQueued) {
         retintQueued = true;
         addEventListener(

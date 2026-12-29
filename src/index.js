@@ -50,7 +50,7 @@ const failures = new Map();
 const rcodeOf = (body) => body[3] & 0x0f;
 
 function cacheKey(question, client, resolver) {
-  return `${resolver}|${question.name}|${question.type}|${question.class}|${client.dnssecOk ? 1 : 0}${client.checkingDisabled ? 1 : 0}`;
+  return `${resolver}|${question.name}|${question.type}|${question.class}|${client.dnssecOk ? 1 : 0}${client.checkingDisabled ? 1 : 0}${client.authenticData ? 1 : 0}${client.recursionDesired ? 1 : 0}`;
 }
 
 function remember(key, body, ttl, targets) {
@@ -180,6 +180,7 @@ async function fetchState(env, primary = false) {
     rules: { allow, block },
     tokens: new Set((devices.results || []).map((row) => row.token))
   };
+  d1DownUntil = 0;
   if (current === generation) {
     cache = next;
     freshRead = false;
@@ -214,6 +215,7 @@ function invalidate() {
   generation += 1;
   freshRead = true;
   refreshedAt = 0;
+  d1DownUntil = 0;
   cache = { at: 0, settings: null, rules: null, tokens: null };
 }
 
@@ -251,7 +253,8 @@ async function handleDns(request, env, ctx, url, token) {
   const message = await readMessage(request, url);
   if (!message) return json({ error: "bad_request" }, 400);
   const question = readQuestion(message);
-  if (!question) return json({ error: "bad_query" }, 400);
+  if (!question || (message[2] & 0x80) !== 0 || ((message[2] >> 3) & 0x0f) !== 0) return json({ error: "bad_query" }, 400);
+  const logName = question.name || ".";
   const type = QUERY_TYPES[question.type] || String(question.type);
 
   const active = protectionActive(settings, started);
@@ -303,7 +306,7 @@ async function handleDns(request, env, ctx, url, token) {
       if (!fresh.body) {
         body = servfail(message, question);
         ttl = 0;
-        if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
+        if (!replayed) console.error(JSON.stringify({ servfail: { name: logName, type, failure, ms: Date.now() - started } }));
       } else if (!fresh.cacheable) {
         failure = `upstream_rcode_${rcodeOf(fresh.body)}`;
         extended = extendedRcode(fresh.body);
@@ -312,7 +315,7 @@ async function handleDns(request, env, ctx, url, token) {
         body = stripped.length >= question.end ? adopt(stripped, message, question) : stripped;
         targets = cnameTargets(body);
         ttl = 0;
-        if (!replayed) console.error(JSON.stringify({ servfail: { name: question.name, type, failure, ms: Date.now() - started } }));
+        if (!replayed) console.error(JSON.stringify({ servfail: { name: logName, type, failure, ms: Date.now() - started } }));
       } else {
         ttl = fresh.life;
         targets = fresh.targets;
@@ -322,6 +325,7 @@ async function handleDns(request, env, ctx, url, token) {
 
     const cloaked = allowed ? null : cloakedByTargets(targets, active, rules);
     if (cloaked) {
+      failure = null;
       verdict.action = "block";
       verdict.rule = cloaked.rule;
       verdict.source = "cname";
@@ -336,8 +340,8 @@ async function handleDns(request, env, ctx, url, token) {
   const bucket = Math.floor(started / (action === "block" ? BLOCK_LOG_BUCKET_MS : HOUR_MS));
 
   if (!failure) {
-    const key = `${token}|${question.name}|${action}`;
-    const entry = { at: started, token, name: question.name, type, action, source: verdict.source, rule: verdict.rule };
+    const key = `${token}|${logName}|${action}`;
+    const entry = { at: started, token, name: logName, type, action, source: verdict.source, rule: verdict.rule };
     if (settings.logEnabled && firstInBucket(key, bucket)) ctx.waitUntil(logQuery(env, entry));
   }
   if (started - (seen.get(token) || 0) >= SEEN_INTERVAL_MS) {

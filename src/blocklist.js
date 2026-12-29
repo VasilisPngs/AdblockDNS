@@ -42,6 +42,7 @@ export function* ancestors(name) {
 }
 
 export function decide(name, rules) {
+  if (!name) return { action: "allow", rule: null, source: "none" };
   for (const host of ancestors(name)) {
     if (rules.allow.has(host)) return { action: "allow", rule: host, source: "allow" };
     if (rules.block.has(host)) return { action: "block", rule: host, source: "custom" };

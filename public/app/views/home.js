@@ -1,4 +1,4 @@
-import { el, iconButton, chooseDialog, snackbar, switchInput, pageHead } from "../dom.js";
+import { el, iconButton, chooseDialog, snackbar, switchInput, pageHead, guarded } from "../dom.js";
 import { currentState, saveSettings, refresh } from "../api.js";
 import { renderLog } from "./log.js";
 
@@ -18,18 +18,23 @@ function pauseNote(until) {
 }
 
 function paintAction(active) {
+  if (active === Boolean(barActions.firstElementChild)) return;
   barActions.replaceChildren();
   if (!active) return;
   barActions.append(
-    iconButton("pauseFilled", "Pause protection", async () => {
-      const picked = await chooseDialog("Pause protection", PAUSE_OPTIONS, null, { action: "Pause" });
-      if (!picked) return;
-      try {
-        await saveSettings({ pauseMinutes: Number(picked) });
-      } catch {
-        snackbar("Something went wrong");
-      }
-    })
+    iconButton(
+      "pauseFilled",
+      "Pause protection",
+      guarded(async () => {
+        const picked = await chooseDialog("Pause protection", PAUSE_OPTIONS, null, { action: "Pause" });
+        if (!picked) return;
+        try {
+          await saveSettings({ pauseMinutes: Number(picked) });
+        } catch {
+          snackbar("Something went wrong");
+        }
+      })
+    )
   );
 }
 

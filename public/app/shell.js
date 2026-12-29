@@ -5,7 +5,9 @@ function installed() {
 function screenHeight() {
   const long = Math.max(screen.width, screen.height);
   const short = Math.min(screen.width, screen.height);
-  return innerHeight >= innerWidth ? long : short;
+  if (innerWidth < short) return innerHeight;
+  const landscape = screen.orientation?.type ? screen.orientation.type.startsWith("landscape") : innerWidth > innerHeight;
+  return landscape ? short : long;
 }
 
 let viewport = "";

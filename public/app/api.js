@@ -10,10 +10,10 @@ let status = "loading";
 export const currentState = () => state;
 export const currentStatus = () => status;
 
-function setStatus(next) {
+function setStatus(next, notify = true) {
   if (status === next) return;
   status = next;
-  apiEvents.dispatchEvent(new CustomEvent("status"));
+  if (notify) apiEvents.dispatchEvent(new CustomEvent("status"));
 }
 
 async function call(path, options = {}) {
@@ -55,7 +55,7 @@ const isActive = (settings) => Boolean(settings.enabled && !(settings.pausedUnti
 export async function refresh() {
   try {
     state = await call("/api/state");
-    setStatus(isActive(state.settings) ? "on" : "off");
+    setStatus(isActive(state.settings) ? "on" : "off", false);
     apiEvents.dispatchEvent(new CustomEvent("changed"));
     return state;
   } catch (error) {
@@ -67,7 +67,7 @@ export async function refresh() {
 export async function saveSettings(patch, quiet = false) {
   const result = await call("/api/settings", { method: "POST", body: JSON.stringify(patch) });
   if (state) state.settings = result.settings;
-  setStatus(isActive(result.settings) ? "on" : "off");
+  setStatus(isActive(result.settings) ? "on" : "off", quiet);
   if (!quiet) apiEvents.dispatchEvent(new CustomEvent("changed"));
   return result.settings;
 }

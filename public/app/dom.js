@@ -141,8 +141,21 @@ export function keepFocus(scope, work) {
 let ids = 0;
 const uid = () => `id-${++ids}`;
 
+let liveRegion = null;
+
 function announce(message) {
-  ([...document.querySelectorAll("dialog:modal")].pop() || document).ariaNotify(message);
+  const target = [...document.querySelectorAll("dialog:modal")].pop() || document;
+  if (typeof target.ariaNotify === "function") return target.ariaNotify(message);
+  const host = target === document ? document.body : target;
+  if (!liveRegion || liveRegion.parentNode !== host) {
+    liveRegion?.remove();
+    liveRegion = el("div", { class: "sr-only", "aria-live": "polite", "aria-atomic": "true" });
+    host.append(liveRegion);
+  }
+  liveRegion.textContent = "";
+  requestAnimationFrame(() => {
+    if (liveRegion) liveRegion.textContent = message;
+  });
 }
 
 let tip = null;
@@ -283,12 +296,13 @@ export function switchInput(checked, onChange) {
   let swallow = false;
   const finish = (commit) => {
     if (!drag) return;
-    const { id, moved, offset } = drag;
+    const { id, moved, offset, ac } = drag;
     drag = null;
+    ac.abort();
     if (input.hasPointerCapture(id)) input.releasePointerCapture(id);
-    if (!moved) return;
     input.classList.remove("dragging");
     input.style.removeProperty("--switch-x");
+    if (!moved) return;
     swallow = true;
     setTimeout(() => {
       swallow = false;
@@ -313,10 +327,28 @@ export function switchInput(checked, onChange) {
     onchange: (event) => onChange(event.target.checked),
     onpointerdown: (event) => {
       if (event.button !== 0 || input.disabled) return;
-      drag = { id: event.pointerId, startX: event.clientX, base: input.checked ? 20 : 0, offset: input.checked ? 20 : 0, moved: false };
+      finish(false);
+      const ac = new AbortController();
+      const base = input.checked ? 20 : 0;
+      drag = { id: event.pointerId, startX: event.clientX, base, offset: base, moved: false, ac };
+      addEventListener(
+        "pointerup",
+        (endEvent) => {
+          if (drag && endEvent.pointerId === drag.id) finish(true);
+        },
+        { signal: ac.signal }
+      );
+      addEventListener(
+        "pointercancel",
+        (endEvent) => {
+          if (drag && endEvent.pointerId === drag.id) finish(false);
+        },
+        { signal: ac.signal }
+      );
     },
     onpointermove: (event) => {
       if (!drag || event.pointerId !== drag.id) return;
+      if (event.pointerType === "mouse" && !(event.buttons & 1)) return finish(false);
       const dx = event.clientX - drag.startX;
       if (!drag.moved) {
         if (Math.abs(dx) <= 4) return;
@@ -327,12 +359,7 @@ export function switchInput(checked, onChange) {
       drag.offset = Math.min(20, Math.max(0, drag.base + dx));
       input.style.setProperty("--switch-x", `${drag.offset}px`);
     },
-    onpointerup: (event) => {
-      if (drag && event.pointerId === drag.id) finish(true);
-    },
-    onpointercancel: (event) => {
-      if (drag && event.pointerId === drag.id) finish(false);
-    }
+    onlostpointercapture: () => finish(false)
   });
   return input;
 }
@@ -469,7 +496,7 @@ export function closeDialogs() {
     dialog.remove();
   }
   unlockPage(app);
-  if (dialogs.length && !document.querySelector("dialog[open]")) dispatchEvent(new Event("dialogclosed"));
+  if (dialogs.length && !document.querySelector("dialog[open]:not(.retint)")) dispatchEvent(new Event("dialogclosed"));
 }
 
 export function openDialog(build, onClose, role = null) {
@@ -486,7 +513,7 @@ export function openDialog(build, onClose, role = null) {
       if (!dialog.isConnected) return;
       if (dialog.open) dialog.close();
       dialog.remove();
-      if (!document.querySelector("dialog[open]")) dispatchEvent(new Event("dialogclosed"));
+      if (!document.querySelector("dialog[open]:not(.retint)")) dispatchEvent(new Event("dialogclosed"));
     };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       finish();

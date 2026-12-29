@@ -26,8 +26,10 @@ let activeTransition = null;
 
 function isEditing() {
   const active = document.activeElement;
-  return Boolean(active) && view.contains(active) && active.tagName === "INPUT";
+  return Boolean(active) && view.contains(active) && active.matches("input:not([type=checkbox],[type=radio]), textarea");
 }
+
+const hasDialog = () => Boolean(document.querySelector("dialog[open]:not(.retint)"));
 
 function signIn() {
   location.href = "/api/signin";
@@ -60,7 +62,7 @@ function paint(route) {
 function render(force = false) {
   const route = currentRoute();
   const key = `${route.name}:${route.params.id || ""}`;
-  if (!force && (isEditing() || pressing)) {
+  if (!force && (isEditing() || pressing || hasDialog())) {
     deferredRender = true;
     if (key === lastKey) return;
   }
@@ -115,7 +117,7 @@ function render(force = false) {
 
 function renderDeferred() {
   setTimeout(() => {
-    if (deferredRender && !pressing && !isEditing()) render();
+    if (deferredRender && !pressing && !isEditing() && !hasDialog()) render();
   }, 0);
 }
 
@@ -133,6 +135,7 @@ document.addEventListener("pointerup", release, true);
 document.addEventListener("pointercancel", release, true);
 document.addEventListener("contextmenu", release, true);
 addEventListener("blur", release);
+addEventListener("dialogclosed", renderDeferred);
 view.addEventListener("focusout", renderDeferred);
 
 const TAB_KEYS = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
@@ -178,13 +181,13 @@ function watchServiceWorker() {
     let checkedAt = Date.now();
     addEventListener("visibilitychange", () => {
       if (document.visibilityState !== "visible") return;
-      if (updated && !isEditing() && !document.querySelector("dialog[open]")) return location.reload();
+      if (updated && !isEditing() && !hasDialog()) return location.reload();
       if (Date.now() - checkedAt < UPDATE_CHECK_MS) return;
       checkedAt = Date.now();
       registration.update().catch(() => {});
     });
   });
-  navigator.serviceWorker.register(swScriptUrl());
+  navigator.serviceWorker.register(swScriptUrl()).catch(() => {});
 }
 
 async function boot() {

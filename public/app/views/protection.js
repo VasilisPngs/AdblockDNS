@@ -107,6 +107,8 @@ function addRule(onAdded) {
   });
 }
 
+let activeRules = null;
+
 function rulesGroup() {
   const list = el("div", { class: "list" });
   let generation = 0;
@@ -119,7 +121,7 @@ function rulesGroup() {
         snackbar(`Removed rule for ${rule.host}`, "Undo", async () => {
           try {
             await setRule(rule.host, rule.action);
-            if (list.isConnected) paint();
+            if (activeRules?.list.isConnected) activeRules.paint();
           } catch {
             snackbar("Something went wrong");
           }
@@ -154,6 +156,7 @@ function rulesGroup() {
     }
   };
 
+  activeRules = { list, paint };
   if (cachedRules()) show(cachedRules());
   else list.append(loading());
   paint();

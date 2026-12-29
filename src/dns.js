@@ -32,17 +32,19 @@ export function readQuestion(message) {
   if (view.getUint16(4) !== 1) return null;
   const labels = [];
   let offset = 12;
+  let terminated = false;
   while (offset < message.length) {
     const length = message[offset];
     if (length === 0) {
       offset += 1;
+      terminated = true;
       break;
     }
     if (length > 63 || offset + length + 1 > message.length) return null;
     labels.push(String.fromCharCode(...message.subarray(offset + 1, offset + 1 + length)));
     offset += length + 1;
   }
-  if (labels.length === 0 || offset + 4 > message.length) return null;
+  if (!terminated || offset + 4 > message.length) return null;
   return {
     name: labels.join(".").toLowerCase(),
     type: view.getUint16(offset),
@@ -53,7 +55,10 @@ export function readQuestion(message) {
 
 const TYPE_OPT = 41;
 const OPT_LENGTH = 11;
+const FLAG_RD = 0x01;
+const FLAG_TC = 0x02;
 const FLAG_CD = 0x10;
+const FLAG_AD = 0x20;
 const FLAG_DO = 0x8000;
 const OPTION_PADDING = 12;
 const OPTION_EDE = 15;
@@ -114,20 +119,29 @@ export const badVersion = (message, question) => bareResponse(message, question,
 
 export function normalizeQuery(message, question) {
   const view = new DataView(message.buffer, message.byteOffset, message.byteLength);
-  const client = { edns: false, version: 0, dnssecOk: false, checkingDisabled: (message[3] & FLAG_CD) !== 0, padding: false };
-  const at = question.end;
-  if (view.getUint16(10) > 0 && at + OPT_LENGTH <= message.length && message[at] === 0 && view.getUint16(at + 1) === TYPE_OPT) {
+  const client = {
+    edns: false,
+    version: 0,
+    dnssecOk: false,
+    checkingDisabled: (message[3] & FLAG_CD) !== 0,
+    authenticData: (message[3] & FLAG_AD) !== 0,
+    recursionDesired: (message[2] & FLAG_RD) !== 0,
+    padding: false
+  };
+  const opt = optTypeOffset(message);
+  if (opt >= 0) {
     client.edns = true;
-    client.version = message[at + 6];
-    client.dnssecOk = (view.getUint16(at + 7) & FLAG_DO) !== 0;
-    const rdataEnd = Math.min(message.length, at + OPT_LENGTH + view.getUint16(at + 9));
-    for (let cursor = at + OPT_LENGTH; cursor + 4 <= rdataEnd; ) {
+    client.version = message[opt + 5];
+    client.dnssecOk = (view.getUint16(opt + 6) & FLAG_DO) !== 0;
+    const rdataEnd = Math.min(message.length, opt + 10 + view.getUint16(opt + 8));
+    for (let cursor = opt + 10; cursor + 4 <= rdataEnd; ) {
       const length = view.getUint16(cursor + 2);
       if (cursor + 4 + length > rdataEnd) break;
       if (view.getUint16(cursor) === OPTION_PADDING) client.padding = true;
       cursor += 4 + length;
     }
   }
+  const at = question.end;
   const forward = new Uint8Array(at + OPT_LENGTH);
   forward.set(message.subarray(0, at), 0);
   const out = new DataView(forward.buffer);
@@ -166,35 +180,40 @@ const ALL_RECORDS = 3;
 
 function walkRecords(message, visit, sections) {
   const question = readQuestion(message);
-  if (!question) return;
+  if (!question) return false;
   const view = new DataView(message.buffer, message.byteOffset, message.byteLength);
   const counts = [view.getUint16(6), sections > 1 ? view.getUint16(8) : 0, sections > 2 ? view.getUint16(10) : 0];
   let offset = question.end;
   for (let section = 0; section < counts.length; section += 1) {
     for (let index = 0; index < counts[section]; index += 1) {
-      if (offset + 11 > message.length) return;
+      if (offset + 11 > message.length) return false;
+      const nameStart = offset;
+      let terminated = false;
       while (offset < message.length) {
         const length = message[offset];
         if (length === 0) {
           offset += 1;
+          terminated = true;
           break;
         }
         if ((length & 0xc0) === 0xc0) {
-          if (offset + 2 > message.length) return;
+          if (offset + 2 > message.length) return false;
           offset += 2;
+          terminated = true;
           break;
         }
-        if (length > 63 || offset + length + 1 > message.length) return;
+        if (length > 63 || offset + length + 1 > message.length) return false;
         offset += length + 1;
       }
-      if (offset + 10 > message.length) return;
+      if (!terminated || offset + 10 > message.length) return false;
       const type = view.getUint16(offset);
       const length = view.getUint16(offset + 8);
-      if (offset + 10 + length > message.length) return;
-      visit(type, offset, view, length, section);
+      if (offset + 10 + length > message.length) return false;
+      visit(type, offset, view, length, section, nameStart, index);
       offset += 10 + length;
     }
   }
+  return true;
 }
 
 function readUncompressedName(message, start, end) {
@@ -250,16 +269,22 @@ export function answersQuery(query, response) {
   return Boolean(asked && answered && asked.name === answered.name && asked.type === answered.type && asked.class === answered.class);
 }
 
-function optTypeOffset(message) {
-  let found = -1;
+function optRecord(message) {
+  let found = null;
   walkRecords(
     message,
-    (type, offset, _view, _length, section) => {
-      if (section === 2 && type === TYPE_OPT && found < 0) found = offset;
+    (type, offset, _view, _length, section, nameStart, index) => {
+      if (section === 2 && type === TYPE_OPT && offset - nameStart === 1 && message[nameStart] === 0 && !found) {
+        found = { offset, index };
+      }
     },
     ALL_RECORDS
   );
   return found;
+}
+
+function optTypeOffset(message) {
+  return optRecord(message)?.offset ?? -1;
 }
 
 export function extendedRcode(message) {
@@ -282,36 +307,31 @@ export function edeOptions(message) {
   return found;
 }
 
-function stripOpt(message, opt) {
-  if (opt < 1 || message[opt - 1] !== 0) return message;
-  const view = new DataView(message.buffer, message.byteOffset, message.byteLength);
-  const start = opt - 1;
-  const end = opt + 10 + view.getUint16(opt + 8);
-  const out = new Uint8Array(message.length - (end - start));
-  out.set(message.subarray(0, start), 0);
-  out.set(message.subarray(end), start);
-  const outView = new DataView(out.buffer);
-  outView.setUint16(10, outView.getUint16(10) - 1);
+function stripOpt(message, found) {
+  if (!found || found.offset < 1 || message[found.offset - 1] !== 0) return message;
+  const start = found.offset - 1;
+  const out = message.slice(0, start);
+  new DataView(out.buffer, out.byteOffset, out.byteLength).setUint16(10, found.index);
   return out;
 }
 
-export const withoutOpt = (message) => stripOpt(message, optTypeOffset(message));
+export const withoutOpt = (message) => stripOpt(message, optRecord(message));
 
 export function prepareAnswer(message, floor, ceiling) {
-  if (message.length < 12) return null;
+  if (message.length < 12 || (message[2] & FLAG_TC) !== 0) return null;
   const rcode = message[3] & 0x0f;
   if (rcode !== 0 && rcode !== 3) return null;
   const copy = new Uint8Array(message);
   const hasAnswers = ((copy[6] << 8) | copy[7]) > 0;
   const targets = [];
   const records = [];
-  let opt = -1;
+  let opt = null;
   let soaMin = null;
-  walkRecords(
+  const complete = walkRecords(
     copy,
-    (type, offset, view, length, section) => {
-      if (section === 2 && type === TYPE_OPT) {
-        if (opt < 0) opt = offset;
+    (type, offset, view, length, section, nameStart, index) => {
+      if (section === 2 && type === TYPE_OPT && offset - nameStart === 1 && copy[nameStart] === 0) {
+        if (!opt) opt = { offset, index };
         return;
       }
       if (type !== TYPE_OPT) records.push({ offset, type, length, section });
@@ -320,13 +340,14 @@ export function prepareAnswer(message, floor, ceiling) {
         if (type === TYPE_CNAME || type === TYPE_DNAME) target = readName(copy, offset + 10);
         else if ((type === TYPE_SVCB || type === TYPE_HTTPS) && length >= 3) target = readUncompressedName(copy, offset + 12, offset + 10 + length);
         if (target) targets.push(target);
-      } else if (!hasAnswers && section === 1 && type === TYPE_SOA && length >= 22 && soaMin === null) {
+      } else if ((!hasAnswers || rcode === 3) && section === 1 && type === TYPE_SOA && length >= 22 && soaMin === null) {
         soaMin = view.getUint32(offset + 6 + length);
       }
     },
     ALL_RECORDS
   );
-  if (opt >= 0 && copy[opt + 4] !== 0) return null;
+  if (!complete) return null;
+  if (opt && copy[opt.offset + 4] !== 0) return null;
   const view = new DataView(copy.buffer, copy.byteOffset, copy.byteLength);
   let minAnswer = Infinity;
   let minAuth = Infinity;
@@ -340,7 +361,13 @@ export function prepareAnswer(message, floor, ceiling) {
       minAuth = Math.min(minAuth, next, view.getUint32(record.offset + 6 + record.length));
     }
   }
-  const minTtl = Number.isFinite(minAnswer) ? minAnswer : Number.isFinite(minAuth) ? minAuth : 0;
+  const minTtl = rcode === 3 && Number.isFinite(minAnswer) && Number.isFinite(minAuth)
+    ? Math.min(minAnswer, minAuth)
+    : Number.isFinite(minAnswer)
+      ? minAnswer
+      : Number.isFinite(minAuth)
+        ? minAuth
+        : 0;
   return {
     answer: stripOpt(copy, opt),
     life: Math.min(Math.max(minTtl, floor), ceiling),
