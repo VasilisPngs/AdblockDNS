@@ -96,7 +96,7 @@ function ripple(host, x, y) {
   const appear = wave.animate({ opacity: [0, 0.1] }, timing(75));
   return () => {
     appear.finish();
-    grow.finished.then(() => wave.animate({ opacity: [0.1, 0] }, timing(150)).finished).then(() => wave.remove());
+    grow.finished.then(() => wave.animate({ opacity: [0.1, 0] }, timing(150)).finished).catch(() => {}).finally(() => wave.remove());
   };
 }
 
@@ -216,6 +216,9 @@ export function startTooltips() {
   });
   document.addEventListener("focusout", hideTip);
   document.addEventListener("pointerdown", hideTip, true);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideTip();
+  });
   addEventListener("scroll", hideTip, { capture: true, passive: true });
 }
 
@@ -477,14 +480,14 @@ function lockPage(app) {
   const box = app.getBoundingClientRect();
   lockedAt = scrollY;
   document.documentElement.classList.add("locked");
-  Object.assign(app.style, { position: "fixed", top: `${box.top}px`, left: `${box.left}px`, width: `${box.width}px` });
+  Object.assign(app.style, { position: "fixed", top: `${box.top}px`, left: "0", right: "0" });
 }
 
 function unlockPage(app) {
   if (lockedAt === null) return;
   const top = lockedAt;
   lockedAt = null;
-  for (const property of ["position", "top", "left", "width"]) app.style.removeProperty(property);
+  for (const property of ["position", "top", "left", "right"]) app.style.removeProperty(property);
   document.documentElement.classList.remove("locked");
   scrollTo({ top, behavior: "instant" });
   dispatchEvent(new Event("pageunlocked"));
@@ -534,6 +537,21 @@ export function openDialog(build, onClose, role = null) {
     close();
   });
   dialog.addEventListener("close", close);
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    const outside = (event) => {
+      if (event.target !== dialog) return false;
+      const box = dialog.getBoundingClientRect();
+      return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+    };
+    let backdrop = false;
+    dialog.addEventListener("pointerdown", (event) => {
+      backdrop = event.button === 0 && outside(event);
+    });
+    dialog.addEventListener("click", (event) => {
+      if (backdrop && outside(event)) close();
+      backdrop = false;
+    });
+  }
   append(dialog, build(close));
   const heading = dialog.querySelector("h2");
   if (heading) {

@@ -1,4 +1,4 @@
-import { el, snackbar, breakable, icon, iconButton, loading, emptyState, filterChip, chooseDialog, keepFocus } from "../dom.js";
+import { el, snackbar, breakable, icon, iconButton, loading, emptyState, filterChip, chooseDialog, keepFocus, guarded } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
 import { currentState, cachedRules, loadLog, loadRules, setRule } from "../api.js";
 
@@ -113,13 +113,13 @@ export function renderLog(container, controls) {
           type: "button",
           class: active ? "chip on" : "chip",
           ariaHasPopup: "dialog",
-          onclick: async () => {
+          onclick: guarded(async () => {
             const next = await chooseDialog("Device", options, device);
             if (next === null || next === device) return;
             device = next;
             syncDevices();
             paint();
-          }
+          })
         },
         [el("span", { text: active ? active.label : "Device" }), icon("dropdown")]
       );

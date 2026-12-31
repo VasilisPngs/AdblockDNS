@@ -103,10 +103,11 @@ export async function loadRules() {
 }
 
 export async function setRule(host, action) {
-  await call("/api/rules", { method: "POST", body: JSON.stringify({ host, action }) });
+  const normalized = String(host || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
+  await call("/api/rules", { method: "POST", body: JSON.stringify({ host: normalized, action }) });
   if (!rules) return;
-  rules = rules.filter((rule) => rule.host !== host);
-  if (action !== "remove") rules = [{ host, action, created_at: Date.now() }, ...rules];
+  rules = rules.filter((rule) => rule.host !== normalized);
+  if (action !== "remove") rules = [{ host: normalized, action, created_at: Date.now() }, ...rules];
 }
 
 export async function addDevice(name) {

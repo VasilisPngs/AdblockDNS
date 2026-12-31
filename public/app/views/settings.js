@@ -235,13 +235,14 @@ function themeRow() {
     {
       class: "list-item action",
       type: "button",
-      onclick: () =>
+      onclick: guarded(() =>
         chooseDialog("Theme", options, themeMode(), {
           onSelect: (next) => {
             value.textContent = label(next);
             setTheme(next);
           }
         })
+      )
     },
     el("span", { class: "grow" }, [el("div", { text: "Theme" }), value])
   );

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import worker from "../src/index.js";
-import { TYPE, RESOLVER, query, environment, network, resolver, ask, api } from "./helpers.mjs";
+import { resolve } from "../src/upstream.js";
+import { TYPE, RESOLVER, query, answer, environment, network, resolver, ask, api } from "./helpers.mjs";
 
 const env = environment();
 const A = (data, ttl = 300, name) => ({ type: TYPE.A, data, ttl, ...(name ? { name } : {}) });
@@ -80,6 +81,48 @@ test("refuses changes sent from another site but still answers reads", async () 
   assert.equal((await api(worker, env, "/api/settings", { method: "POST", body: { enabled: false }, headers: site })).status, 403);
   assert.equal((await api(worker, env, "/api/rules", { method: "POST", body: { host: "example.com", action: "allow" }, headers: site })).status, 403);
   assert.equal((await api(worker, env, "/api/state", { headers: site })).status, 200);
+});
+
+test("validates redirect targets before following DoH and blocklist redirects", async () => {
+  const calls = network([
+    ["https://redirect.example/private", () => new Response(null, { status: 307, headers: { location: "https://127.0.0.1/dns-query" } })],
+    ["https://redirect.example/downgrade", () => new Response(null, { status: 302, headers: { location: "https://cloudflare-dns.com/dns-query" } })],
+    ["https://redirect.example/public", () => new Response(null, { status: 307, headers: { location: RESOLVER } })],
+    [RESOLVER, resolver({ "redirected.test|1": { answers: [A("192.0.2.77", 60)] } }).handle],
+    ["https://lists.example/private.txt", () => new Response(null, { status: 302, headers: { location: "https://169.254.169.254/latest" } })]
+  ]);
+  const msg = query("redirected.test");
+  assert.equal((await resolve("https://redirect.example/private", msg)).failure, "upstream_redirect");
+  assert.equal((await resolve("https://redirect.example/downgrade", msg)).failure, "upstream_redirect");
+  assert.equal((await resolve("https://redirect.example/public", msg)).failure, null);
+  const badSource = await api(worker, env, "/api/sources", { method: "POST", body: { url: "https://lists.example/private.txt" } });
+  assert.equal(badSource.status, 400);
+  assert.equal(badSource.json.error, "source_unreachable");
+  assert.ok(!calls.some((req) => req.url.includes("127.0.0.1") || req.url.includes("169.254.169.254")));
+});
+
+test("logs truncated answers and extended RCODEs accurately", async (t) => {
+  const logged = [];
+  t.mock.method(console, "error", (line) => logged.push(JSON.parse(line)));
+  serve({
+    "tc.site.test|1": (message) => {
+      const bytes = answer(message, { answers: [A("192.0.2.88", 60)] });
+      bytes[2] |= 0x02;
+      return new Response(bytes, { headers: { "content-type": "application/dns-message" } });
+    },
+    "ext.site.test|1": (message) => {
+      const bytes = answer(message, { rcode: 0 });
+      const optStart = bytes.length - 11;
+      bytes[optStart + 5] = 1;
+      return new Response(bytes, { headers: { "content-type": "application/dns-message" } });
+    }
+  });
+  await ask(worker, env, query("tc.site.test"));
+  await ask(worker, env, query("ext.site.test", TYPE.A, { edns: true }));
+  assert.deepEqual(
+    logged.map((entry) => entry.servfail?.failure),
+    ["upstream_truncated", "upstream_rcode_16"]
+  );
 });
 
 test("every route the worker serves runs before the static dashboard", () => {

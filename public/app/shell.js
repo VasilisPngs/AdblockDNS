@@ -33,8 +33,10 @@ function paintBars() {
   barFrame = 0;
   const root = document.documentElement;
   if (root.classList.contains("locked")) return;
+  const scrolled = scrollY > 0;
+  root.classList.toggle("scrolled", scrolled);
   const listBar = view.querySelector(".list-bar");
-  if (listBar) listBar.classList.toggle("stuck", scrollY > 0 && listBar.getBoundingClientRect().top <= topbar.getBoundingClientRect().bottom + 0.5);
+  if (listBar) listBar.classList.toggle("stuck", scrolled && listBar.getBoundingClientRect().top <= topbar.getBoundingClientRect().bottom + 0.5);
   if (!barDirty) return;
   barDirty = false;
   const title = view.dataset.title || "";

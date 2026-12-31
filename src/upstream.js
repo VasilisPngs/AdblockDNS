@@ -27,17 +27,40 @@ export function parseResolver(value) {
   }
 }
 
+const MAX_REDIRECTS = 5;
+
 export async function resolve(resolver, message) {
   try {
-    const response = await fetch(resolver, {
-      method: "POST",
-      headers: {
-        "content-type": "application/dns-message",
-        accept: "application/dns-message"
-      },
-      body: message,
-      signal: AbortSignal.timeout(DOH_TIMEOUT_MS)
-    });
+    let current = parseResolver(resolver);
+    if (!current) throw new Error("upstream_redirect");
+    const signal = AbortSignal.timeout(DOH_TIMEOUT_MS);
+    let response = null;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+      response = await fetch(current, {
+        method: "POST",
+        headers: {
+          "content-type": "application/dns-message",
+          accept: "application/dns-message"
+        },
+        body: message,
+        redirect: "manual",
+        signal
+      });
+      if (response.status !== 307 && response.status !== 308) break;
+      const location = response.headers.get("location");
+      await response.body?.cancel();
+      if (!location || hop === MAX_REDIRECTS) throw new Error("upstream_redirect");
+      let next = null;
+      try {
+        next = new URL(location, current);
+      } catch {}
+      if (!next || next.protocol !== "https:" || !isPublicHost(next.hostname)) throw new Error("upstream_redirect");
+      current = next.toString();
+    }
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel();
+      throw new Error("upstream_redirect");
+    }
     if (response.url) {
       let final = null;
       try {

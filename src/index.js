@@ -308,8 +308,8 @@ async function handleDns(request, env, ctx, url, token) {
         ttl = 0;
         if (!replayed) console.error(JSON.stringify({ servfail: { name: logName, type, failure, ms: Date.now() - started } }));
       } else if (!fresh.cacheable) {
-        failure = `upstream_rcode_${rcodeOf(fresh.body)}`;
         extended = extendedRcode(fresh.body);
+        failure = (fresh.body[2] & 0x02) !== 0 ? "upstream_truncated" : `upstream_rcode_${(extended << 4) | rcodeOf(fresh.body)}`;
         options = edeOptions(fresh.body);
         const stripped = withoutOpt(fresh.body);
         body = stripped.length >= question.end ? adopt(stripped, message, question) : stripped;
@@ -458,8 +458,30 @@ async function handleRules(request, env) {
 const listSources = (env) =>
   env.DB.prepare("SELECT url, name FROM sources ORDER BY created_at, url").all();
 
+const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);
+const MAX_REDIRECTS = 5;
+
 async function listHead(url) {
-  const response = await fetch(url, { headers: { range: "bytes=0-4095", "user-agent": "adblock-list-builder" }, signal: AbortSignal.timeout(LIST_HEAD_TIMEOUT_MS) });
+  let current = url;
+  const signal = AbortSignal.timeout(LIST_HEAD_TIMEOUT_MS);
+  let response = null;
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    let parsed = null;
+    try {
+      parsed = new URL(current);
+    } catch {}
+    if (!parsed || parsed.protocol !== "https:" || !isPublicHost(parsed.hostname)) return null;
+    response = await fetch(parsed.toString(), { headers: { range: "bytes=0-4095", "user-agent": "adblock-list-builder" }, redirect: "manual", signal });
+    if (!REDIRECT_STATUS.has(response.status)) break;
+    const location = response.headers.get("location");
+    await response.body?.cancel();
+    if (!location || hop === MAX_REDIRECTS) return null;
+    try {
+      current = new URL(location, parsed).toString();
+    } catch {
+      return null;
+    }
+  }
   if (response.url) {
     let final = null;
     try {
