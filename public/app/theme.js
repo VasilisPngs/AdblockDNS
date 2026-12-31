@@ -1,3 +1,5 @@
+import { readLocal, writeLocal } from "./storage.js";
+
 const STORAGE_KEY = "adblock.theme";
 const MODES = ["system", "light", "dark"];
 const COLORS = { light: "#faf9fe", dark: "#0d0e12" };
@@ -5,11 +7,8 @@ const COLORS = { light: "#faf9fe", dark: "#0d0e12" };
 const query = matchMedia("(prefers-color-scheme: light)");
 
 function detect() {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (MODES.includes(stored)) return stored;
-  } catch {}
-  return "system";
+  const stored = readLocal(STORAGE_KEY);
+  return MODES.includes(stored) ? stored : "system";
 }
 
 let current = detect();
@@ -54,9 +53,7 @@ export function applyTheme() {
 export function setTheme(next) {
   if (!MODES.includes(next) || next === current) return;
   current = next;
-  try {
-    localStorage.setItem(STORAGE_KEY, next);
-  } catch {}
+  writeLocal(STORAGE_KEY, next);
   applyTheme();
 }
 

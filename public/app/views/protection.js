@@ -1,6 +1,6 @@
 import { el, icon, iconButton, snackbar, setFab, pageHead, openDialog, confirmDialog, promptDialog, textField, fieldError, guarded, breakable, loading, emptyState, keepFocus } from "../dom.js";
 import { LOCALE, relativeTime } from "../format.js";
-import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource, refreshSources } from "../api.js";
+import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource, refreshSources } from "../store.js";
 
 const barActions = document.getElementById("bar-actions");
 const URL_INPUT = { inputMode: "url", autocapitalize: "none", spellcheck: false, autocorrect: false };

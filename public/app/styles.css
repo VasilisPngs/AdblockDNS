@@ -49,6 +49,7 @@
   --md-inverse-primary: light-dark(#b3c9fc, #4f5f81);
   --md-font: "Google Sans", system-ui, sans-serif;
   --md-fast-spatial: 359ms linear(0, 0.053, 0.1817, 0.3473, 0.5207, 0.6822, 0.8197, 0.928, 1.0062, 1.057, 1.0847, 1.0945, 1.0916, 1.0806, 1.0654, 1.0489, 1.0333, 1.0197, 1.0088, 1.0008, 0.9954, 0.9924, 0.9911, 0.9912, 0.9921, 0.9935, 0.995, 0.9965, 0.9979, 1);
+  --md-default-spatial: 434ms linear(0, 0.0243, 0.0858, 0.1698, 0.2656, 0.365, 0.4623, 0.5538, 0.6371, 0.7108, 0.7748, 0.829, 0.874, 0.9107, 0.94, 0.9629, 0.9803, 0.9931, 1.0023, 1.0084, 1.0123, 1.0144, 1.0151, 1.015, 1.0142, 1.013, 1.0116, 1.0101, 1.0086, 1.0071, 1.0058, 1.0047, 1.0037, 1.0028, 1.0021, 1.0015, 1);
   --md-fast-effects: 149ms linear(0, 0.1788, 0.4524, 0.6683, 0.8099, 0.8949, 0.9434, 0.97, 0.9844, 0.992, 0.9959, 0.9979, 1);
   --md-default-effects: 230ms linear(0, 0.0855, 0.2526, 0.4262, 0.5766, 0.6961, 0.7862, 0.852, 0.8987, 0.9314, 0.9539, 0.9692, 0.9796, 0.9865, 0.9912, 0.9942, 0.9962, 0.9975, 0.9984, 1);
   --md-shadow-3: 0 1px 3px rgb(0 0 0 / 0.3), 0 4px 8px 3px rgb(0 0 0 / 0.15);
@@ -1253,6 +1254,17 @@ html.locked {
   }
 }
 
+@media (hover: hover) and (prefers-contrast: more) {
+  .field.error input:hover:not(:focus) {
+    border-color: var(--md-error);
+  }
+
+  .field.error:hover > span,
+  .field.error:hover > .icon {
+    color: var(--md-error);
+  }
+}
+
 .field > .icon {
   position: absolute;
   top: 16px;
@@ -1387,7 +1399,6 @@ html.locked {
 }
 
 .snackbar {
-  pointer-events: auto;
   display: flex;
   align-items: center;
   min-height: 48px;
@@ -1398,6 +1409,7 @@ html.locked {
   box-shadow: var(--md-shadow-3);
   font: 400 0.875rem/1.25rem var(--md-font);
   letter-spacing: 0.0156rem;
+  pointer-events: auto;
   animation: snackbar-in var(--md-fast-spatial), fade-in var(--md-fast-effects);
 }
 

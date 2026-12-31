@@ -2,7 +2,7 @@ import { el, loading, emptyState, setFab, startTooltips, startArrowKeys, keepFoc
 import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { applyTheme } from "./theme.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
-import { apiEvents, currentState, currentStatus, refresh } from "./api.js";
+import { storeEvents, currentState, currentStatus, refresh } from "./store.js";
 import { renderHome, updateHome } from "./views/home.js";
 import { refreshLog, stopLog } from "./views/log.js";
 import { renderProtection } from "./views/protection.js";
@@ -195,8 +195,8 @@ async function boot() {
   startTooltips();
   startArrowKeys();
   applyTheme();
-  apiEvents.addEventListener("changed", () => render());
-  apiEvents.addEventListener("status", () => render());
+  storeEvents.addEventListener("changed", () => render());
+  storeEvents.addEventListener("status", () => render());
   startRouter(() => render(true));
   watchServiceWorker();
   await refresh().catch(() => {});

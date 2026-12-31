@@ -1,5 +1,5 @@
 import { el, iconButton, chooseDialog, snackbar, switchInput, pageHead, guarded } from "../dom.js";
-import { currentState, saveSettings, refresh } from "../api.js";
+import { currentState, saveSettings, refresh } from "../store.js";
 import { renderLog } from "./log.js";
 
 const barActions = document.getElementById("bar-actions");

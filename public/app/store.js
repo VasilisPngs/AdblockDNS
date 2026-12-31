@@ -2,7 +2,7 @@ import { report } from "./report.js";
 
 const TIMEOUT_MS = 15000;
 
-export const apiEvents = new EventTarget();
+export const storeEvents = new EventTarget();
 
 let state = null;
 let status = "loading";
@@ -13,7 +13,7 @@ export const currentStatus = () => status;
 function setStatus(next, notify = true) {
   if (status === next) return;
   status = next;
-  if (notify) apiEvents.dispatchEvent(new CustomEvent("status"));
+  if (notify) storeEvents.dispatchEvent(new CustomEvent("status"));
 }
 
 async function call(path, options = {}) {
@@ -56,7 +56,7 @@ export async function refresh() {
   try {
     state = await call("/api/state");
     setStatus(isActive(state.settings) ? "on" : "off", false);
-    apiEvents.dispatchEvent(new CustomEvent("changed"));
+    storeEvents.dispatchEvent(new CustomEvent("changed"));
     return state;
   } catch (error) {
     if (error.code !== "auth") setStatus("failed");
@@ -68,7 +68,7 @@ export async function saveSettings(patch, quiet = false) {
   const result = await call("/api/settings", { method: "POST", body: JSON.stringify(patch) });
   if (state) state.settings = result.settings;
   setStatus(isActive(result.settings) ? "on" : "off", quiet);
-  if (!quiet) apiEvents.dispatchEvent(new CustomEvent("changed"));
+  if (!quiet) storeEvents.dispatchEvent(new CustomEvent("changed"));
   return result.settings;
 }
 

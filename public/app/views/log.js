@@ -1,6 +1,6 @@
 import { el, snackbar, breakable, icon, iconButton, loading, emptyState, filterChip, chooseDialog, keepFocus, guarded } from "../dom.js";
 import { LOCALE, dayLabel } from "../format.js";
-import { currentState, cachedRules, loadLog, loadRules, setRule } from "../api.js";
+import { currentState, cachedRules, loadLog, loadRules, setRule } from "../store.js";
 
 const FILTERS = [
   ["", "All"],

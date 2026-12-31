@@ -174,7 +174,7 @@ function showTip(target) {
 
 function tipTarget(node) {
   const target = node instanceof Element ? node.closest(".icon-btn[aria-label], .fab[aria-label]") : null;
-  if (!target) return null;
+  if (!target || target.ariaExpanded === "true") return null;
   const label = target.querySelector(".fab-label");
   if (label && getComputedStyle(label).display !== "none") return null;
   return target;
@@ -212,7 +212,7 @@ const ARROWS = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
 export function startArrowKeys() {
   document.addEventListener("keydown", (event) => {
     const step = ARROWS[event.key];
-    if (!step || event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof Element) || event.target.matches("input[type=text]")) return;
+    if (!step || event.altKey || event.ctrlKey || event.metaKey || !(event.target instanceof Element) || event.target.matches("input[type=text], input[type=search], textarea")) return;
     const group = event.target.closest(".list, .chips");
     if (!group) return;
     const items = [...group.querySelectorAll("button:not(:disabled), a[href], input:not(:disabled)")].filter((node) => node.closest(".list, .chips") === group);
@@ -384,6 +384,7 @@ let snackbarRun = 0;
 
 export function snackbar(message, action, onAction) {
   clearTimeout(snackbarTimer);
+  snackbarTimer = 0;
   const run = ++snackbarRun;
   const host = document.getElementById("snackbar-host");
   let remaining = action ? 6000 : 4000;
@@ -460,16 +461,18 @@ export function snackbar(message, action, onAction) {
 
 let lockedAt = null;
 
-function lockPage(app) {
+function lockPage() {
   if (lockedAt !== null) return;
+  const app = document.getElementById("app");
   const box = app.getBoundingClientRect();
   lockedAt = scrollY;
   document.documentElement.classList.add("locked");
   Object.assign(app.style, { position: "fixed", top: `${box.top}px`, left: "0", right: "0" });
 }
 
-function unlockPage(app) {
+function unlockPage() {
   if (lockedAt === null) return;
+  const app = document.getElementById("app");
   const top = lockedAt;
   lockedAt = null;
   for (const property of ["position", "top", "left", "right"]) app.style.removeProperty(property);
@@ -480,25 +483,25 @@ function unlockPage(app) {
 
 export function closeDialogs() {
   const host = document.getElementById("dialog-host");
-  const app = document.getElementById("app");
   const dialogs = host.querySelectorAll("dialog");
   for (const dialog of dialogs) {
     if (dialog.open) dialog.close();
     dialog.remove();
   }
-  unlockPage(app);
+  unlockPage();
   if (dialogs.length && !document.querySelector("dialog[open]:not(.retint)")) dispatchEvent(new Event("dialogclosed"));
 }
 
 export function openDialog(build, onClose, role = null) {
   const host = document.getElementById("dialog-host");
   const keyboard = Boolean(document.activeElement?.matches(":focus-visible:not(input)"));
-  const app = document.getElementById("app");
   const dialog = el("dialog", { class: "dialog", tabIndex: -1, role, closedBy: "any" });
   let closed = false;
   const close = () => {
     if (closed) return;
     closed = true;
+    const active = document.activeElement;
+    if (active && dialog.contains(active) && ["INPUT", "TEXTAREA"].includes(active.tagName)) active.blur();
     dialog.classList.add("closing");
     const finish = () => {
       if (!dialog.isConnected) return;
@@ -514,7 +517,7 @@ export function openDialog(build, onClose, role = null) {
       });
       setTimeout(finish, 400);
     }
-    if (!host.querySelector(".dialog:not(.closing)")) unlockPage(app);
+    if (!host.querySelector(".dialog:not(.closing)")) unlockPage();
     if (onClose) onClose();
   };
   dialog.addEventListener("cancel", (event) => {
@@ -529,7 +532,7 @@ export function openDialog(build, onClose, role = null) {
     dialog.setAttribute("aria-labelledby", heading.id);
   }
   host.append(dialog);
-  lockPage(app);
+  lockPage();
   dialog.showModal();
   (dialog.querySelector("input:not([type=radio])") || (keyboard && dialog.querySelector("input[type=radio]:checked, button:not(:disabled), [href]")) || dialog).focus();
 }

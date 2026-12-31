@@ -135,7 +135,7 @@ test("the service worker shell lists every app file exactly once", () => {
   const sw = readFileSync(new URL("../public/sw.js", import.meta.url), "utf8");
   const shell = [...sw.matchAll(/^\s+"(\/[^"]+)",?$/gm)].map((match) => match[1]);
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  const modules = [...html.matchAll(/href="(\/app\/[^"]+\.js)"/g)].map((match) => match[1]);
+  const modules = [...html.matchAll(/(?:href|src)="(\/app\/[^"]+\.js)"/g)].map((match) => match[1]);
   assert.equal(new Set(shell).size, shell.length);
   for (const module of modules) assert.ok(shell.includes(module), module);
   for (const path of shell) assert.doesNotThrow(() => readFileSync(new URL(`../public${path === "/" ? "/index.html" : path}`, import.meta.url)), path);

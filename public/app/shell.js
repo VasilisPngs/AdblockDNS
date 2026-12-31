@@ -34,9 +34,10 @@ function paintBars() {
   const root = document.documentElement;
   if (root.classList.contains("locked")) return;
   const scrolled = scrollY > 0;
-  root.classList.toggle("scrolled", scrolled);
   const listBar = view.querySelector(".list-bar");
-  if (listBar) listBar.classList.toggle("stuck", scrolled && listBar.getBoundingClientRect().top <= topbar.getBoundingClientRect().bottom + 0.5);
+  const stuck = Boolean(listBar && scrolled && listBar.getBoundingClientRect().top <= topbar.getBoundingClientRect().bottom + 0.5);
+  root.classList.toggle("scrolled", scrolled);
+  if (listBar) listBar.classList.toggle("stuck", stuck);
   if (!barDirty) return;
   barDirty = false;
   const title = view.dataset.title || "";
@@ -74,7 +75,7 @@ export function scrollViewTop() {
 export function startShell() {
   addEventListener("scroll", scheduleBars, { passive: true });
   addEventListener("pageunlocked", scheduleBars);
-  syncViewport();
+  requestAnimationFrame(() => setTimeout(syncViewport));
   visualViewport.addEventListener("resize", syncViewport);
   visualViewport.addEventListener("scroll", syncViewport);
 }

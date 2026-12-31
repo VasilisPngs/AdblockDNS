@@ -2,7 +2,7 @@ import { el, icon, iconButton, snackbar, setFab, pageHead, confirmDialog, choose
 import { goBack, navigate } from "../router.js";
 import { relativeTime } from "../format.js";
 import { themeMode, themeModes, setTheme } from "../theme.js";
-import { currentState, saveSettings, addDevice, renameDevice, removeDevice } from "../api.js";
+import { currentState, saveSettings, addDevice, renameDevice, removeDevice } from "../store.js";
 
 const installsProfiles = /iPhone|iPad|Macintosh/.test(navigator.userAgent);
 const isWindows = /Windows/.test(navigator.userAgent);
