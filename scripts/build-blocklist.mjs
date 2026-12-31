@@ -3,10 +3,13 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { listVersion } from "../src/listmeta.js";
+import { isPublicHost } from "../src/upstream.js";
 import { parseList, collapse } from "./list-parser.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const FETCH_TIMEOUT_MS = 60000;
+const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);
+const MAX_REDIRECTS = 5;
 
 function stored(queries) {
   const output = execFileSync(join(root, "node_modules", ".bin", "wrangler"), ["d1", "execute", "DB", "--remote", "--json", "--command", queries.join("; ")], {
@@ -50,16 +53,42 @@ function hasParent(host, set) {
   return false;
 }
 
+async function fetchList(url) {
+  let current = url;
+  const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const parsed = new URL(current);
+    if (parsed.protocol !== "https:" || !isPublicHost(parsed.hostname)) throw new Error(`${url} -> disallowed host`);
+    const response = await fetch(parsed.toString(), {
+      headers: { "user-agent": "adblock-list-builder" },
+      redirect: "manual",
+      signal
+    });
+    if (!REDIRECT_STATUS.has(response.status)) {
+      if (response.url) {
+        const final = new URL(response.url);
+        if (final.protocol !== "https:" || !isPublicHost(final.hostname)) {
+          await response.body?.cancel();
+          throw new Error(`${url} -> disallowed host`);
+        }
+      }
+      return response;
+    }
+    const location = response.headers.get("location");
+    await response.body?.cancel();
+    if (!location || hop === MAX_REDIRECTS) throw new Error(`${url} -> invalid redirect`);
+    current = new URL(location, parsed).toString();
+  }
+  throw new Error(`${url} -> too many redirects`);
+}
+
 const block = new Set();
 const allow = new Set();
 const important = new Set();
 const importantAllow = new Set();
 const report = [];
 for (const source of sources) {
-  const response = await fetch(source.url, {
-    headers: { "user-agent": "adblock-list-builder" },
-    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
-  });
+  const response = await fetchList(source.url);
   if (!response.ok) throw new Error(`${source.url} -> HTTP ${response.status}`);
   const text = await response.text();
   const parsed = parseList(text);

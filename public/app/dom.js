@@ -141,22 +141,7 @@ export function keepFocus(scope, work) {
 let ids = 0;
 const uid = () => `id-${++ids}`;
 
-let liveRegion = null;
-
-function announce(message) {
-  const target = [...document.querySelectorAll("dialog:modal")].pop() || document;
-  if (typeof target.ariaNotify === "function") return target.ariaNotify(message);
-  const host = target === document ? document.body : target;
-  if (!liveRegion || liveRegion.parentNode !== host) {
-    liveRegion?.remove();
-    liveRegion = el("div", { class: "sr-only", "aria-live": "polite", "aria-atomic": "true" });
-    host.append(liveRegion);
-  }
-  liveRegion.textContent = "";
-  requestAnimationFrame(() => {
-    if (liveRegion) liveRegion.textContent = message;
-  });
-}
+const announce = (message) => ([...document.querySelectorAll("dialog:modal")].pop() || document).ariaNotify(message);
 
 let tip = null;
 let tipTimer = 0;
@@ -217,7 +202,7 @@ export function startTooltips() {
   document.addEventListener("focusout", hideTip);
   document.addEventListener("pointerdown", hideTip, true);
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") hideTip();
+    if (event.key === "Escape") clearTimeout(tipTimer);
   });
   addEventListener("scroll", hideTip, { capture: true, passive: true });
 }
@@ -537,21 +522,6 @@ export function openDialog(build, onClose, role = null) {
     close();
   });
   dialog.addEventListener("close", close);
-  if (!("closedBy" in HTMLDialogElement.prototype)) {
-    const outside = (event) => {
-      if (event.target !== dialog) return false;
-      const box = dialog.getBoundingClientRect();
-      return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-    };
-    let backdrop = false;
-    dialog.addEventListener("pointerdown", (event) => {
-      backdrop = event.button === 0 && outside(event);
-    });
-    dialog.addEventListener("click", (event) => {
-      if (backdrop && outside(event)) close();
-      backdrop = false;
-    });
-  }
   append(dialog, build(close));
   const heading = dialog.querySelector("h2");
   if (heading) {
