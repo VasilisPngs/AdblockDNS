@@ -1,4 +1,5 @@
-import { el, iconButton, chooseDialog, snackbar, switchInput, pageHead, guarded } from "../dom.js";
+import { el, iconButton, guarded } from "../dom.js";
+import { chooseDialog, snackbar, switchInput, pageHead } from "../ui.js";
 import { currentState, saveSettings, refresh } from "../store.js";
 import { renderLog } from "./log.js";
 

@@ -1,4 +1,5 @@
-import { el, icon, iconButton, snackbar, setFab, pageHead, openDialog, confirmDialog, promptDialog, textField, fieldError, guarded, breakable, loading, emptyState, keepFocus } from "../dom.js";
+import { el, icon, iconButton, guarded, breakable, keepFocus } from "../dom.js";
+import { snackbar, setFab, pageHead, openDialog, confirmDialog, promptDialog, textField, fieldError, loading, emptyState } from "../ui.js";
 import { LOCALE, relativeTime } from "../format.js";
 import { currentState, cachedRules, loadRules, setRule, saveSettings, setSource, removeSource, refreshSources } from "../store.js";
 

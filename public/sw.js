@@ -7,6 +7,7 @@ const SHELL = [
   "/app/styles.css",
   "/app/main.js",
   "/app/dom.js",
+  "/app/ui.js",
   "/app/shapes.js",
   "/app/shell.js",
   "/app/format.js",

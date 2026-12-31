@@ -1,4 +1,5 @@
-import { el, snackbar, breakable, icon, iconButton, loading, emptyState, filterChip, chooseDialog, keepFocus, guarded } from "../dom.js";
+import { el, breakable, icon, iconButton, keepFocus, guarded } from "../dom.js";
+import { snackbar, loading, emptyState, filterChip, chooseDialog } from "../ui.js";
 import { LOCALE, dayLabel } from "../format.js";
 import { currentState, cachedRules, loadLog, loadRules, setRule } from "../store.js";
 

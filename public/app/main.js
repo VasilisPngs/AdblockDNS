@@ -1,4 +1,5 @@
-import { el, loading, emptyState, setFab, startTooltips, startArrowKeys, keepFocus, closeDialogs } from "./dom.js";
+import { el, startTooltips, startArrowKeys, keepFocus } from "./dom.js";
+import { loading, emptyState, setFab, closeDialogs } from "./ui.js";
 import { startShell, scrollViewTop, watchBars } from "./shell.js";
 import { applyTheme } from "./theme.js";
 import { currentRoute, navigation, startRouter } from "./router.js";
