@@ -1,0 +1,107 @@
+name: Verify
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.agents/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI_TOOLS_KEY: eslint-10.17.0-js-10.0.1-globals-17.15.1-csstree-3.2.1-bcd-8.1.14
+  CI_TOOLS_PKGS: eslint@10.17.0 @eslint/js@10.0.1 globals@17.15.1 css-tree@3.2.1 @mdn/browser-compat-data@8.1.14
+  CI_BROWSER_KEY: playwright-core-1.66.1
+  CI_BROWSER_PKGS: playwright-core@1.66.1
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Dry-run Worker bundle and measure sizes
+        run: |
+          cleanup() {
+            if [ "${CLEAN_FIXTURES:-0}" = "1" ]; then
+              rm -f src/blocklist.txt src/blocklist-meta.json src/state-snapshot.json
+            fi
+          }
+          trap cleanup EXIT
+          if [ -f test/fixtures/blocklist.txt ] && [ ! -f src/blocklist.txt ]; then
+            cp test/fixtures/blocklist.txt test/fixtures/blocklist-meta.json test/fixtures/state-snapshot.json src/
+            CLEAN_FIXTURES=1
+          fi
+          rm -rf /tmp/bundle
+          npx wrangler deploy --dry-run --outdir=/tmp/bundle
+          node .github/scripts/audit.mjs --sizes /tmp/bundle
+
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Cache static audit tools
+        id: tools-cache
+        uses: actions/cache@v6
+        with:
+          path: /tmp/ci-tools
+          key: ci-tools-${{ runner.os }}-${{ env.CI_TOOLS_KEY }}
+      - name: Install static audit tools
+        if: steps.tools-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/ci-tools
+          npm --prefix /tmp/ci-tools install --no-save --no-audit --no-fund --save-exact $CI_TOOLS_PKGS
+      - name: Run static, CSS, security, compat, and parity audits
+        env:
+          NODE_PATH: /tmp/ci-tools/node_modules
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/scripts/audit.mjs
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Cache browser audit tools
+        id: browser-cache
+        uses: actions/cache@v6
+        with:
+          path: /tmp/ci-browser
+          key: ci-browser-${{ runner.os }}-${{ env.CI_BROWSER_KEY }}
+      - name: Install browser audit tools
+        if: steps.browser-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/ci-browser
+          npm --prefix /tmp/ci-browser install --no-save --no-audit --no-fund --save-exact $CI_BROWSER_PKGS
+      - name: Run headless Chrome layout, CSP, a11y, and contrast audit
+        env:
+          NODE_PATH: /tmp/ci-browser/node_modules
+        run: node .github/scripts/browser-audit.mjs /tmp/screenshots
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: /tmp/screenshots
+          retention-days: 1
+          if-no-files-found: ignore

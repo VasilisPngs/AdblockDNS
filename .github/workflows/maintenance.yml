@@ -1,0 +1,52 @@
+name: Maintenance
+
+on:
+  schedule:
+    - cron: '15 5 * * *'
+  workflow_dispatch:
+    inputs:
+      apply_updates:
+        description: Apply safe same-major updates directly to main
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: maintenance
+  cancel-in-progress: false
+
+env:
+  CI_ALL_KEY: all-10.17.0-10.0.1-17.15.1-3.2.1-8.1.14-1.66.1
+  CI_ALL_PKGS: eslint@10.17.0 @eslint/js@10.0.1 globals@17.15.1 css-tree@3.2.1 @mdn/browser-compat-data@8.1.14 playwright-core@1.66.1
+
+jobs:
+  maintain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Cache maintenance tools
+        id: tools-cache
+        uses: actions/cache@v6
+        with:
+          path: /tmp/ci-all
+          key: ci-all-${{ runner.os }}-${{ env.CI_ALL_KEY }}
+      - name: Install maintenance tools
+        if: steps.tools-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/ci-all
+          npm --prefix /tmp/ci-all install --no-save --no-audit --no-fund --save-exact $CI_ALL_PKGS
+      - name: Run daily maintenance and health checks
+        env:
+          NODE_PATH: /tmp/ci-all/node_modules
+          GITHUB_TOKEN: ${{ github.token }}
+          APPLY_UPDATES: ${{ github.event_name == 'schedule' && 'true' || inputs.apply_updates }}
+        run: node .github/scripts/maintain.mjs
