@@ -537,9 +537,13 @@ function checkSwHtmlAndSecurity() {
 
   const wranglerRaw = readFileSync(join(ROOT, "wrangler.jsonc"), "utf8").replace(/^\s*\/\/.*$/gm, "");
   const wrangler = JSON.parse(wranglerRaw);
-  if (wrangler.observability?.enabled !== true || wrangler.observability?.redact_query_string !== true) {
+  if (
+    wrangler.observability?.enabled !== true ||
+    wrangler.observability?.redact_query_string !== true ||
+    wrangler.observability?.issues?.enabled !== true
+  ) {
     issues += 1;
-    fail("wrangler", "wrangler.jsonc observability.enabled and redact_query_string must be true");
+    fail("wrangler", "wrangler.jsonc observability.enabled, redact_query_string, and issues.enabled must be true");
   }
   if (wrangler.preview_urls !== false) {
     issues += 1;
