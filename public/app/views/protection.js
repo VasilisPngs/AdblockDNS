@@ -35,7 +35,7 @@ function addBlocklist() {
         fieldError(url, message);
       }
     });
-    return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
+    return el("form", { onsubmit: (event) => { event.preventDefault(); if (!add.disabled) submit(); } }, [
       el("h2", { text: "Add blocklist" }),
       url,
       name,
@@ -100,7 +100,7 @@ function addRule(onAdded) {
         fieldError(domain, "Enter a valid domain");
       }
     });
-    return el("form", { onsubmit: (event) => { event.preventDefault(); submit(); } }, [
+    return el("form", { onsubmit: (event) => { event.preventDefault(); if (!add.disabled) submit(); } }, [
       el("h2", { text: "Add rule" }),
       domain,
       el("div", { class: "choices" }, [choice("block", "Block"), choice("allow", "Allow")]),

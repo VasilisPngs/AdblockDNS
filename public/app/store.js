@@ -52,11 +52,11 @@ async function call(path, options = {}) {
 
 const isActive = (settings) => Boolean(settings.enabled && !(settings.pausedUntil > Date.now()));
 
-export async function refresh() {
+export async function refresh(quiet = false) {
   try {
     state = await call("/api/state");
     setStatus(isActive(state.settings) ? "on" : "off", false);
-    storeEvents.dispatchEvent(new CustomEvent("changed"));
+    if (!quiet) storeEvents.dispatchEvent(new CustomEvent("changed"));
     return state;
   } catch (error) {
     if (error.code !== "auth") setStatus("failed");
@@ -121,7 +121,7 @@ export async function renameDevice(token, name) {
   await refresh();
 }
 
-export async function removeDevice(token) {
+export async function removeDevice(token, quiet = false) {
   await call("/api/devices", { method: "POST", body: JSON.stringify({ action: "remove", token }) });
-  await refresh();
+  await refresh(quiet);
 }

@@ -43,6 +43,25 @@ test("blocks CNAME cloaking and lets an allow rule bypass the check", async () =
   await api(worker, env, "/api/rules", { method: "POST", body: { host: "trusted.site.test", action: "remove" } });
 });
 
+test("enforces POST on /api/rules and refreshes created_at when updating an existing rule", async () => {
+  assert.equal((await api(worker, env, "/api/rules", { method: "PUT", body: { host: "order.test", action: "block" } })).status, 405);
+  assert.equal((await api(worker, env, "/api/rules", { method: "DELETE" })).status, 405);
+
+  await api(worker, env, "/api/rules", { method: "POST", body: { host: "older.test", action: "block" } });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await api(worker, env, "/api/rules", { method: "POST", body: { host: "newer.test", action: "block" } });
+  await new Promise((resolve) => setTimeout(resolve, 5));
+  await api(worker, env, "/api/rules", { method: "POST", body: { host: "older.test", action: "allow" } });
+
+  const listed = await api(worker, env, "/api/rules");
+  assert.deepEqual(
+    listed.json.rules.slice(0, 2).map(({ host, action }) => ({ host, action })),
+    [{ host: "older.test", action: "allow" }, { host: "newer.test", action: "block" }]
+  );
+  await api(worker, env, "/api/rules", { method: "POST", body: { host: "older.test", action: "remove" } });
+  await api(worker, env, "/api/rules", { method: "POST", body: { host: "newer.test", action: "remove" } });
+});
+
 test("resolves concurrent cache-miss queries independently and caches the result", async () => {
   const handled = serve({
     "burst.site.test|1": async () => {

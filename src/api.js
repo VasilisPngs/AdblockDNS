@@ -91,6 +91,7 @@ export async function handleRules(request, env) {
     const rows = await env.DB.prepare("SELECT host, action, created_at FROM rules ORDER BY created_at DESC").all();
     return json({ rules: rows.results || [] });
   }
+  if (request.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const payload = await request.json().catch(() => null);
   if (!payload) return json({ error: "invalid_json" }, 400);
   const host = String(payload.host || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
@@ -99,7 +100,7 @@ export async function handleRules(request, env) {
     await env.DB.prepare("DELETE FROM rules WHERE host = ?1").bind(host).run();
   } else if (payload.action === "allow" || payload.action === "block") {
     await env.DB.prepare(
-      "INSERT INTO rules (host, action, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(host) DO UPDATE SET action = excluded.action"
+      "INSERT INTO rules (host, action, created_at) VALUES (?1, ?2, ?3) ON CONFLICT(host) DO UPDATE SET action = excluded.action, created_at = excluded.created_at"
     )
       .bind(host, payload.action, Date.now())
       .run();

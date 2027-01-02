@@ -137,7 +137,7 @@ function downloadWindowsScript(host, device) {
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
 }
 
 const section = (title, content) => el("section", { class: "group" }, [el("h2", { text: title }), content]);
@@ -189,9 +189,9 @@ export function renderDevice(container, params) {
   });
   const remove = guarded(async () => {
     if (!(await confirmDialog("Remove device", `"${device.name}" won't be able to use this DNS address anymore`, "Remove"))) return;
-    goBack("/settings");
     try {
-      await removeDevice(device.token);
+      await removeDevice(device.token, true);
+      goBack("/settings");
     } catch {
       snackbar("Something went wrong");
     }
